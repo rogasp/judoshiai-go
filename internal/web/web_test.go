@@ -3,6 +3,7 @@
 package web
 
 import (
+	"io/fs"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -43,5 +44,15 @@ func TestGuard(t *testing.T) {
 	}
 	if h.Settings().Node != "192.168.1.10" {
 		t.Error(h.Settings())
+	}
+}
+
+func TestNewVersionNewAddresses(t *testing.T) {
+	files, _ := fs.Sub(page, "page")
+	got := string(indexPage(files))
+	for _, name := range []string{"weight.js", "weight.css"} {
+		if !strings.Contains(got, `"`+name+`?v=`) || strings.Contains(got, `"`+name+`"`) {
+			t.Error(name)
+		}
 	}
 }

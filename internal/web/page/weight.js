@@ -23,7 +23,7 @@ if (!station) {
   store(sessionStorage, "station", station);
 }
 
-const langs = await (await fetch("texts.json")).json();
+const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)).json();
 let lang = langs[0];
 // Our own texts, for what JudoShiai does not have.
 const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",

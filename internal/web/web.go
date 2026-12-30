@@ -4,6 +4,7 @@
 package web
 
 import (
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -44,6 +45,11 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
+	index := indexPage(files)
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(index)
+	})
 	m.HandleFunc("GET /events", o.events)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
@@ -142,6 +148,25 @@ func Handler(o Options) http.Handler {
 	return o.guard(m)
 }
 
+// indexPage is index.html with the files' own fingerprint in their addresses. Something between us and
+// the browser may keep a file for hours whatever we say; a new version must never meet an old file.
+func indexPage(files fs.FS) []byte {
+	sum := sha256.New()
+	var index []byte
+	for _, name := range []string{"index.html", "weight.js", "weight.css", "texts.json"} {
+		b, err := fs.ReadFile(files, name)
+		if err != nil {
+			panic(err)
+		}
+		if name == "index.html" {
+			index = b
+		}
+		sum.Write(b)
+	}
+	v := fmt.Sprintf("?v=%x", sum.Sum(nil)[:6])
+	return []byte(strings.NewReplacer(`"weight.js"`, `"weight.js`+v+`"`, `"weight.css"`, `"weight.css`+v+`"`).Replace(string(index)))
+}
+
 // guard keeps other web sites from using the page through someone's browser.
 func (o Options) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -149,7 +174,7 @@ func (o Options) guard(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Cache-Control", "no-cache")
+		h.Set("Cache-Control", "private, no-cache")
 		if !o.known(r.Host) {
 			http.Error(w, "This address is not known. Start with --name to allow it.", http.StatusForbidden)
 			return
