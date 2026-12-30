@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Package web gives the screens their page and carries what happens between them and the stations.
+package web
+
+import (
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+
+	"judoshiaigo/internal/weigh"
+)
+
+//go:embed page
+var page embed.FS
+
+const heartbeat = 5 * time.Second
+
+// Options for the page.
+type Options struct {
+	Host    *weigh.Host
+	Version string
+	Demo    bool
+	// Names the page may be opened under, besides localhost and plain addresses.
+	Names []string
+}
+
+var stationName = regexp.MustCompile(`^[A-Za-z0-9-]{16,64}$`)
+var nodeName = regexp.MustCompile(`^[A-Za-z0-9.-]{1,253}$`)
+
+// Handler is the whole page.
+func Handler(o Options) http.Handler {
+	files, err := fs.Sub(page, "page")
+	if err != nil {
+		panic(err)
+	}
+	m := http.NewServeMux()
+	m.Handle("GET /", http.FileServerFS(files))
+	m.HandleFunc("GET /events", o.events)
+	m.HandleFunc("GET /settings", o.settings)
+	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
+		s, err := o.station(r.Station)
+		if err == nil {
+			s.Enter(r.ID)
+		}
+		return nil, err
+	}))
+	m.HandleFunc("POST /ok", post(func(r struct {
+		Station, Weight string
+		Control         int
+	}) (any, error) {
+		s, err := o.station(r.Station)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]bool{"sent": s.OK(r.Weight, r.Control)}, nil
+	}))
+	m.HandleFunc("POST /real", post(func(r struct{ Weight string }) (any, error) {
+		return map[string]string{"real": weigh.Text(o.Host.Correct(weigh.Grams(r.Weight)))}, nil
+	}))
+	m.HandleFunc("POST /node", post(func(r struct{ Node string }) (any, error) {
+		node := strings.TrimSpace(r.Node)
+		if node != "" && !nodeName.MatchString(node) || o.Demo {
+			return nil, errors.New("address")
+		}
+		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Node = node; return nil })
+	}))
+	m.HandleFunc("POST /correction", post(func(r struct {
+		Used bool
+		Rows [weigh.Points]struct{ Real, Display string }
+	}) (any, error) {
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			c := weigh.Correction{Used: r.Used}
+			for i, row := range r.Rows {
+				c.Rows[i] = weigh.Point{Real: weigh.Grams(row.Real), Display: weigh.Grams(row.Display)}
+			}
+			if !c.Sort() {
+				return errors.New("table")
+			}
+			s.Correction = c
+			return nil
+		})
+	}))
+	m.HandleFunc("POST /manual", post(func(r struct {
+		Off      bool
+		Password string
+	}) (any, error) {
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+				return errors.New("password")
+			}
+			s.NoManual = r.Off
+			return nil
+		})
+	}))
+	m.HandleFunc("POST /password", post(func(r struct{ Old, New string }) (any, error) {
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			if weigh.PasswordSum(r.Old) != s.Password {
+				return errors.New("password")
+			}
+			s.Password = weigh.PasswordSum(r.New)
+			return nil
+		})
+	}))
+	return o.guard(m)
+}
+
+// guard keeps other web sites from using the page through someone's browser.
+func (o Options) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-cache")
+		if !o.known(r.Host) {
+			http.Error(w, "This address is not known. Start with --name to allow it.", http.StatusForbidden)
+			return
+		}
+		if from := r.Header.Get("Origin"); r.Method != http.MethodGet && from != "" {
+			if u, err := url.Parse(from); err != nil || u.Host != r.Host {
+				http.Error(w, "from another page", http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (o Options) known(host string) bool {
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	if host == "localhost" || net.ParseIP(strings.Trim(host, "[]")) != nil {
+		return true
+	}
+	for _, n := range o.Names {
+		if strings.EqualFold(n, host) {
+			return true
+		}
+	}
+	return false
+}
+
+func (o Options) station(name string) (*weigh.Station, error) {
+	if !stationName.MatchString(name) {
+		return nil, errors.New("station")
+	}
+	if s := o.Host.Station(name); s != nil {
+		return s, nil
+	}
+	return nil, errors.New("full")
+}
+
+func post[T any](do func(T) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			http.Error(w, "json only", http.StatusUnsupportedMediaType)
+			return
+		}
+		var in T
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&in); err != nil {
+			http.Error(w, "not understood", http.StatusBadRequest)
+			return
+		}
+		out, err := do(in)
+		w.Header().Set("Content-Type", "application/json")
+		if err != nil {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			out = map[string]string{"error": err.Error()}
+		} else if out == nil {
+			out = map[string]bool{"ok": true}
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	}
+}
+
+func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
+	s := o.Host.Settings()
+	type row struct {
+		Real    string `json:"real"`
+		Display string `json:"display"`
+		Error   string `json:"error"`
+	}
+	rows := []row{}
+	for _, p := range s.Correction.Rows {
+		rows = append(rows, row{weigh.Text(p.Real), weigh.Text(p.Display), weigh.Text(p.Display - p.Real)})
+	}
+	own := []string{}
+	if all, err := net.InterfaceAddrs(); err == nil {
+		for _, a := range all {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
+				own = append(own, n.IP.String())
+			}
+		}
+	}
+	if o.Demo { // a trial can be open to others: say nothing about the computer
+		own = nil
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
+		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0})
+}
+
+func (o Options) events(w http.ResponseWriter, r *http.Request) {
+	s, err := o.station(r.URL.Query().Get("station"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	changed, stop := s.Watch()
+	defer stop()
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("X-Accel-Buffering", "no")
+	out := http.NewResponseController(w)
+	beat := time.NewTicker(heartbeat)
+	defer beat.Stop()
+	for {
+		b, err := json.Marshal(s.View())
+		if err != nil {
+			return
+		}
+		_ = out.SetWriteDeadline(time.Now().Add(2 * heartbeat))
+		if _, err := fmt.Fprintf(w, "data: %s\n\n", b); err != nil || out.Flush() != nil {
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-changed:
+		case <-beat.C:
+		}
+	}
+}

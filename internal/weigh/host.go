@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
+
+package weigh
+
+import (
+	"encoding/json"
+	"errors"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"time"
+
+	"judoshiaigo/internal/wire"
+)
+
+// Settings belong to the computer, not to one screen.
+type Settings struct {
+	Node       string     `json:"node"` // JudoShiai's address, empty = look for it
+	Correction Correction `json:"correction"`
+	NoManual   bool       `json:"noManual"`
+	Password   uint32     `json:"password"`
+}
+
+// Host holds the stations and what they share.
+type Host struct {
+	dir   string
+	start time.Time
+
+	mu       sync.Mutex
+	settings Settings
+	found    string
+
+	// Its own lock: a station holds its lock while it reads the settings.
+	stationsMu sync.Mutex
+	stations   map[string]*Station
+}
+
+// MaxStations leaves room for the timers: JudoShiai takes 32 programs in all.
+const MaxStations = 16
+
+const keepStation = 10 * time.Minute
+
+// NewHost reads the settings in dir. With an empty dir nothing is saved.
+func NewHost(dir string) (*Host, error) {
+	h := &Host{dir: dir, start: time.Now(), stations: map[string]*Station{}}
+	if dir == "" {
+		return h, nil
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "judoweight.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return h, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return h, json.Unmarshal(b, &h.settings)
+}
+
+// Settings as they are now.
+func (h *Host) Settings() Settings {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.settings
+}
+
+// Change saves new settings.
+func (h *Host) Change(f func(*Settings) error) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	next := h.settings
+	if err := f(&next); err != nil {
+		return err
+	}
+	if h.dir != "" {
+		b, err := json.MarshalIndent(next, "", "  ")
+		if err != nil {
+			return err
+		}
+		name := filepath.Join(h.dir, "judoweight.json")
+		if err := os.WriteFile(name+".new", b, 0o600); err != nil {
+			return err
+		}
+		if err := os.Rename(name+".new", name); err != nil {
+			return err
+		}
+	}
+	h.settings = next
+	return nil
+}
+
+// Correct uses the scale correction table.
+func (h *Host) Correct(grams int) int { return h.Settings().Correction.Correct(grams) }
+
+// Found tells where JudoShiai answered on the network.
+func (h *Host) Found(ip string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.found = ip
+}
+
+func (h *Host) address() string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	node := h.settings.Node
+	if node == "" {
+		node = h.found
+	}
+	if node == "" {
+		return ""
+	}
+	if _, _, err := net.SplitHostPort(node); err == nil {
+		return node
+	}
+	return net.JoinHostPort(node, strconv.Itoa(wire.Port))
+}
+
+// Address is where JudoShiai is, as far as we know.
+func (h *Host) Address() string { return h.address() }
+
+// Station gives the station with this name, a new one if needed. Nil when there are too many.
+func (h *Host) Station(name string) *Station {
+	h.stationsMu.Lock()
+	defer h.stationsMu.Unlock()
+	if s := h.stations[name]; s != nil {
+		return s
+	}
+	for k, s := range h.stations {
+		if s.idle(keepStation) {
+			s.stop()
+			delete(h.stations, k)
+		}
+	}
+	if len(h.stations) >= MaxStations {
+		return nil
+	}
+	s := newStation(h)
+	h.stations[name] = s
+	return s
+}
+
+// Log writes each weight sent to a file, as JudoWeight does.
+func (h *Host) Log(m wire.EditCompetitor) {
+	if h.dir == "" {
+		return
+	}
+	name := filepath.Join(h.dir, "judoweight_"+h.start.Format("20060102_150405")+".log")
+	f, err := os.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		logError("log", err)
+		return
+	}
+	defer f.Close()
+	_, err = f.WriteString(time.Now().Format("15:04:05 ") + logLine(m) + "\n")
+	logError("log", err)
+}
