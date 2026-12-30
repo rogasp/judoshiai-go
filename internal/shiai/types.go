@@ -95,3 +95,17 @@ type Store interface {
 	Changed() (bool, error)
 	Close() error
 }
+
+// Settings are what this computer remembers.
+type Settings struct {
+	File     string `json:"file"`             // the competition that is open
+	System   *int   `json:"system,omitempty"` // one of Systems, chosen with the first competition
+	Password string `json:"password"`         // for other devices, not as it was typed
+	Extra    Extras `json:"extra"`
+}
+
+// Extras are what JudoShiai does not have. All of it is off until someone turns it on.
+type Extras struct {
+	Bar   bool `json:"bar"`   // search while typing, and only those without a weight
+	Count bool `json:"count"` // how many of a category are weighed
+}

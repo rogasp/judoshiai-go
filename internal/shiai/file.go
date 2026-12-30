@@ -104,7 +104,10 @@ func connect(path string) (*file, error) {
 func (f *file) Close() error { return errors.Join(f.conn.Close(), f.db.Close()) }
 
 // OpenFile opens a .shi file. An older one gets the columns it lacks, as when JudoShiai opens it.
-func OpenFile(path string) (Store, error) {
+func OpenFile(path string) (Store, error) { return openFile(path, func(string) error { return nil }) }
+
+// openFile lets copied take the file as it was, before anything is written.
+func openFile(path string, copied func(string) error) (Store, error) {
 	if s, err := os.Stat(path); err != nil {
 		return nil, err
 	} else if s.IsDir() {
@@ -113,6 +116,15 @@ func OpenFile(path string) (Store, error) {
 	f, err := connect(path)
 	if err != nil {
 		return nil, err
+	}
+	// Reading first: that puts the file in order if a program stopped in the middle of writing.
+	if _, err := f.columns("competitors"); err != nil {
+		f.Close()
+		return nil, fmt.Errorf("not a competition from JudoShiai: %w", err)
+	}
+	if err := copied(path); err != nil {
+		f.Close()
+		return nil, fmt.Errorf("no copy: %w", err)
 	}
 	if err := f.upgrade(); err != nil {
 		f.Close()
