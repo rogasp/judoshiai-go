@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package web
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"judoshiaigo/internal/shiai"
+	"judoshiaigo/internal/weigh"
+)
+
+var errClosed = errors.New("No competition is open")
+
+// contest passes on to the competition that is open.
+func contest[T any](o Options, do func(*shiai.Contest, T) (any, error)) http.HandlerFunc {
+	return post(func(in T) (any, error) {
+		c := o.Main.Contest()
+		if c == nil {
+			return nil, errClosed
+		}
+		return do(c, in)
+	})
+}
+
+type many struct {
+	N   int      `json:"n"`
+	Not []string `json:"not"` // those that could not be changed
+}
+
+func reply(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// main adds what the main program needs.
+func (o Options) main(m *http.ServeMux) {
+	if o.Main == nil {
+		return
+	}
+	a := newAccess(o)
+	m.HandleFunc("GET /main/state", func(w http.ResponseWriter, r *http.Request) {
+		s := o.Host.Settings().Main
+		reply(w, map[string]bool{"in": a.allowed(r), "local": local(r) && !o.Demo, "password": s.Password != ""})
+	})
+	m.HandleFunc("POST /main/login", a.login)
+	m.HandleFunc("POST /main/password", a.change)
+
+	get := func(path string, do http.HandlerFunc) { m.HandleFunc("GET /main/"+path, a.only(do)) }
+	set := func(path string, do http.HandlerFunc) { m.HandleFunc("POST /main/"+path, a.only(do)) }
+
+	get("events", func(w http.ResponseWriter, r *http.Request) {
+		changed, stop := o.Main.Watch()
+		defer stop()
+		type view struct {
+			shiai.View
+			Set int64 `json:"set"` // the settings
+		}
+		stream(w, r, changed, func() any { return view{o.Main.View(), o.Host.Revision()} })
+	})
+	get("list", func(w http.ResponseWriter, _ *http.Request) {
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.List())
+			return
+		}
+		reply(w, nil)
+	})
+	get("general", func(w http.ResponseWriter, _ *http.Request) {
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.General())
+			return
+		}
+		reply(w, nil)
+	})
+	get("log", func(w http.ResponseWriter, _ *http.Request) { reply(w, o.Main.Log()) })
+	get("files", func(w http.ResponseWriter, _ *http.Request) {
+		files, err := o.Main.Files()
+		if err != nil {
+			http.Error(w, "files", http.StatusInternalServerError)
+			return
+		}
+		reply(w, map[string]any{"files": files, "systems": shiai.Systems, "system": o.Host.Settings().Main.System})
+	})
+
+	type file struct {
+		Name   string
+		System int
+	}
+	set("new", post(func(r file) (any, error) { return nil, o.Main.New(r.Name, r.System) }))
+	set("open", post(func(r file) (any, error) { return nil, o.Main.Open(r.Name, r.System) }))
+	set("close", post(func(struct{}) (any, error) { return nil, o.Main.Close() }))
+	set("upload", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/octet-stream" { // no other web site can send this
+			http.Error(w, "file only", http.StatusUnsupportedMediaType)
+			return
+		}
+		name, err := o.Main.Upload(r.URL.Query().Get("name"), http.MaxBytesReader(w, r.Body, shiai.Biggest))
+		if err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		reply(w, map[string]string{"name": name})
+	})
+	set("extras", post(func(r shiai.Extras) (any, error) {
+		defer o.Main.Again()
+		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Extra = r; return nil })
+	}))
+
+	type person struct {
+		Index int32
+		shiai.Edit
+	}
+	set("person", contest(o, func(c *shiai.Contest, r person) (any, error) {
+		if r.Index != 0 {
+			return map[string]int32{"index": r.Index}, c.Edit(r.Index, r.Edit)
+		}
+		i, err := c.Add(r.Edit)
+		return map[string]int32{"index": i}, err
+	}))
+	type list struct {
+		List []int32
+		To   string
+	}
+	set("move", contest(o, func(c *shiai.Contest, r list) (any, error) {
+		n, not, err := c.Move(r.List, r.To)
+		return many{n, not}, err
+	}))
+	set("remove", contest(o, func(c *shiai.Contest, r list) (any, error) {
+		n, not, err := c.Remove(r.List)
+		return many{n, not}, err
+	}))
+	for path, do := range map[string]func(*shiai.Contest) (int, []string, error){
+		"unweighted": (*shiai.Contest).RemoveUnweighted,
+		"restore":    (*shiai.Contest).Restore,
+		"create":     (*shiai.Contest).CreateCategories,
+		"delete":     func(c *shiai.Contest) (int, []string, error) { n, err := c.DeleteRemoved(); return n, nil, err },
+		"empty":      func(c *shiai.Contest) (int, []string, error) { n, err := c.RemoveEmpty(); return n, nil, err },
+	} {
+		set(path, contest(o, func(c *shiai.Contest, _ struct{}) (any, error) {
+			n, not, err := do(c)
+			return many{n, not}, err
+		}))
+	}
+	type category struct {
+		Index int32
+		shiai.CategoryEdit
+	}
+	set("category", contest(o, func(c *shiai.Contest, r category) (any, error) {
+		if r.Index != 0 {
+			return nil, c.EditCategory(r.Index, r.CategoryEdit)
+		}
+		return nil, c.AddCategory(r.CategoryEdit)
+	}))
+	set("general", contest(o, func(c *shiai.Contest, r shiai.General) (any, error) { return nil, c.SetGeneral(r) }))
+}
