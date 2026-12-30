@@ -24,11 +24,22 @@ correction table counts as an empty scale showing 0.
 - Printing labels, SVG templates, multicast. The menu says "Not built yet".
 - Message format 7 (JudoShiai 4.5, not released).
 
-## Later: switches
+## Extra functions
 
-Everything new is off from the start, so that the program behaves as JudoShiai until the organiser turns
-something on. First candidate: search by last name. JudoShiai 4.4.2 already answers that question
-(MSG_LOOKUP_COMP, up to 8 hits); JudoWeight never asks it.
+Everything JudoShiai does not have is off from the start, so the program behaves as JudoShiai until the
+organiser turns something on: Preferences, "Extra functions...". The choice is for all pages the program
+shows, and asks for the password when there is one. That menu row is always there.
+
+**Search by last name.** Two letters or more in the ID field ask JudoShiai (MSG_LOOKUP_COMP, type 20).
+JudoWeight never does. JudoShiai 4.4.2 looks at the start of the last name only, 15 bytes, and gives at
+most eight.
+
+- Only the name is sent. With the empty room for the answer after it, 700 bytes, the message does not fit
+  JudoShiai's 512 bytes for each connection, and the answer is empty.
+- The answer has JudoShiai's own number for each athlete, but JudoShiai can only be asked by ID and tries
+  the number after that. We ask for "+14", so that someone whose ID is 14 does not come instead, and take
+  no other athlete than number 14 as the answer. Tried against 4.4.2 with that very case.
+- A search is not kept in line while the connection is down.
 
 ## How it was compared
 

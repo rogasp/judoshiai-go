@@ -18,7 +18,7 @@
 <span id="trial" hidden>Demo: T-1, T-2, T-3, T-42, T-81</span>
 </nav>
 <main>
-<form id="find"><label for="id" id="l-id"></label><input id="id" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus></form>
+<form id="find"><label for="id" id="l-id"></label><input id="id" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus><ul id="hits" role="listbox" hidden></ul></form>
 <form id="weigh">
 <span class="l" id="l-name"></span><output id="name">?</output>
 <label class="l" for="weight" id="l-weight"></label><input id="weight" inputmode="decimal" enterkeyhint="done" autocomplete="off"><button type="button" id="scale">---</button>
@@ -33,7 +33,7 @@
 </section>
 </main>
 <div id="menu" role="menu" hidden></div>
-<dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
+<dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
 <script src="weight.js" type="module"></script>
 </body>
 </html>

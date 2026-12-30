@@ -18,6 +18,7 @@ const (
 
 	TypeDummy          = 7
 	TypeEditCompetitor = 14
+	TypeLookup         = 20
 
 	AppShiai  = 1
 	AppWeight = 4
@@ -66,6 +67,28 @@ type Message struct {
 	Sender int32
 	App    int32
 	Edit   *EditCompetitor
+	Lookup *Lookup
+}
+
+// Hits is the most athletes JudoShiai answers with.
+const Hits = 8
+
+// NameSize is the room for the name in a lookup, its ending zero included.
+const NameSize = 16
+
+const fullSize = 80
+
+// Lookup asks for athletes whose last name starts with Name, and brings the answer.
+type Lookup struct {
+	Name string
+	Hits []Hit
+}
+
+// Hit is one athlete found: "Last, First, Club/Country, Category". Cut when it did not all fit.
+type Hit struct {
+	Index int32
+	Full  string
+	Cut   bool
 }
 
 // field visits every field once, so writing and reading cannot disagree about the order.
@@ -113,6 +136,13 @@ func Encode(m Message) []byte {
 	case m.Type == TypeDummy:
 		raw = binary.BigEndian.AppendUint32(raw, uint32(m.App))
 		raw = binary.BigEndian.AppendUint32(raw, 0)
+	case m.Type == TypeLookup && m.Lookup != nil:
+		// Only the name. With the empty room for the answer after it, as JudoShiai's own code would
+		// send it, the message does not fit JudoShiai's 512 bytes for each connection and the answer
+		// is empty.
+		b := make([]byte, NameSize)
+		copy(b, Cut(m.Lookup.Name, NameSize))
+		raw = append(raw, b...)
 	case m.Type == TypeEditCompetitor && m.Edit != nil:
 		e := *m.Edit
 		e.fields(
@@ -123,6 +153,28 @@ func Encode(m Message) []byte {
 				raw = append(raw, b...)
 			})
 	}
+	return frame(raw)
+}
+
+// EncodeAnswer makes JudoShiai's answer to a lookup, for the made-up competition.
+func EncodeAnswer(sender int32, l Lookup) []byte {
+	raw := []byte{Version, TypeLookup, 0, 0}
+	raw = binary.BigEndian.AppendUint32(raw, uint32(sender))
+	name := make([]byte, NameSize)
+	copy(name, Cut(l.Name, NameSize))
+	raw = append(raw, name...)
+	for i := range Hits {
+		b := make([]byte, 4+fullSize)
+		if i < len(l.Hits) {
+			binary.BigEndian.PutUint32(b, uint32(l.Hits[i].Index))
+			copy(b[4:], Cut(l.Hits[i].Full, fullSize))
+		}
+		raw = append(raw, b...)
+	}
+	return frame(raw)
+}
+
+func frame(raw []byte) []byte {
 	binary.BigEndian.PutUint16(raw[2:], uint16(len(raw)))
 	out := []byte{esc, begin}
 	for _, c := range raw {
@@ -154,25 +206,37 @@ func decode(raw []byte) (Message, error) {
 		rest = rest[n:]
 		return b
 	}
+	str := func(size int) string {
+		b := take(size)
+		for i, c := range b {
+			if c == 0 {
+				b = b[:i]
+				break
+			}
+		}
+		for len(b) > 0 && !utf8.Valid(b) { // JudoShiai can cut inside a letter
+			b = b[:len(b)-1]
+		}
+		return string(b)
+	}
 	num := func(v *int32) { *v = int32(binary.BigEndian.Uint32(take(4))) }
 	switch m.Type {
 	case TypeDummy:
 		num(&m.App)
 	case TypeEditCompetitor:
 		m.Edit = &EditCompetitor{}
-		m.Edit.fields(num, func(s *string, size int) {
-			b := take(size)
-			for i, c := range b {
-				if c == 0 {
-					b = b[:i]
-					break
-				}
+		m.Edit.fields(num, func(s *string, size int) { *s = str(size) })
+	case TypeLookup:
+		m.Lookup = &Lookup{Name: str(NameSize)}
+		for i := 0; i < Hits && len(rest) > 0; i++ {
+			var h Hit
+			num(&h.Index)
+			h.Full = str(fullSize)
+			h.Cut = len(h.Full) > fullSize-6 // a letter can take four bytes
+			if h.Index != 0 {
+				m.Lookup.Hits = append(m.Lookup.Hits, h)
 			}
-			for len(b) > 0 && !utf8.Valid(b) { // JudoShiai can cut inside a letter
-				b = b[:len(b)-1]
-			}
-			*s = string(b)
-		})
+		}
 	}
 	if short {
 		return Message{}, errors.New("message too short")

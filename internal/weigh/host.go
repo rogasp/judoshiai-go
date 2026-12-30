@@ -22,6 +22,9 @@ type Settings struct {
 	Correction Correction `json:"correction"`
 	NoManual   bool       `json:"noManual"`
 	Password   uint32     `json:"password"`
+
+	// Everything JudoShiai does not have is off until the organiser turns it on.
+	Search bool `json:"search"`
 }
 
 // Host holds the stations and what they share.
@@ -31,6 +34,7 @@ type Host struct {
 
 	mu       sync.Mutex
 	settings Settings
+	changes  int64
 	found    string
 
 	// Its own lock: a station holds its lock while it reads the settings.
@@ -88,7 +92,18 @@ func (h *Host) Change(f func(*Settings) error) error {
 		}
 	}
 	h.settings = next
+	h.changes++
 	return nil
+}
+
+// started keeps the numbers from Revision apart from those of an earlier run.
+var started = time.Now().UnixMilli()
+
+// Revision is another number each time the settings have changed, so that open pages fetch them again.
+func (h *Host) Revision() int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return started + h.changes
 }
 
 // Correct uses the scale correction table.
