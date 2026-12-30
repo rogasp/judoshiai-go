@@ -31,7 +31,22 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
   "Mat": "Matta", "Winner": "Vinnare", "Now": "På tur", "Get ready": "Gör er redo", "rest": "vila", "about": "ca", "Not known yet": "Inte klart än", "No matches yet": "Inga matcher än",
   "This is done on the computer in the hall.": "Det görs på datorn i hallen.", "Not possible in this browser.": "Det går inte i den här webbläsaren.",
   "The matches of the first mat shown, as a file that is always up to date:": "Matcherna på den första mattan som visas, som en fil som alltid är aktuell:",
-  "Weigh-in": "Invägning", "Info board": "Infotavla", "Hide the menu: Ctrl+M, or touch the name of a mat.": "Dölj menyn: Ctrl+M, eller tryck på mattans namn.",
+  "Weigh-in": "Invägning", "Info board": "Infotavla",
+  "Control panel": "Styrpanel", "Large buttons instead of the board, on tablets and phones.": "Stora knappar i stället för tavlan, på platta och mobil.",
+  "New board": "Ny tavla", "Large names, shido as cards and a bar for the hold.": "Stora namn, shido som kort och en stapel för fasthållningen.",
+  "Undo": "Ångra", "Takes back the last press. Ctrl+Z on a computer.": "Tar tillbaka det senaste trycket. Ctrl+Z på dator.",
+  "They are the same for all the clocks.": "De gäller alla klockor.", "Which mat is this screen for?": "Vilken matta är skärmen för?",
+  "Take over the clock": "Ta över klockan", "Take over": "Ta över", "Another screen runs this clock. This one follows it.": "En annan skärm styr klockan. Den här följer med.",
+  "The screen that ran this clock has not been heard for a while.": "Skärmen som styrde klockan har inte hörts på ett tag.",
+  "Then this screen runs the clock, from where it is now, and the other one follows.": "Då styr den här skärmen klockan, från där den är nu, och den andra följer med.",
+  "Follows": "Följer", "Silent": "Tyst", "Another screen has taken over the clock.": "En annan skärm har tagit över klockan.", "Result not sent": "Resultatet är inte skickat",
+  "JudoShiai has not got this result from here. Send it only if the other screen has not.": "JudoShiai har inte fått det här resultatet härifrån. Skicka det bara om den andra skärmen inte har gjort det.",
+  "Send": "Skicka", "Throw away": "Kasta", "white": "vit", "blue": "blå", "to": "till", "removed": "borttagen", "hold": "fasthållning", "Hold": "Fasthållning", "against": "mot",
+  "Release": "Släpp", "White holds": "Vit håller", "Blue holds": "Blå håller", "To white": "Till vit", "To blue": "Till blå", "Next match": "Nästa match",
+  "Touch to start": "Tryck för att starta", "Touch to stop": "Tryck för att stoppa", "min": "min", "Technique": "Teknik", "Pin time": "Fasthållning",
+  "Press a digit to give a point. Hold the finger on it, press it with the right button or hold Shift to take one away.": "Tryck på en siffra för att ge en poäng. Håll kvar fingret, högerklicka eller håll Shift för att ta bort en.",
+  "Press the clock to start and stop it, and the digits below it for a hold. The question marks say who holds.": "Tryck på klockan för att starta och stoppa, och på siffrorna under den för en fasthållning. Frågetecknen säger vem som håller.",
+  "Keys: Space clock, Enter hold, up and down who holds, F1 to F4 the first, F5 to F8 the second, 0 next match, 9 golden score, Ctrl+M hides the menu.": "Tangenter: mellanslag klockan, Enter fasthållning, upp och ner vem som håller, F1 till F4 den första, F5 till F8 den andra, 0 nästa match, 9 golden score, Ctrl+M döljer menyn.", "Hide the menu: Ctrl+M, or touch the name of a mat.": "Dölj menyn: Ctrl+M, eller tryck på mattans namn.",
   "Round": "Omgång", "Round Robin": "Poolmatch", "Repechage": "Återkval", "Silver medal match": "Silvermatch", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver." } };
 // JudoShiai's own words only: English where it has no translation.
 export const own = (text) => lang.texts[text] ?? text;
@@ -79,13 +94,14 @@ export function listen(address, show, lost) {
   start();
 }
 
-/* menus. An item is [text, what it does, ticked, one of several] */
+/* menus. An item is [text, what it does, ticked, one of several, key] */
+const BAR = ["contest", "pref", "help"].filter((id) => $(id)); // the clock has one more
 let menus = {};
 export function setMenus(m) { menus = m; }
 export const notYet = (title) => box(title, [make("p", { textContent: "Not built yet." })]);
 export function closeMenu() {
   $("menu").hidden = true;
-  for (const b of ["pref", "help"]) $(b).setAttribute("aria-expanded", "false");
+  for (const b of BAR) $(b).setAttribute("aria-expanded", "false");
 }
 async function openMenu(id) {
   const was = !$("menu").hidden && $(id).getAttribute("aria-expanded") === "true";
@@ -94,10 +110,10 @@ async function openMenu(id) {
   await load();
   $("menu").replaceChildren(...menus[id]().map((item) => {
     if (!item) return make("hr");
-    const [text, act, checked, one] = item;
+    const [text, act, checked, one, key] = item;
     const tick = checked !== undefined;
     return make("button", { textContent: text, aria: { role: tick ? (one ? "menuitemradio" : "menuitemcheckbox") : "menuitem", ...(tick ? { "aria-checked": String(!!checked) } : {}) },
-      onclick: () => { closeMenu(); act(); } });
+      onclick: () => { closeMenu(); act(); } }, ...(key ? [make("kbd", { textContent: key })] : []));
   }));
   const at = $(id).getBoundingClientRect();
   $("menu").style.top = `${at.bottom + scrollY}px`;
@@ -107,9 +123,8 @@ async function openMenu(id) {
   $("menu").style.maxHeight = `${innerHeight - at.bottom - 4}px`;
   $("menu").querySelector("button").focus();
 }
-$("pref").onclick = () => openMenu("pref");
-$("help").onclick = () => openMenu("help");
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,#pref,#help")) closeMenu(); });
+for (const id of BAR) $(id).onclick = () => openMenu(id);
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,#contest,#pref,#help")) closeMenu(); });
 document.addEventListener("keydown", (e) => {
   if ($("menu").hidden) return;
   const all = [...$("menu").querySelectorAll("button")], at = all.indexOf(document.activeElement);

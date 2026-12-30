@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"judoshiaigo/internal/wire"
 )
@@ -21,6 +22,9 @@ type Shiai struct {
 	conns  map[net.Conn]int32 // which program it is, 0 until it says
 	queue  *queue
 	Silent bool // tests: take everything in, answer nothing
+
+	Timed   func(mat int) bool // a timer runs the matches of this mat, so Play leaves it alone
+	Results []wire.Result      // from the timers
 }
 
 var classes = map[string][]int{"U11": {30, 34}, "U13F": {44}, "Senior": {73, 1000}, "SeniorF": {63}}
@@ -58,6 +62,17 @@ func (s *Shiai) Person(index int32) wire.EditCompetitor {
 
 // Serve answers until the listener is closed.
 func (s *Shiai) Serve(l net.Listener) {
+	again := time.NewTicker(4 * time.Second)
+	defer again.Stop()
+	go func() {
+		for range again.C { // JudoShiai says it over and over
+			s.mu.Lock()
+			if !s.Silent {
+				s.toTimers()
+			}
+			s.mu.Unlock()
+		}
+	}()
 	for {
 		c, err := l.Accept()
 		if err != nil {
@@ -101,7 +116,13 @@ func (s *Shiai) talk(c net.Conn) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			if m.Type == wire.TypeDummy {
+				if s.conns[c] != m.App && m.App == wire.AppTimer && !s.Silent {
+					defer s.toTimers()
+				}
 				s.conns[c] = m.App
+			}
+			if m.Result != nil && !s.Silent {
+				s.result(*m.Result)
 			}
 			s.board(m)
 			if m.Edit != nil && !s.Silent {
