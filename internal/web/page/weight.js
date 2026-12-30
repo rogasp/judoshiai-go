@@ -25,7 +25,12 @@ if (!station) {
 
 const langs = await (await fetch("texts.json")).json();
 let lang = langs[0];
-const _ = (text) => lang.texts[text] ?? text;
+// Our own texts, for what JudoShiai does not have.
+const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",
+  "Type the start of the last name in the ID field and choose in the list.": "Skriv början av efternamnet i fältet ID och välj i listan.",
+  "Nothing extra is on: just like JudoShiai.": "Inget extra är på: precis som JudoShiai.", "Extra functions are on.": "Extra funktioner är på.",
+  "Turn all off": "Stäng av alla", "Nobody found": "Ingen hittades", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver." } };
+const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
 let view = null, serial = null, settings = {}, autoSend = store(localStorage, "autosend") === "1";
 
 async function send(path, body) {
@@ -57,6 +62,7 @@ function show(v) {
     $("control").value = String(v.control);
     if (v.name !== "?") { $("weight").focus(); $("weight").select(); } else if (!first && !v.busy) $("id").focus();
   }
+  hits();
   answer();
   if (scaled && autoSend) { fromScale(); $("ok").focus(); }
 }
@@ -79,7 +85,7 @@ function listen() {
   events?.close();
   heard = Date.now();
   events = new EventSource(`events?station=${station}`);
-  events.onmessage = (e) => { heard = Date.now(); show(JSON.parse(e.data)); };
+  events.onmessage = (e) => { heard = Date.now(); show(JSON.parse(e.data)); follow(view.rev); };
   events.onerror = () => light("down");
 }
 // The server speaks every five seconds. Silence means this screen has lost it, whatever the lamp said.
@@ -91,10 +97,46 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && Da
 /* the form */
 $("find").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (at >= 0) return pick(list[at]);
   const id = $("id").value.trim();
   if (!id) return;
   if (await send("enter", { station, id }).then((r) => r.ok, () => false)) $("id").value = "";
   else light("down");
+});
+
+/* search by last name, when it is turned on */
+let list = [], at = -1, wait = 0;
+const typed = () => (settings.search && /^\p{L}{2}/u.test($("id").value.trim()) ? $("id").value.trim() : "");
+function hits() {
+  const f = view?.found, now = typed();
+  // Fifteen bytes are all JudoShiai looks at: a longer name starts with what was searched for.
+  const fits = now && f && now.startsWith(f.name) && (now === f.name || new TextEncoder().encode(f.name).length > 12);
+  list = fits ? f.hits : [];
+  if (at >= list.length) at = -1;
+  const rows = list.map((h, i) => make("li", { aria: { role: "option", "aria-selected": String(i === at) }, onclick: () => pick(h) },
+    make("span", {}, make("b", { textContent: h.last }), `, ${h.rest}`), make("span", { textContent: h.club }), make("span", { className: "k", textContent: h.category })));
+  if (fits && (f.full || !list.length)) rows.push(make("li", { className: "more", textContent: _(list.length ? "At most eight are shown. Type more letters." : "Nobody found") }));
+  $("hits").replaceChildren(...rows);
+  $("hits").hidden = !rows.length;
+}
+async function pick(h) {
+  if (await send("pick", { station, index: h.index }).then((r) => r.sent, () => false)) { $("id").value = ""; hits(); }
+  else light("down");
+}
+$("id").addEventListener("input", () => {
+  at = -1;
+  clearTimeout(wait);
+  hits();
+  if (typed()) wait = setTimeout(() => send("search", { station, name: typed() }).catch(() => light("down")), 150);
+});
+$("id").addEventListener("keydown", (e) => {
+  if (!list.length) return;
+  if (e.key === "ArrowDown") at = (at + 1) % list.length;
+  else if (e.key === "ArrowUp") at = (Math.max(at, 0) - 1 + list.length) % list.length;
+  else if (e.key === "Escape") { $("hits").hidden = true; list = []; at = -1; return; }
+  else return;
+  e.preventDefault();
+  hits();
 });
 let asked = 0;
 async function real() {
@@ -125,7 +167,8 @@ const menus = {
     [_("No manual edit"), manual, settings.noManual], [_("Automatic send"), () => { autoSend = !autoSend; store(localStorage, "autosend", autoSend ? "1" : "0"); }, autoSend],
     [_("Password"), password], null,
     [_("Print label"), () => notYet(_("Print label")), false], [_("No margins"), () => notYet(_("No margins")), false],
-    [_("Fit page"), () => notYet(_("Fit page")), false], [_("SVG Templates"), () => notYet(_("SVG Templates"))],
+    [_("Fit page"), () => notYet(_("Fit page")), false], [_("SVG Templates"), () => notYet(_("SVG Templates"))], null,
+    [_("Extra functions") + "...", extras],
   ],
   help: () => [
     [_("Manual"), () => box(_("Manual"), [make("p", { textContent: "ID, Enter, weight, OK." })])],
@@ -177,6 +220,7 @@ function box(title, body, ok = null) {
   $("box-note").textContent = "";
   $("box-cancel").hidden = !ok;
   $("box-ok").hidden = false;
+  $("box-extra").hidden = true;
   onOK = ok;
   if (!$("box").open) $("box").showModal();
 }
@@ -191,8 +235,15 @@ const field = (label, props = {}) => {
   const input = make("input", { autocomplete: "off", ...props });
   return [input, make("label", { className: "row" }, make("span", { textContent: label }), input)];
 };
+// Someone changed the settings on another page: they are the same for all.
+let rev = 0;
+function follow(now) {
+  if (now === rev) return;
+  rev = now;
+  load().then(limits);
+}
 async function load() {
-  settings = await (await fetch("settings")).json().catch(() => settings);
+  settings = await fetch("settings").then((r) => r.json()).catch(() => settings);
   $("trial").hidden = !settings.demo;
 }
 async function node() {
@@ -235,7 +286,30 @@ function password() {
   const [old, a] = field(_("Old Password:"), { type: "password" }), [next, b] = field(_("New Password:"), { type: "password" });
   box(_("Password"), [a, b], async () => ((await send("password", { old: old.value, new: next.value })).ok ? "" : _("Wrong password!")));
 }
-const limits = () => { $("weight").readOnly = !!settings.noManual; };
+async function extras() {
+  await load();
+  const on = make("input", { type: "checkbox", checked: settings.search });
+  const say = make("p"), tell = () => { say.textContent = _(on.checked ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
+  on.onchange = tell;
+  tell();
+  const [word, row] = field(_("Password:"), { type: "password" });
+  box(_("Extra functions"), [say, make("label", { className: "sw" }, on, make("b", { textContent: _("Search by last name") }),
+    make("small", { textContent: _("Type the start of the last name in the ID field and choose in the list.") })), ...(settings.password ? [row] : [])], async () => {
+    if (!(await send("extras", { search: on.checked, password: word.value })).ok) return _("Wrong password!");
+    await load();
+    limits();
+    return "";
+  });
+  $("box-extra").textContent = _("Turn all off");
+  $("box-extra").onclick = () => { on.checked = false; tell(); };
+  $("box-extra").hidden = false;
+}
+function limits() {
+  $("weight").readOnly = !!settings.noManual;
+  $("l-id").textContent = _(settings.search ? "ID / Name:" : "ID:");
+  $("id").setAttribute("autocapitalize", settings.search ? "words" : "characters");
+  hits();
+}
 $("lamp").onclick = node;
 
 /* language */
@@ -251,9 +325,10 @@ function speak(l) {
   document.dir = l.code === "he" || l.code === "fa" ? "rtl" : "ltr";
   $("flag").src = `flags/${l.flag}.png`;
   $("lang").setAttribute("aria-label", `${_("Language")}: ${l.own}`);
-  for (const [id, text] of Object.entries({ pref: "Preferences", help: "Help", "l-id": "ID:", "l-name": "Name:", "l-weight": "Weight:", "l-real": "Corrected:", "l-control": "Control:", ok: "OK", "l-aweight": "Weight:", "l-acat": "Category:", "box-cancel": "Cancel" })) $(id).textContent = _(text);
+  for (const [id, text] of Object.entries({ pref: "Preferences", help: "Help", "l-name": "Name:", "l-weight": "Weight:", "l-real": "Corrected:", "l-control": "Control:", ok: "OK", "l-aweight": "Weight:", "l-acat": "Category:", "box-cancel": "Cancel" })) $(id).textContent = _(text);
   $("control").options[1].textContent = _("OK");
   $("control").options[2].textContent = _("NOK");
+  limits();
   answer();
 }
 const wanted = store(localStorage, "language") ?? navigator.language.slice(0, 2);

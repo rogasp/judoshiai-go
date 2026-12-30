@@ -195,3 +195,64 @@ func TestScaleReader(t *testing.T) {
 		t.Error("AP-1 waits for a sign to go on")
 	}
 }
+
+func TestSearchByLastName(t *testing.T) {
+	d, h, _ := setup(t)
+	a, b := station(t, h, "one"), station(t, h, "two")
+	if a.Search("mall") || a.Pick(14) {
+		t.Fatal("off until the organiser turns it on")
+	}
+	_ = h.Change(func(x *Settings) error { x.Search = true; return nil })
+	if a.Search("m") || !a.Search("mall") {
+		t.Fatal("two letters")
+	}
+	until(t, "three", func() bool { f := a.View().Found; return f != nil && len(f.Hits) == 3 })
+	if got := a.View().Found.Hits[0]; got != (Match{14, "Mallström", "Björn", "Dojo Påhittet/SWE", "U11-30"}) {
+		t.Fatalf("%+v", got)
+	}
+	time.Sleep(30 * time.Millisecond)
+	if b.View().Found != nil {
+		t.Fatal("the other scale did not ask")
+	}
+	if !a.Pick(14) {
+		t.Fatal("pick")
+	}
+	until(t, "Björn", func() bool { return a.View().Name == "Mallström Björn, SWE/Dojo Påhittet (6.kyu): U11-30" })
+	if a.View().Found != nil || !a.OK("28.4", 1) {
+		t.Fatal("as with an ID")
+	}
+	until(t, "saved", func() bool { return d.Person(14).Weight == 28400 && a.View().Answer != nil })
+}
+
+func TestPickedIsNeverSomeoneElse(t *testing.T) {
+	_, h, _ := setup(t)
+	s := station(t, h, "one")
+	s.mu.Lock()
+	s.savedID, s.picked, s.asked = "+14", 14, time.Now()
+	s.mu.Unlock()
+	s.got(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Index: 77, ID: "+14", Last: "Wrong"}})
+	if s.View().Name != "?" || s.OK("40", 0) {
+		t.Fatal(s.View().Name)
+	}
+}
+
+func TestNoQuotationMarks(t *testing.T) {
+	_, h, _ := setup(t)
+	s := station(t, h, "one")
+	s.Enter(`"`)
+	if s.View().Serial != 0 {
+		t.Fatal("nothing to ask for")
+	}
+	s.Enter(`T"-1`)
+	until(t, "T-1", func() bool { return s.View().Name != "?" })
+}
+
+func TestOpenPagesHearOfNewSettings(t *testing.T) {
+	_, h, _ := setup(t)
+	s := station(t, h, "one")
+	before := s.View().Rev
+	_ = h.Change(func(x *Settings) error { x.Search = true; return nil })
+	if s.View().Rev == before {
+		t.Fatal("the same number")
+	}
+}

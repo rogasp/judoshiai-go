@@ -63,6 +63,35 @@ func Handler(o Options) http.Handler {
 		}
 		return map[string]bool{"sent": s.OK(r.Weight, r.Control)}, nil
 	}))
+	m.HandleFunc("POST /search", post(func(r struct{ Station, Name string }) (any, error) {
+		s, err := o.station(r.Station)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]bool{"sent": s.Search(r.Name)}, nil
+	}))
+	m.HandleFunc("POST /pick", post(func(r struct {
+		Station string
+		Index   int32
+	}) (any, error) {
+		s, err := o.station(r.Station)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]bool{"sent": s.Pick(r.Index)}, nil
+	}))
+	m.HandleFunc("POST /extras", post(func(r struct {
+		Search   bool
+		Password string
+	}) (any, error) {
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+				return errors.New("password")
+			}
+			s.Search = r.Search
+			return nil
+		})
+	}))
 	m.HandleFunc("POST /real", post(func(r struct{ Weight string }) (any, error) {
 		return map[string]string{"real": weigh.Text(o.Host.Correct(weigh.Grams(r.Weight)))}, nil
 	}))
@@ -207,7 +236,8 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
-		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0})
+		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
+		"search": s.Search})
 }
 
 func (o Options) events(w http.ResponseWriter, r *http.Request) {

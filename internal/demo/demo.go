@@ -8,6 +8,7 @@ import (
 	"net"
 	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 
 	"judoshiaigo/internal/wire"
@@ -21,7 +22,7 @@ type Shiai struct {
 	Silent bool               // tests: take everything in, answer nothing
 }
 
-var classes = map[string][]int{"U11": {30, 34}, "U13F": {44}, "Senior": {73, 1000}}
+var classes = map[string][]int{"U11": {30, 34}, "U13F": {44}, "Senior": {73, 1000}, "SeniorF": {63}}
 
 // New makes the competition.
 func New() *Shiai {
@@ -32,6 +33,9 @@ func New() *Shiai {
 		{Index: 12, ID: "T-3", Last: "Låtsasholm", First: "Milo", BeltStr: "4.kyu", Club: "Judoklubben Mallen", Country: "SWE", RegCategory: "U11-30", Weight: 29260, Deleted: 128},
 		{Index: 51, ID: "T-42", Last: "Demosson", First: "Hanna", BeltStr: "1.kyu", Club: "Prøveby Judoklub", Country: "DEN", RegCategory: "U13F-44", Weight: 44000, Deleted: 256},
 		{Index: 90, ID: "T-81", Last: "Fiktivmäki", First: "Adam", BeltStr: "4.kyu", Club: "Mallikylän Judoseura", Country: "FIN", RegCategory: "Senior-73", Weight: 73000, Deleted: 128},
+		{Index: 14, ID: "T-5", Last: "Mallström", First: "Björn", BeltStr: "6.kyu", Club: "Dojo Påhittet", Country: "SWE", RegCategory: "U11-30", Weight: 28520, Deleted: 128},
+		{Index: 50, ID: "T-41", Last: "Malldahl", First: "Milo", BeltStr: "3.kyu", Club: "Dojo Påhittet", Country: "SWE", RegCategory: "U11-34", Weight: 33100, Deleted: 128},
+		{Index: 104, ID: "T-95", Last: "Mallström", First: "Nora", BeltStr: "6.kyu", Club: "Eksempel Judoklubb", Country: "NOR", RegCategory: "SeniorF-63", Weight: 63000, Deleted: 256},
 	} {
 		p.Visible, p.Category = 1, p.RegCategory
 		s.people = append(s.people, &p)
@@ -101,11 +105,14 @@ func (s *Shiai) talk(c net.Conn) {
 			if m.Edit != nil && !s.Silent {
 				s.edit(*m.Edit)
 			}
+			if m.Lookup != nil && !s.Silent {
+				s.lookup(m.Lookup.Name)
+			}
 		})
 	}
 }
 
-var ageGroup = regexp.MustCompile(`^(U\d+F?|Senior)`)
+var ageGroup = regexp.MustCompile(`^(U\d+F?|SeniorF?)`)
 
 func (s *Shiai) edit(e wire.EditCompetitor) {
 	var out wire.EditCompetitor
@@ -138,12 +145,25 @@ func (s *Shiai) edit(e wire.EditCompetitor) {
 	default:
 		return
 	}
-	b := wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: 1, Edit: &out})
+	s.toScales(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: 1, Edit: &out}))
+}
+
+func (s *Shiai) toScales(b []byte) {
 	for c, app := range s.conns { // to every scale, not only to the one that asked
 		if app == wire.AppWeight {
 			_, _ = c.Write(b)
 		}
 	}
+}
+
+func (s *Shiai) lookup(name string) {
+	var hits []wire.Hit
+	for _, p := range s.people {
+		if strings.HasPrefix(strings.ToLower(p.Last), strings.ToLower(name)) && len(hits) < wire.Hits {
+			hits = append(hits, wire.Hit{Index: p.Index, Full: p.Last + ", " + p.First + ", " + p.Club + "/" + p.Country + ", " + p.Category})
+		}
+	}
+	s.toScales(wire.EncodeAnswer(1, wire.Lookup{Name: name, Hits: hits}))
 }
 
 func (s *Shiai) byID(id string) *wire.EditCompetitor {

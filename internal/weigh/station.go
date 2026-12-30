@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"judoshiaigo/internal/wire"
 )
@@ -34,6 +35,24 @@ type View struct {
 	Control int    `json:"control"` // 0 not checked, 1 OK, 2 NOK
 	Scale   string `json:"scale"`
 	Answer  *Seen  `json:"answer"`
+	Found   *Found `json:"found"`
+	Rev     int64  `json:"rev"` // of the settings
+}
+
+// Found is the answer to a search by last name.
+type Found struct {
+	Name string  `json:"name"` // what was searched for
+	Hits []Match `json:"hits"`
+	Full bool    `json:"full"` // there may be more
+}
+
+// Match is one athlete in the list.
+type Match struct {
+	Index    int32  `json:"index"`
+	Last     string `json:"last"`
+	Rest     string `json:"rest"`
+	Club     string `json:"club"`
+	Category string `json:"category"`
 }
 
 // Seen is the big confirmation.
@@ -54,6 +73,8 @@ type Station struct {
 	link    *link
 	host    *Host
 	savedID string
+	picked  int32 // chosen in the list: no one else will do
+	search  string
 	saved   wire.EditCompetitor
 	asked   time.Time // waiting for an athlete since
 	sent    int       // weights not confirmed yet
@@ -102,6 +123,7 @@ func (s *Station) View() View {
 	defer s.mu.Unlock()
 	v := s.view
 	v.Waiting = s.link.waiting()
+	v.Rev = s.host.Revision()
 	overdue := func(t time.Time) bool { return !t.IsZero() && time.Since(t) > late }
 	if v.Light == Green && (overdue(s.asked) || (s.sent > 0 && overdue(s.sentAt))) {
 		v.Light = Yellow
@@ -140,16 +162,73 @@ func (s *Station) idle(after time.Duration) bool {
 
 // Enter asks JudoShiai for the athlete with this ID.
 func (s *Station) Enter(id string) {
-	id = wire.Cut(strings.TrimSpace(id), 20)
+	// JudoShiai puts the ID between quotation marks in a database question, as it is.
+	id = wire.Cut(strings.TrimSpace(strings.ReplaceAll(id, `"`, "")), 20)
 	if id == "" {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.ask(id, 0)
+}
+
+// Pick asks for an athlete from the list. JudoShiai can only be asked by ID, and tries the number
+// after that. The plus sign keeps an athlete whose ID happens to be the same number out of the way.
+func (s *Station) Pick(index int32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if index < firstIndex || !s.host.Settings().Search {
+		return false
+	}
+	s.ask("+"+strconv.Itoa(int(index)), index)
+	return true
+}
+
+// Search asks for athletes by the start of the last name.
+func (s *Station) Search(name string) bool {
+	name = wire.Cut(strings.TrimSpace(name), wire.NameSize)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.host.Settings().Search || utf8.RuneCountInString(name) < 2 || s.view.Light != Green {
+		return false // an old search must not wait in line
+	}
+	s.search = name
+	return s.link.send(wire.Message{Type: wire.TypeLookup, Lookup: &wire.Lookup{Name: name}})
+}
+
+func (s *Station) found(l wire.Lookup) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.search == "" || l.Name != s.search { // another scale's, or an older one
+		return
+	}
+	s.search = ""
+	f := &Found{Name: l.Name, Hits: []Match{}, Full: len(l.Hits) == wire.Hits}
+	for _, h := range l.Hits {
+		m := Match{Index: h.Index}
+		part := strings.SplitN(h.Full, ", ", 3)
+		m.Last = part[0]
+		if len(part) > 1 {
+			m.Rest = part[1]
+		}
+		if len(part) > 2 {
+			m.Club = part[2]
+			if i := strings.LastIndex(m.Club, ", "); i >= 0 && !h.Cut {
+				m.Club, m.Category = m.Club[:i], m.Club[i+2:]
+			}
+		}
+		f.Hits = append(f.Hits, m)
+	}
+	s.view.Found = f
+	s.tell()
+}
+
+func (s *Station) ask(id string, picked int32) {
 	// JudoWeight keeps the previous athlete here until the answer comes. A quick OK would then give
 	// that person the weight 0, so we forget them at once.
 	s.saved = wire.EditCompetitor{}
-	s.savedID, s.asked = id, time.Now()
+	s.savedID, s.picked, s.asked = id, picked, time.Now()
+	s.search, s.view.Found = "", nil
 	s.view.Name, s.view.Weight, s.view.Real, s.view.Control, s.view.Busy = "?", "?", Text(s.host.Correct(0)), 0, true
 	s.view.Serial++
 	s.link.send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}})
@@ -187,6 +266,10 @@ func (s *Station) OK(weight string, control int) bool {
 }
 
 func (s *Station) got(m wire.Message) {
+	if m.Lookup != nil {
+		s.found(*m.Lookup)
+		return
+	}
 	e := m.Edit
 	if e == nil {
 		return
@@ -194,7 +277,7 @@ func (s *Station) got(m wire.Message) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	number, _ := strconv.Atoi(leadingNumber(s.savedID))
-	ours := s.savedID != "" && (int32(number) == e.Index || s.savedID == e.ID)
+	ours := s.savedID != "" && (int32(number) == e.Index || s.savedID == e.ID) && (s.picked == 0 || s.picked == e.Index)
 	if e.Operation == wire.OpConfirm {
 		if s.sent == 0 {
 			return
