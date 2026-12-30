@@ -12,9 +12,11 @@ import (
 	"encoding/json"
 	"errors"
 	"math/rand/v2"
+	"strings"
 	"sync"
 	"time"
 
+	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/wire"
 )
@@ -94,6 +96,8 @@ type View struct {
 	State   json.RawMessage `json:"state,omitempty"`
 	Age     float64         `json:"age"` // seconds since the state was true
 	Port    int             `json:"port,omitempty"`
+	// Flags has the flag of each country in Next, when they are turned on.
+	Flags map[string]string `json:"flags,omitempty"`
 }
 
 type mat struct {
@@ -202,7 +206,7 @@ func (h *Host) tell() {
 
 // View is how things are on one mat, for the screen id.
 func (h *Host) View(n int, id string) (View, error) {
-	rev := h.Revision()
+	rev, flags := h.Revision(), h.Allowed().Flags
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	t, err := h.mat(n)
@@ -216,6 +220,14 @@ func (h *Host) View(n int, id string) (View, error) {
 	}
 	if t.out != nil {
 		v.Port = t.out.port
+	}
+	if flags && t.next != nil {
+		v.Flags = map[string]string{}
+		for _, name := range []string{t.next.Blue1, t.next.White1, t.next.Blue2, t.next.White2} {
+			if p := strings.Split(name, "\t"); len(p) > 2 && info.Flag(p[2]) != "" {
+				v.Flags[p[2]] = info.Flag(p[2])
+			}
+		}
 	}
 	return v, nil
 }
