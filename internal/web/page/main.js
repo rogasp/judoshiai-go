@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const { $, store, make, lang, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } =
-  await import("./common.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search);
+const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
 let sort = "last", dir = 1, open = new Set(), chosen = new Set(), anchor = null, only = { q: "", unweighed: false };
@@ -63,8 +63,8 @@ const weighed = (c) => {
   return make("span", { className: n < c.all.length ? "miss" : "done", textContent: `${n}/${c.all.length} ${_("weighed")}` });
 };
 const nameOf = (p) => make("span", { className: "n", textContent: p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") });
-const mat = (c) => c.mat ? `T ${c.mat}` : "T ?";
-const catClass = (c) => `c${c.team ? " team" : ""}${c.name.startsWith("_") || c.team ? " grey" : c.known ? "" : " unknown"}`;
+const mat = (c) => `T ${c.mat}`;
+const catClass = (c) => `c${c.team ? " team" : ""}${c.name.startsWith("_") || c.team ? " grey" : c.known || c.name === "?" ? "" : " unknown"}`;
 const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " grey" : ""}`;
 
 function rowOf(tag, id, className, ...inside) {
@@ -77,7 +77,7 @@ function catRow(c, wide) {
   let e;
   if (wide) {
     const at = { last: name, first: [c.system], year: [`[${c.all.length}]`], belt: [mat(c)], club: extra().count ? [weighed(c)] : [], weight: [`${_("Group")} ${c.group}`] };
-    e = rowOf("tr", `c${c.name}`, catClass(c), ...shownColumns().map(([k, , , m]) => make("td", { className: m ?? "" }, ...(at[k] ?? []))));
+    e = rowOf("tr", `c${c.name}`, catClass(c), ...shownColumns().map(([k, , , m]) => make("td", { className: `${m ?? ""}${k === "year" && c.all.length < 3 ? " few" : ""}` }, ...(at[k] ?? []))));
   } else e = rowOf("div", `c${c.name}`, catClass(c), make("span", {}, ...name), make("small", {}, extra().count ? weighed(c) : `[${c.all.length}]`, ` ${mat(c)}`));
   if (c.is) e.dataset.is = c.is;
   e.setAttribute("aria-expanded", String(!!isOpen(c)));
@@ -186,6 +186,7 @@ function menuAt(e) {
   const id = idAt(e);
   if (!id) return;
   if (!chosen.has(id)) choose(id);
+  $("toast").hidden = true;
   showMenu(rowMenu(), document.dir === "rtl" ? innerWidth - e.clientX : e.clientX, e.clientY);
 }
 $("body").addEventListener("contextmenu", (e) => {
@@ -336,7 +337,7 @@ function move() {
 // Before the first competition nobody has said which country's rules: the language is a good guess.
 const COUNTRY = { fi: 1, sv: 2, et: 3, es: 4, nb: 5, en: 6, da: 8, pl: 9, sk: 10, uk: 11, de: 12, en_CA: 13, fr_CA: 13 };
 const files = () => fetch("main/files").then((r) => r.json());
-const systemNow = (f) => f.system ?? COUNTRY[lang.code] ?? 0;
+const systemNow = (f) => f.system ?? COUNTRY[common.lang.code] ?? 0;
 async function newFile() {
   const f = await files(), name = input("", { placeholder: _("Name of the competition") }), system = select(f.systems.map((s, i) => [i, _(s)]), systemNow(f));
   dialog(_("New Tournament"), [form(["Tournament:", name], ["Drawing system:", system])], async () => {

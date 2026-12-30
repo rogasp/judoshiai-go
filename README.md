@@ -9,7 +9,7 @@ a web page, so there is nothing to install on the others.
 ![The clock on mat 1](docs/images/clock.png)
 
 **Early days.** The scale, the info board and the clock work together with a real JudoShiai 4.4.2. The
-main program, where the competition itself is run, is being built. Nothing here has been used at a real
+main program, where the competition itself is run, is being built: the competitors and the weigh-in are there. Nothing here has been used at a real
 competition yet, so keep JudoShiai's own programs at hand.
 
 > JudoShiaiGO is a project of its own. It is not made by, or connected to, the authors of JudoShiai, and
@@ -22,7 +22,8 @@ competition yet, so keep JudoShiai's own programs at hand.
 | [The scale](docs/scale.md) | `/weight` | JudoWeight | Ready to try |
 | [The info board](docs/info-board.md) | `/info` | JudoInfo | Ready to try |
 | [The clock](docs/timer.md) | `/timer` | JudoTimer | Ready to try |
-| Competitors, draw, matches, results | | JudoShiai | Being built |
+| [The competitors and the file](docs/main.md) | `/main` | JudoShiai | Ready to try |
+| Draw, matches, results | | JudoShiai | Being built |
 
 It speaks JudoShiai's own protocol, so you can change one screen at a time: our scale beside a real
 JudoTimer, or the other way round. The protocol is the same in JudoShiai 4.3.1 to
@@ -58,7 +59,7 @@ With a real JudoShiai:
 ./judoshiai-go --lan                        # tablets and phones can open the pages too
 ```
 
-`--lan` has no sign-in, as JudoShiai itself has none. Use it on the organiser's own network, never on the
+`--lan` has no sign-in, as JudoShiai itself has none, except for the main program, which needs a password. Use it on the organiser's own network, never on the
 one for the audience. [docs/network.md](docs/network.md) has every port.
 
 ## Help us

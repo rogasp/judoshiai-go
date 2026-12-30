@@ -61,7 +61,7 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
   "Close the competition? Then JudoShiai can open the file.": "Stänga tävlingen? Då kan JudoShiai öppna filen.", "without a weight removed. They can be restored.": "utan vikt togs bort. De kan återställas.", "removed. They can be restored.": "borttagna. De kan återställas.",
   "restored": "återställda", "Nobody to restore": "Ingen att återställa", "Delete those who are removed for good?": "Ta bort de borttagna för alltid?",
   "deleted": "raderade", "empty categories removed": "tomma kategorier borttagna", "got a category": "fick en kategori",
-  "Not changed": "Inte ändrade", "Remove Competitors": "Ta bort tävlande", "Move Competitors to Category": "Flytta tävlande till kategori", "Extra functions...": "Extra funktioner...", "Search bar and filter": "Sökrad och filter",
+  "Not changed": "Inte ändrade", "Print": "Skriv ut", "Remove Competitors": "Ta bort tävlande", "Move Competitors to Category": "Flytta tävlande till kategori", "Extra functions...": "Extra funktioner...", "Search bar and filter": "Sökrad och filter",
   "Search name, club, country and category while typing, and show only those without a weight.": "Sök på namn, klubb, land och kategori medan du skriver, och visa bara dem som saknar vikt.", "Count the weighed": "Räkna vägda", "Every category shows how many are weighed.": "Varje kategori visar hur många som är vägda.",
   "weighed": "vägda", "Search name, club, country, category": "Sök namn, klubb, land, kategori", "No weight": "Saknar vikt",
   "competitors": "tävlande", "Time": "Tid", "Class": "Klass",
@@ -181,6 +181,12 @@ $("box").querySelector("form").addEventListener("submit", async (e) => {
   const wrong = await onOK().catch(() => "No contact");
   if (wrong) $("box-note").textContent = wrong;
   else $("box").close();
+});
+// Enter would press the first button, and that is Cancel.
+$("box").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  if (!$("box-ok").hidden) $("box-ok").click();
 });
 export const field = (label, props = {}) => {
   const input = make("input", { autocomplete: "off", ...props });

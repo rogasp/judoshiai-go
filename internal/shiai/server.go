@@ -4,6 +4,7 @@
 package shiai
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -253,7 +254,9 @@ func (c *Contest) lookup(name string) (hits []wire.Hit) {
 	for i, k := range l.Categories {
 		order[k.Name] = i
 	}
-	slices.SortStableFunc(l.People, func(a, b ManyRow) int { return order[a.Category] - order[b.Category] })
+	slices.SortStableFunc(l.People, func(a, b ManyRow) int {
+		return cmp.Or(order[a.Category]-order[b.Category], strings.Compare(strings.ToLower(a.Last), strings.ToLower(b.Last)))
+	})
 	for _, p := range l.People {
 		if len(hits) == wire.Hits {
 			break

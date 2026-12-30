@@ -9,7 +9,7 @@ andra behöver inget installeras.
 ![Klockan på matta 1](docs/images/clock.png)
 
 **Tidigt skede.** Vågen, infotavlan och klockan fungerar ihop med ett riktigt JudoShiai 4.4.2.
-Huvudprogrammet, där själva tävlingen körs, håller på att byggas. Inget här har använts på en riktig
+Huvudprogrammet, där själva tävlingen körs, håller på att byggas: de tävlande och invägningen finns. Inget här har använts på en riktig
 tävling än, så ha JudoShiais egna program till hands.
 
 > JudoShiaiGO är ett eget projekt. Det är inte gjort av, eller knutet till, JudoShiais upphovsmän, och det
@@ -22,7 +22,8 @@ tävling än, så ha JudoShiais egna program till hands.
 | [Vågen](docs/scale.md) | `/weight` | JudoWeight | Går att prova |
 | [Infotavlan](docs/info-board.md) | `/info` | JudoInfo | Går att prova |
 | [Klockan](docs/timer.md) | `/timer` | JudoTimer | Går att prova |
-| Tävlande, lottning, matcher, resultat | | JudoShiai | Byggs |
+| [Tävlande och filen](docs/main.md) | `/main` | JudoShiai | Går att prova |
+| Lottning, matcher, resultat | | JudoShiai | Byggs |
 
 Det talar JudoShiais eget protokoll, så du kan byta en skärm i taget: vår våg bredvid en riktig
 JudoTimer, eller tvärtom. Protokollet är detsamma i JudoShiai 4.3.1 till
@@ -54,7 +55,7 @@ Med ett riktigt JudoShiai:
 ./judoshiai-go --lan                        # plattor och mobiler kan också öppna sidorna
 ```
 
-`--lan` har ingen inloggning, precis som JudoShiai. Använd det på arrangörens eget nät, aldrig på
+`--lan` har ingen inloggning, precis som JudoShiai, utom för huvudprogrammet som kräver lösenord. Använd det på arrangörens eget nät, aldrig på
 publikens. Alla portar står i [docs/network.md](docs/network.md).
 
 ## Hjälp till

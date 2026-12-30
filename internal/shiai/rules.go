@@ -310,7 +310,7 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table 
 		age = r[g].age
 	}
 	if want == wantDefault {
-		want, table = d.defaultSystem(age, n)
+		want, table = d.defaultSystem(draw, age, n)
 	}
 	if want == wantCustom {
 		return 13, table
@@ -372,10 +372,10 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table 
 	return knockout, tableOf[want]
 }
 
-func (d *Data) defaultSystem(age, n int32) (want, table int32) {
+func (d *Data) defaultSystem(draw int, age, n int32) (want, table int32) {
 	for i := 1; i <= 6; i++ {
 		var oldest, from, to, sys, t int32
-		if _, err := fmt.Sscan(d.Info[fmt.Sprintf("DefaultCat%d", i)], &oldest, &from, &to, &sys, &t); err != nil {
+		if _, err := fmt.Sscan(d.info(draw, fmt.Sprintf("DefaultCat%d", i)), &oldest, &from, &to, &sys, &t); err != nil {
 			continue
 		}
 		if (age == 0 || oldest == 0 || age <= oldest) && n >= from && (n <= to || to == 0) {
@@ -383,6 +383,21 @@ func (d *Data) defaultSystem(age, n int32) (want, table int32) {
 		}
 	}
 	return 0, 0
+}
+
+// info is a value from the file, or what JudoShiai would put there for this drawing system.
+func (d *Data) info(draw int, item string) string {
+	if v, ok := d.Info[item]; ok {
+		return v
+	}
+	if draw >= 0 && draw < len(defaults.Systems) {
+		for _, i := range defaults.Systems[draw].Info {
+			if i[0] == item {
+				return i[1]
+			}
+		}
+	}
+	return ""
 }
 
 // describe is the text for how a category with n athletes is drawn.
@@ -394,7 +409,7 @@ func (d *Data) describe(r rules, draw int, c Category, n int32) string {
 			return ""
 		}
 		if n == 2 {
-			if d.Info["three_matches_for_two"] == "1" {
+			if d.info(draw, "three_matches_for_two") == "1" {
 				return "Best of 3"
 			}
 			return "One match"
