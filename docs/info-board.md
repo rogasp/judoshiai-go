@@ -19,6 +19,11 @@ chosen mats it shows the ones that have matches, as JudoInfo does.
 | Writes a file on its own computer | The same lines at an address that is always up to date | The screen can be any device |
 | Fetches the bracket on each screen | Once for each match | Many screens, one busy JudoShiai |
 
+## The same, also where it could be better
+
+JudoShiai tells the info boards when the timekeeper cancels a rest (message 12). JudoInfo has that part
+switched off in its source and waits for the next list of matches. So do we.
+
 ## Not built
 
 SVG templates, and the video stream (`-mjpeg`).
@@ -26,7 +31,8 @@ SVG templates, and the video stream (`-mjpeg`).
 ## Extra functions
 
 All off from the start. The organiser says which of them the screens may use (Preferences, "Extra
-functions...", with the password when there is one). Then each screen chooses for itself.
+functions...", with the password when there is one). Then each screen chooses for itself; on
+the screen where the organiser turned it on, it is used at once.
 
 - **New layout.** The match that is on is the largest, then those who should get ready.
 - **Flags.** The country is not in what JudoShiai sends to an info board. Asking for each athlete as the

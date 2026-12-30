@@ -5,6 +5,7 @@ package info
 import (
 	"context"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -110,11 +111,22 @@ func TestExtrasWhenAllowed(t *testing.T) {
 }
 
 func TestSheetIsFetchedOnce(t *testing.T) {
-	_, b := setup(t, Extras{})
+	d, b := setup(t, Extras{})
 	until(t, "matches", func() bool { return len(b.View().Mats) == 3 })
-	body, kind, err := b.Sheet(context.Background(), 1)
-	if err != nil || kind != "image/png" || len(body) < 1000 {
-		t.Fatal(kind, err)
+	asked := 0
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		d.Web().ServeHTTP(w, r)
+	}))
+	defer web.Close()
+	b.Web = func() string { return web.URL }
+	for _, mat := range []int{1, 2, 3, 1, 1} {
+		if body, kind, err := b.Sheet(context.Background(), mat); err != nil || kind != "image/png" || len(body) < 1000 {
+			t.Fatal(mat, kind, err)
+		}
+	}
+	if asked != 3 {
+		t.Error("asked", asked)
 	}
 	b.Web = func() string { return "http://127.0.0.1:1" }
 	if _, _, err := b.Sheet(context.Background(), 2); err == nil {

@@ -91,7 +91,8 @@ function bracket(n) {
   if (picture?.dataset.src !== src) {
     picture = make("img", { className: "t", src, alt: _("Show bracket") });
     picture.dataset.src = src;
-    picture.onerror = (e) => { e.target.hidden = true; };
+    // JudoShiai hangs up when it is busy: ask again while it is the same match.
+    picture.onerror = (e) => { e.target.hidden = true; setTimeout(() => { if (picture === e.target) { picture = null; draw(); } }, 5000); };
   }
   return picture;
 }
@@ -222,11 +223,14 @@ async function extras() {
     ...(some.length ? some.map(([k, t, more]) => (k === "club" ? make("label", { className: "row" }, make("b", { textContent: _(t) }), club) : line(here, k, t, more, mine[k])))
       : [make("p", { textContent: _("The organiser has not turned on any extra functions.") })]), open], async () => {
     const want = Object.fromEntries(EXTRAS.map(([k]) => [k, hall[k].checked]));
+    const fresh = EXTRAS.map(([k]) => k).filter((k) => want[k] && !allowed[k]);
     if (EXTRAS.some(([k]) => want[k] !== !!allowed[k])) {
       if (!(await send("info/extras", { ...want, password: word.value })).ok) return _("Wrong password!");
       await load();
     }
-    keep({ ...Object.fromEntries(Object.entries(here).map(([k, e]) => [k, e.checked])), club: club.value });
+    // The one who allows it wants to see it, so it comes on here at once. A club has to be chosen first.
+    keep({ ...Object.fromEntries([...Object.entries(here).map(([k, e]) => [k, e.checked]), ...fresh.filter((k) => k !== "club").map((k) => [k, true])]), club: club.value });
+    if (fresh.includes("club")) setTimeout(extras);
     return "";
   });
   $("box-extra").textContent = _("Turn all off");

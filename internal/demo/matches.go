@@ -4,10 +4,11 @@ package demo
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"time"
 
 	"judoshiaigo/internal/wire"
@@ -16,8 +17,8 @@ import (
 //go:embed matches.json
 var matchesJSON []byte
 
-//go:embed bracket.png
-var bracket []byte
+//go:embed brackets
+var brackets embed.FS
 
 const (
 	demoMats  = 3
@@ -166,13 +167,12 @@ func (s *Shiai) Web() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /web", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
-		same := s.queue.now[0][1].Category == s.queue.all[0][1].Category
-		s.mu.Unlock()
-		if r.URL.Query().Get("t") != "1" || !same { // the only picture we have
-			http.NotFound(w, r)
-			return
+		category := ""
+		if t, _ := strconv.Atoi(r.URL.Query().Get("t")); t > 0 && t <= demoMats {
+			category = s.queue.names[s.queue.now[t-1][1].Category].Last
 		}
-		_, _ = w.Write(bracket)
+		s.mu.Unlock()
+		http.ServeFileFS(w, r, brackets, "brackets/"+category+".png") // as it was before the first match
 	})
 	m.HandleFunc("POST /json", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
