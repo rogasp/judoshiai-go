@@ -74,12 +74,18 @@ type Message struct {
 	Type   byte
 	Sender int32
 	App    int32
+	Mat    int32 // TypeDummy from a timer, TypeAck
 	Edit   *EditCompetitor
 	Lookup *Lookup
 
 	Matches []Match // TypeMatchInfo has one, TypeMatches eleven
 	Name    *Name   // TypeNameInfo; only Index for TypeNameReq
 	Alpha   bool    // TypeSettings: the mats are called A, B, C
+
+	Next   *NextMatch
+	Result *Result
+	Cancel *CancelRest
+	Label  *Label
 }
 
 // Match is one row on the info board. Position 0 is the match that ended last, with the winner in Blue.
@@ -163,10 +169,30 @@ func Cut(s string, size int) string {
 func Encode(m Message) []byte {
 	raw := []byte{Version, m.Type, 0, 0}
 	raw = binary.BigEndian.AppendUint32(raw, uint32(m.Sender))
+	num := func(v *int32) { raw = binary.BigEndian.AppendUint32(raw, uint32(*v)) }
+	one := func(v *byte) { raw = append(raw, *v) }
+	text := func(s *string, size int) {
+		b := make([]byte, size)
+		copy(b, Cut(*s, size))
+		raw = append(raw, b...)
+	}
 	switch {
+	case m.Next != nil:
+		n := *m.Next
+		n.fields(num, one, text)
+	case m.Result != nil:
+		r := *m.Result
+		r.fields(num, one)
+	case m.Cancel != nil:
+		c := *m.Cancel
+		c.fields(num)
+	case m.Label != nil:
+		raw = append(raw, m.Label.encode()...)
+	case m.Type == TypeAck:
+		num(&m.Mat)
 	case m.Type == TypeDummy:
 		raw = binary.BigEndian.AppendUint32(raw, uint32(m.App))
-		raw = binary.BigEndian.AppendUint32(raw, 0)
+		raw = binary.BigEndian.AppendUint32(raw, uint32(m.Mat))
 	case m.Type == TypeNameReq && m.Name != nil:
 		raw = binary.BigEndian.AppendUint32(raw, uint32(m.Name.Index))
 	case m.Type == TypeNameInfo && m.Name != nil:
@@ -178,7 +204,7 @@ func Encode(m Message) []byte {
 		}
 	case m.Type == TypeMatches || m.Type == TypeMatchInfo:
 		for _, x := range m.Matches {
-			x.fields(func(v *int32) { raw = binary.BigEndian.AppendUint32(raw, uint32(*v)) })
+			x.fields(num)
 		}
 	case m.Type == TypeSettings:
 		raw = binary.BigEndian.AppendUint32(raw, map[bool]uint32{true: 1}[m.Alpha])
@@ -191,13 +217,7 @@ func Encode(m Message) []byte {
 		raw = append(raw, b...)
 	case m.Type == TypeEditCompetitor && m.Edit != nil:
 		e := *m.Edit
-		e.fields(
-			func(v *int32) { raw = binary.BigEndian.AppendUint32(raw, uint32(*v)) },
-			func(s *string, size int) {
-				b := make([]byte, size)
-				copy(b, Cut(*s, size))
-				raw = append(raw, b...)
-			})
+		e.fields(num, text)
 	}
 	return frame(raw)
 }
@@ -252,8 +272,7 @@ func decode(raw []byte) (Message, error) {
 		rest = rest[n:]
 		return b
 	}
-	str := func(size int) string {
-		b := take(size)
+	clean := func(b []byte) string {
 		for i, c := range b {
 			if c == 0 {
 				b = b[:i]
@@ -265,13 +284,32 @@ func decode(raw []byte) (Message, error) {
 		}
 		return string(b)
 	}
+	str := func(size int) string { return clean(take(size)) }
+	text := func(s *string, size int) { *s = str(size) }
+	one := func(v *byte) { *v = take(1)[0] }
 	num := func(v *int32) { *v = int32(binary.BigEndian.Uint32(take(4))) }
 	switch m.Type {
 	case TypeDummy:
 		num(&m.App)
+		if len(rest) >= 4 {
+			num(&m.Mat)
+		}
+	case TypeAck:
+		num(&m.Mat)
+	case TypeNextMatch:
+		m.Next = &NextMatch{}
+		m.Next.fields(num, one, text)
+	case TypeResult:
+		m.Result = &Result{}
+		m.Result.fields(num, one)
+	case TypeCancelRest:
+		m.Cancel = &CancelRest{}
+		m.Cancel.fields(num)
+	case TypeLabel:
+		m.Label = decodeLabel(take(labelUnion+labelLooks+12), clean)
 	case TypeEditCompetitor:
 		m.Edit = &EditCompetitor{}
-		m.Edit.fields(num, func(s *string, size int) { *s = str(size) })
+		m.Edit.fields(num, text)
 	case TypeMatchInfo, TypeMatches:
 		for range map[byte]int{TypeMatchInfo: 1, TypeMatches: 11}[m.Type] {
 			var x Match
