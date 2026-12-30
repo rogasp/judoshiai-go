@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Looks like the JudoShiai programs. Bigger where a finger is used. */
+:root{color-scheme:light;--h:34px;--f:13px}
+@media(pointer:coarse){:root{--h:46px;--f:16px}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#f6f5f4;color:#2e3436;font:var(--f)/1.35 "DejaVu Sans",Verdana,"Noto Sans",sans-serif;padding:5px 10px 20px;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #3584e4;outline-offset:-2px}
+nav{display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid #d5d0cc;min-height:38px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:0 8px;min-width:44px;min-height:var(--h);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+nav button[aria-expanded=true]{color:#1b6acb;border-color:#3584e4}
+#flag{height:15px;width:auto}#lamp svg{width:22px;height:22px}
+#lamp path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#lamp svg>circle{fill:#1f9d55}#lamp .wait{fill:#3b2a00}
+#lamp[data-is=wait] svg>circle{fill:#f2b01e}#lamp[data-is=down] svg>circle{fill:#d3302f}
+#lamp:not([data-is=ok]) .ok,#lamp:not([data-is=wait]) .wait,#lamp:not([data-is=down]) .down{display:none}
+#trial{align-self:center;margin-inline-start:auto;color:#5e5c64}
+#menu{position:absolute;overflow:auto;background:#fff;border:1px solid #cdc7c2;min-width:262px;max-width:calc(100% - 20px);z-index:2}
+#menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:0 8px 0 28px;min-height:max(26px,calc(var(--h) - 6px));cursor:pointer;position:relative}
+#menu button:hover,#menu button:focus-visible{background:#3584e4;color:#fff;outline:0}
+#menu [role=menuitemcheckbox]::before{content:"";position:absolute;inset-inline-start:6px;top:calc(50% - 7px);width:14px;height:14px;border:1px solid #2e3436;border-radius:3px;background:#fff}
+#menu [role=menuitemradio]::before{content:"";position:absolute;inset-inline-start:6px;top:calc(50% - 7px);width:14px;height:14px;border:1px solid #2e3436;border-radius:50%;background:#fff}
+#menu [role=menuitemradio][aria-checked=true]::after{content:"";position:absolute;inset-inline-start:10px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#1b6acb}
+#menu [role=menuitemcheckbox][aria-checked=true]::after{content:"";position:absolute;inset-inline-start:11px;top:calc(50% - 6px);width:5px;height:9px;border:solid #1b6acb;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#menu hr{border:0;border-top:1px solid #e1dedb;margin:0}
+input:not([type=checkbox]),select,main button,.act button{height:var(--h);width:100%;border:1px solid #cdc7c2;border-radius:5px;background:#fff;padding:0 8px;font-size:max(var(--f),13px)}
+@media(pointer:coarse){input:not([type=checkbox]),select{font-size:16px}}
+select,main button,.act button,.langs button{background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}
+main button,.act button{box-shadow:0 1px 1px #0002;text-align:center}
+dialog{background:#f6f5f4;color:inherit;border:1px solid #3a4a60;padding:0;min-width:240px;max-width:min(96vw,460px);box-shadow:0 5px 16px #0005}
+dialog h1{margin:0;font-size:12px;line-height:1.6;text-align:center;color:#fff;background:#4470a8;padding:2px 8px}
+#box-body{padding:10px 10px 0}#box-body p{margin:0 0 8px}#box-note{color:#c01c28;margin:4px 10px;min-height:1.35em}
+.act{display:flex;gap:6px;justify-content:flex-end;padding:0 10px 10px}.act button{width:auto;min-width:100px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 6px;align-items:center;margin-bottom:8px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:2px}.langs button{min-height:max(30px,calc(var(--h) - 6px));border:1px solid #cdc7c2;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:4px}.langs img{height:12px}
+input[type=checkbox]{width:18px;height:18px;margin:0}.mid{text-align:center}.mid img{width:64px}
+.sw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;margin-bottom:8px;cursor:pointer}.sw small{grid-column:2;font-size:inherit;color:#5e5c64}
+.act{flex-wrap:wrap}.act button{white-space:nowrap}
+@media(max-width:560px){#box-extra{flex:1 0 100%}#box-extra~button{flex:1}}

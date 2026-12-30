@@ -3,23 +3,26 @@
 JudoShiai rewritten in Go: the same functions and the same way of working, on a computer, a tablet or a
 phone. Free and open, GPL-3.0-or-later. Not made by, or connected to, the authors of JudoShiai.
 
-Built so far: **the scale** (JudoWeight), as close to the original as possible, against a real JudoShiai.
+Built so far: **the scale** (JudoWeight) and **the info board** (JudoInfo), as close to the originals as
+possible, against a real JudoShiai. One program shows both: `/weight` and `/info`.
 
-    judoweight --demo          try it with made-up athletes: T-1, T-2, T-3, T-42, T-81
-    judoweight                 finds JudoShiai on the network, page on http://localhost:4390
-    judoweight --lan           tablets and phones on the same network can open the page too
-    judoweight --judoshiai 192.168.1.10
+    judoshiai-go --demo        try it with made-up matches and athletes: T-1, T-2, T-3, T-42, T-81
+    judoshiai-go               finds JudoShiai on the network, page on http://localhost:4390
+    judoshiai-go --lan         tablets and phones on the same network can open the page too
+    judoshiai-go --judoshiai 192.168.1.10
 
 `--lan` has no sign-in, as JudoShiai itself has none: use it on the organiser's own network only.
 
 ## Develop
 
     tools/go.sh test ./...     Go in a container, nothing to install
-    tools/go.sh build -o judoweight .
+    tools/go.sh build -o judoshiai-go .
 
-Only Go's own library is used. `docs/scale.md` says how it works and where it differs from JudoWeight.
+Only Go's own library is used. `docs/scale.md` and `docs/info-board.md` say how they work
+and where they differ from the originals.
 
 ## Credit
 
 Follows the source of JudoShiai 4.4.2, Copyright 2006-2026 Hannu Jokinen, and Steve Horvath for parts.
-Flags and translations come from there. See COPYING.
+The language flags and translations come from there. See COPYING.
+The flags of the countries: flag-icons, MIT, see `internal/web/page/flag/LICENSE`.

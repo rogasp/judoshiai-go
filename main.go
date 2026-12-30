@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// JudoWeight in JudoShiaiGO: weigh athletes for JudoShiai from any screen on the network.
+// JudoShiaiGO: weigh athletes for JudoShiai, and show the matches to come, on any screen on the network.
 package main
 
 import (
@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"judoshiaigo/internal/demo"
+	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/web"
 	"judoshiaigo/internal/weigh"
 )
@@ -60,16 +62,34 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("the settings in %s cannot be read: %w", dir, err)
 	}
+	board := info.New(host.Address)
+	board.Revision = host.Revision
+	board.Allowed = func() info.Extras { return host.Settings().Info }
+	board.Web = func() string {
+		ip, _, err := net.SplitHostPort(host.Address())
+		if err != nil {
+			return ""
+		}
+		return "http://" + net.JoinHostPort(ip, "8088")
+	}
 	switch {
 	case *trial:
 		l, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			return err
 		}
-		go demo.New().Serve(l)
+		shiai := demo.New()
+		go shiai.Serve(l)
+		go shiai.Play(ctx, 20*time.Second)
+		pages, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		go func() { _ = http.Serve(pages, shiai.Web()) }()
+		board.Web = func() string { return "http://" + pages.Addr().String() }
 		*node = l.Addr().String()
 	case *node == "":
-		if err := host.Discover(ctx); err != nil {
+		if err := link.Discover(ctx, func() bool { return host.Address() != "" }, host.Found); err != nil {
 			log.Printf("cannot look for JudoShiai on the network: %v", err)
 		}
 	}
@@ -78,6 +98,8 @@ func run() error {
 			return err
 		}
 	}
+
+	go board.Run(ctx)
 
 	at := "127.0.0.1"
 	if *lan {
@@ -91,7 +113,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {
@@ -100,7 +122,7 @@ func run() error {
 		defer cancel()
 		_ = s.Shutdown(end)
 	}()
-	fmt.Printf("JudoWeight %s\nOpen http://localhost:%d on this computer\n", version, *port)
+	fmt.Printf("JudoShiaiGO %s\nOpen http://localhost:%d on this computer\n", version, *port)
 	if err := s.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

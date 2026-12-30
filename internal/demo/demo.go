@@ -19,14 +19,15 @@ type Shiai struct {
 	mu     sync.Mutex
 	people []*wire.EditCompetitor
 	conns  map[net.Conn]int32 // which program it is, 0 until it says
-	Silent bool               // tests: take everything in, answer nothing
+	queue  *queue
+	Silent bool // tests: take everything in, answer nothing
 }
 
 var classes = map[string][]int{"U11": {30, 34}, "U13F": {44}, "Senior": {73, 1000}, "SeniorF": {63}}
 
 // New makes the competition.
 func New() *Shiai {
-	s := &Shiai{conns: map[net.Conn]int32{}}
+	s := &Shiai{conns: map[net.Conn]int32{}, queue: newQueue()}
 	for _, p := range []wire.EditCompetitor{
 		{Index: 10, ID: "T-1", Last: "Exempelberg", First: "Adam", BeltStr: "2.kyu", Club: "Fiktivstads Budo", Country: "SWE", RegCategory: "U11-30", Weight: 30000, Deleted: 128},
 		{Index: 11, ID: "T-2", Last: "Testlund", First: "Hugo", BeltStr: "3.kyu", Club: "JC Musterstadt", Country: "GER", RegCategory: "U11-30", Weight: 29630, Deleted: 128},
@@ -102,6 +103,7 @@ func (s *Shiai) talk(c net.Conn) {
 			if m.Type == wire.TypeDummy {
 				s.conns[c] = m.App
 			}
+			s.board(m)
 			if m.Edit != nil && !s.Silent {
 				s.edit(*m.Edit)
 			}

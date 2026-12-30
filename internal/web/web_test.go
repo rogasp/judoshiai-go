@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -49,10 +50,44 @@ func TestGuard(t *testing.T) {
 
 func TestNewVersionNewAddresses(t *testing.T) {
 	files, _ := fs.Sub(page, "page")
-	got := string(indexPage(files))
-	for _, name := range []string{"weight.js", "weight.css"} {
-		if !strings.Contains(got, `"`+name+`?v=`) || strings.Contains(got, `"`+name+`"`) {
-			t.Error(name)
+	for html, names := range map[string][]string{"index.html": {"start.js", "start.css", "common.css"},
+		"weight.html": {"weight.js", "weight.css", "common.css"}, "info.html": {"info.js", "info.css", "common.css"}} {
+		got := string(pageFile(files, html))
+		for _, name := range names {
+			if !strings.Contains(got, `"`+name+`?v=`) || strings.Contains(got, `"`+name+`"`) {
+				t.Error(html, name)
+			}
 		}
+	}
+}
+
+func TestInfoExtras(t *testing.T) {
+	h, _ := weigh.NewHost("")
+	b := info.New(h.Address)
+	page := Handler(Options{Host: h, Board: b})
+	ask := func(method, path, body string) int {
+		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		page.ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, path := range []string{"/", "/weight", "/info", "/flag/se.svg", "/info/matches.csv?mat=1&lines=10"} {
+		if got := ask("GET", path, ""); got != 200 {
+			t.Error(path, got)
+		}
+	}
+	if h.Settings().Info != (info.Extras{}) {
+		t.Error("all must be off from the start")
+	}
+	if ask("POST", "/info/extras", `{"layout":true,"password":""}`) != 200 || h.Settings().Info != (info.Extras{Layout: true}) {
+		t.Error(h.Settings().Info)
+	}
+	_ = h.Change(func(s *weigh.Settings) error { s.Password = weigh.PasswordSum("x"); return nil })
+	if ask("POST", "/info/extras", `{"flags":true,"password":"y"}`) == 200 || h.Settings().Info.Flags {
+		t.Error("changed with the wrong password")
+	}
+	if ask("GET", "/info/sheet?mat=99", "") != 404 {
+		t.Error("no such mat")
 	}
 }

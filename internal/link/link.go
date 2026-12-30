@@ -1,16 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
 
-package weigh
+// Package link is the connection to JudoShiai that all the parts share.
+package link
 
 import (
 	"context"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 
 	"judoshiaigo/internal/wire"
 )
+
+// WithPort adds JudoShiai's port to an address without one.
+func WithPort(node string) string {
+	if node == "" {
+		return ""
+	}
+	if _, _, err := net.SplitHostPort(node); err == nil {
+		return node
+	}
+	return net.JoinHostPort(node, strconv.Itoa(wire.Port))
+}
 
 // Light is the status lamp.
 type Light string
@@ -28,20 +41,28 @@ const (
 	queueLimit = 2000
 )
 
-// link is one connection to JudoShiai. What is sent while it is down waits and goes out in order.
-type link struct {
-	sender  int32
-	address func() string // empty until JudoShiai is found
-	got     func(wire.Message)
-	changed func(Light)
+// Link is one connection to JudoShiai. What is sent while it is down waits and goes out in order.
+type Link struct {
+	Sender  int32
+	App     int32         // which of the programs we are
+	Address func() string // empty until JudoShiai is found
+	Got     func(wire.Message)
+	Changed func(Light)
+	// Up is what to send each time the connection is made, before what waits. May be nil.
+	Up []wire.Message
 
 	mu    sync.Mutex
 	queue [][]byte
 	kick  chan struct{}
 }
 
-func (l *link) send(m wire.Message) bool {
-	m.Sender = l.sender
+// New makes a link. Run starts it.
+func New(sender, app int32, address func() string, got func(wire.Message), changed func(Light), up ...wire.Message) *Link {
+	return &Link{Sender: sender, App: app, Address: address, Got: got, Changed: changed, Up: up, kick: make(chan struct{}, 1)}
+}
+
+func (l *Link) Send(m wire.Message) bool {
+	m.Sender = l.Sender
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if len(l.queue) >= queueLimit {
@@ -55,22 +76,22 @@ func (l *link) send(m wire.Message) bool {
 	return true
 }
 
-func (l *link) waiting() int {
+func (l *Link) Waiting() int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return len(l.queue)
 }
 
-func (l *link) run(ctx context.Context) {
+func (l *Link) Run(ctx context.Context) {
 	light := Yellow
 	set := func(n Light) {
 		if n != light {
 			light = n
-			l.changed(n)
+			l.Changed(n)
 		}
 	}
 	for ctx.Err() == nil {
-		if addr := l.address(); addr == "" {
+		if addr := l.Address(); addr == "" {
 			set(Yellow)
 		} else if conn, err := (&net.Dialer{Timeout: dialLimit}).DialContext(ctx, "tcp", addr); err != nil {
 			set(Red)
@@ -86,16 +107,22 @@ func (l *link) run(ctx context.Context) {
 }
 
 // talk runs until the connection breaks or the address is changed.
-func (l *link) talk(ctx context.Context, conn net.Conn, addr string, up func()) {
+func (l *Link) talk(ctx context.Context, conn net.Conn, addr string, up func()) {
 	defer conn.Close()
 	write := func(b []byte) bool {
 		_ = conn.SetWriteDeadline(time.Now().Add(dialLimit))
 		_, err := conn.Write(b)
 		return err == nil
 	}
-	hello := wire.Encode(wire.Message{Type: wire.TypeDummy, Sender: l.sender, App: wire.AppWeight})
+	hello := wire.Encode(wire.Message{Type: wire.TypeDummy, Sender: l.Sender, App: l.App})
 	if !write(hello) { // first, so that JudoShiai knows what to send here
 		return
+	}
+	for _, m := range l.Up {
+		m.Sender = l.Sender
+		if !write(wire.Encode(m)) {
+			return
+		}
 	}
 	up()
 	closed := make(chan struct{})
@@ -106,8 +133,8 @@ func (l *link) talk(ctx context.Context, conn net.Conn, addr string, up func()) 
 		for {
 			n, err := conn.Read(buf)
 			d.Feed(buf[:n], func(m wire.Message, err error) {
-				if err == nil && m.Sender != l.sender {
-					l.got(m)
+				if err == nil && m.Sender != l.Sender {
+					l.Got(m)
 				}
 			})
 			if err != nil {
@@ -144,7 +171,7 @@ func (l *link) talk(ctx context.Context, conn net.Conn, addr string, up func()) 
 			return
 		case <-l.kick:
 		case <-look.C:
-			if l.address() != addr {
+			if l.Address() != addr {
 				return
 			}
 		case <-tick.C:

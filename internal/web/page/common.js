@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What the pages share: texts, menus, dialogs, the lamp. Follows JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+export const $ = (id) => document.getElementById(id);
+export const store = (where, key, value) => {
+  try {
+    if (value === undefined) return where.getItem(key);
+    where.setItem(key, value);
+  } catch { /* private window: works, forgets */ }
+  return value ?? null;
+};
+export const make = (tag, props = {}, ...inside) => {
+  const { aria, ...rest } = props;
+  const e = Object.assign(document.createElement(tag), rest);
+  for (const [k, v] of Object.entries(aria ?? {})) e.setAttribute(k, v);
+  e.append(...inside);
+  return e;
+};
+
+const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)).json();
+export let lang = langs[0];
+// Our own texts, for what JudoShiai does not have.
+const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",
+  "Type the start of the last name in the ID field and choose in the list.": "Skriv början av efternamnet i fältet ID och välj i listan.",
+  "Nothing extra is on: just like JudoShiai.": "Inget extra är på: precis som JudoShiai.", "Extra functions are on.": "Extra funktioner är på.",
+  "Turn all off": "Stäng av alla", "Nobody found": "Ingen hittades",
+  "New layout": "Ny layout", "The match that is on is the largest, then those who should get ready.": "Matchen på tur syns störst, sedan de som ska göra sig redo.",
+  "Flags": "Flaggor", "The flag of the country at the name.": "Landets flagga vid namnet.",
+  "Approximate time": "Ungefärlig tid", "Counted from how long the matches have taken so far.": "Räknas från hur lång tid matcherna har tagit hittills.",
+  "Highlight a club": "Framhäv en klubb", "None": "Ingen", "This screen": "Den här skärmen", "The screens may use": "Skärmarna får använda",
+  "The organiser has not turned on any extra functions.": "Arrangören har inte slagit på några extra funktioner.",
+  "Mat": "Matta", "Winner": "Vinnare", "Now": "På tur", "Get ready": "Gör er redo", "rest": "vila", "about": "ca", "Not known yet": "Inte klart än", "No matches yet": "Inga matcher än",
+  "This is done on the computer in the hall.": "Det görs på datorn i hallen.", "Not possible in this browser.": "Det går inte i den här webbläsaren.",
+  "The matches of the first mat shown, as a file that is always up to date:": "Matcherna på den första mattan som visas, som en fil som alltid är aktuell:",
+  "Weigh-in": "Invägning", "Info board": "Infotavla", "Hide the menu: Ctrl+M, or touch the name of a mat.": "Dölj menyn: Ctrl+M, eller tryck på mattans namn.",
+  "Round": "Omgång", "Round Robin": "Poolmatch", "Repechage": "Återkval", "Silver medal match": "Silvermatch", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver." } };
+// JudoShiai's own words only: English where it has no translation.
+export const own = (text) => lang.texts[text] ?? text;
+export const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
+export async function send(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { ok: r.ok, ...(await r.json().catch(() => ({}))) };
+}
+
+/* the settings of the computer in the hall, the same for all the pages */
+export const settings = {};
+export async function load() {
+  Object.assign(settings, await fetch("settings").then((r) => r.json()).catch(() => ({})));
+  $("trial").hidden = !settings.demo;
+}
+let rev = 0;
+export function follow(now, then) { // someone changed them on another page
+  if (now === rev) return;
+  rev = now;
+  load().then(then);
+}
+
+/* the lamp */
+export function lamp(is, waiting = 0) {
+  $("lamp").dataset.is = is;
+  $("queue").textContent = waiting > 0 ? waiting : "";
+  const say = { ok: "Connected to JudoShiai", wait: "Looking for JudoShiai, or waiting for its answer", down: "No contact with JudoShiai" }[is];
+  $("lamp").title = say;
+  $("lamp").setAttribute("aria-label", say + (waiting ? ` (${waiting})` : ""));
+}
+
+/* What the server says, all the time. It speaks every five seconds: silence means this screen has lost
+   it, whatever the lamp said. */
+export function listen(address, show, lost) {
+  let events, heard = 0;
+  const start = () => {
+    events?.close();
+    heard = Date.now();
+    events = new EventSource(address);
+    events.onmessage = (e) => { heard = Date.now(); show(JSON.parse(e.data)); };
+    events.onerror = lost;
+  };
+  setInterval(() => { if (Date.now() - heard > 12000) { lost(); start(); } }, 2000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - heard > 6000) { lost(); start(); } });
+  start();
+}
+
+/* menus. An item is [text, what it does, ticked, one of several] */
+let menus = {};
+export function setMenus(m) { menus = m; }
+export const notYet = (title) => box(title, [make("p", { textContent: "Not built yet." })]);
+export function closeMenu() {
+  $("menu").hidden = true;
+  for (const b of ["pref", "help"]) $(b).setAttribute("aria-expanded", "false");
+}
+async function openMenu(id) {
+  const was = !$("menu").hidden && $(id).getAttribute("aria-expanded") === "true";
+  closeMenu();
+  if (was) return;
+  await load();
+  $("menu").replaceChildren(...menus[id]().map((item) => {
+    if (!item) return make("hr");
+    const [text, act, checked, one] = item;
+    const tick = checked !== undefined;
+    return make("button", { textContent: text, aria: { role: tick ? (one ? "menuitemradio" : "menuitemcheckbox") : "menuitem", ...(tick ? { "aria-checked": String(!!checked) } : {}) },
+      onclick: () => { closeMenu(); act(); } });
+  }));
+  const at = $(id).getBoundingClientRect();
+  $("menu").style.top = `${at.bottom + scrollY}px`;
+  $("menu").style.insetInlineStart = `${document.dir === "rtl" ? innerWidth - at.right : at.left}px`;
+  $(id).setAttribute("aria-expanded", "true");
+  $("menu").hidden = false;
+  $("menu").style.maxHeight = `${innerHeight - at.bottom - 4}px`;
+  $("menu").querySelector("button").focus();
+}
+$("pref").onclick = () => openMenu("pref");
+$("help").onclick = () => openMenu("help");
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,#pref,#help")) closeMenu(); });
+document.addEventListener("keydown", (e) => {
+  if ($("menu").hidden) return;
+  const all = [...$("menu").querySelectorAll("button")], at = all.indexOf(document.activeElement);
+  if (e.key === "Escape") closeMenu();
+  else if (e.key === "ArrowDown") all[(at + 1) % all.length].focus();
+  else if (e.key === "ArrowUp") all.at(at - 1).focus();
+  else return;
+  e.preventDefault();
+});
+
+/* dialogs. ok gives a text when something is wrong, then the dialog stays */
+let onOK = null;
+export function box(title, body, ok = null) {
+  $("box-title").textContent = title;
+  $("box-body").replaceChildren(...body);
+  $("box-note").textContent = "";
+  $("box-cancel").hidden = !ok;
+  $("box-ok").hidden = false;
+  $("box-extra").hidden = true;
+  onOK = ok;
+  if (!$("box").open) $("box").showModal();
+}
+$("box").querySelector("form").addEventListener("submit", async (e) => {
+  if (e.submitter?.value === "cancel" || !onOK) return;
+  e.preventDefault();
+  const wrong = await onOK().catch(() => "No contact");
+  if (wrong) $("box-note").textContent = wrong;
+  else $("box").close();
+});
+export const field = (label, props = {}) => {
+  const input = make("input", { autocomplete: "off", ...props });
+  return [input, make("label", { className: "row" }, make("span", { textContent: label }), input)];
+};
+/* language */
+$("lang").onclick = () => {
+  box(_("Language"), [make("div", { className: "langs" }, ...langs.map((l) => make("button", { type: "button", lang: l.code.replace("_", "-"), onclick: () => { $("box").close(); speak(l); } }, make("img", { src: `flags/${l.flag}.png`, alt: "" }), l.own)))]);
+  $("box-ok").hidden = true;
+  $("box-cancel").hidden = false;
+};
+let texts = {}, spoken = () => {};
+export function speak(l) {
+  lang = l;
+  store(localStorage, "language", l.code);
+  document.documentElement.lang = l.code.replace("_", "-");
+  document.dir = l.code === "he" || l.code === "fa" ? "rtl" : "ltr";
+  $("flag").src = `flags/${l.flag}.png`;
+  $("lang").setAttribute("aria-label", `${_("Language")}: ${l.own}`);
+  for (const [id, text] of Object.entries({ "box-cancel": "Cancel", ...texts })) $(id).textContent = _(text);
+  spoken();
+}
+// Starts in the language chosen before, or the browser's own.
+export function speakFirst(ids, then) {
+  texts = ids;
+  spoken = then;
+  const wanted = store(localStorage, "language") ?? navigator.language.slice(0, 2);
+  speak(langs.find((l) => l.code === wanted) ?? langs.find((l) => l.code === "en"));
+}
+
+/* the dialogs all the programs have */
+export async function node() {
+  await load();
+  const [ip, row] = field(_("IP address:"), { value: settings.node, placeholder: settings.address, disabled: !!settings.demo });
+  const state = make("p", { textContent: $("lamp").dataset.is === "ok" ? _("(Connection OK)") : _("(Connection broken)") });
+  box(_("Address of the communication node"), [row, state], async () => (settings.demo || (await send("node", { node: ip.value })).ok ? "" : _("ERROR")));
+}
+export async function ownAddresses() {
+  await load();
+  box(_("Own IP addresses"), (settings.own ?? []).map((a) => make("p", { className: "mid", textContent: a })));
+}
+export const about = (name) => box(_("About"), [make("div", { className: "mid" }, make("img", { src: "icon.svg", alt: "" }),
+  ...[`${name} ${settings.version ?? ""}`, "Free and open: GPL-3.0-or-later, without any warranty.", "Built on JudoShiai,", "Copyright 2006-2026 Hannu Jokinen"].map((t) => make("p", { textContent: t })))]);

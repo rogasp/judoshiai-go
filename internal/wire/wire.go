@@ -17,10 +17,18 @@ const (
 	Port    = 2310
 
 	TypeDummy          = 7
+	TypeMatchInfo      = 8
+	TypeNameInfo       = 9
+	TypeNameReq        = 10
+	TypeAllReq         = 11
 	TypeEditCompetitor = 14
+	TypeMatches        = 16
 	TypeLookup         = 20
+	TypeSettingsReq    = 23
+	TypeSettings       = 24
 
 	AppShiai  = 1
+	AppInfo   = 3
 	AppWeight = 4
 )
 
@@ -68,7 +76,30 @@ type Message struct {
 	App    int32
 	Edit   *EditCompetitor
 	Lookup *Lookup
+
+	Matches []Match // TypeMatchInfo has one, TypeMatches eleven
+	Name    *Name   // TypeNameInfo; only Index for TypeNameReq
+	Alpha   bool    // TypeSettings: the mats are called A, B, C
 }
+
+// Match is one row on the info board. Position 0 is the match that ended last, with the winner in Blue.
+type Match struct {
+	Tatami, Position, Category, Number, Blue, White, Flags, Rest, Round int32
+}
+
+func (m *Match) fields(num func(*int32)) {
+	for _, v := range []*int32{&m.Tatami, &m.Position, &m.Category, &m.Number, &m.Blue, &m.White, &m.Flags, &m.Rest, &m.Round} {
+		num(v)
+	}
+}
+
+// Name is the name of an athlete, or of a category in Last.
+type Name struct {
+	Index             int32
+	Last, First, Club string
+}
+
+const longName = 64
 
 // Hits is the most athletes JudoShiai answers with.
 const Hits = 8
@@ -136,6 +167,21 @@ func Encode(m Message) []byte {
 	case m.Type == TypeDummy:
 		raw = binary.BigEndian.AppendUint32(raw, uint32(m.App))
 		raw = binary.BigEndian.AppendUint32(raw, 0)
+	case m.Type == TypeNameReq && m.Name != nil:
+		raw = binary.BigEndian.AppendUint32(raw, uint32(m.Name.Index))
+	case m.Type == TypeNameInfo && m.Name != nil:
+		raw = binary.BigEndian.AppendUint32(raw, uint32(m.Name.Index))
+		for _, s := range []string{m.Name.Last, m.Name.First, m.Name.Club} {
+			b := make([]byte, longName)
+			copy(b, Cut(s, longName))
+			raw = append(raw, b...)
+		}
+	case m.Type == TypeMatches || m.Type == TypeMatchInfo:
+		for _, x := range m.Matches {
+			x.fields(func(v *int32) { raw = binary.BigEndian.AppendUint32(raw, uint32(*v)) })
+		}
+	case m.Type == TypeSettings:
+		raw = binary.BigEndian.AppendUint32(raw, map[bool]uint32{true: 1}[m.Alpha])
 	case m.Type == TypeLookup && m.Lookup != nil:
 		// Only the name. With the empty room for the answer after it, as JudoShiai's own code would
 		// send it, the message does not fit JudoShiai's 512 bytes for each connection and the answer
@@ -226,6 +272,23 @@ func decode(raw []byte) (Message, error) {
 	case TypeEditCompetitor:
 		m.Edit = &EditCompetitor{}
 		m.Edit.fields(num, func(s *string, size int) { *s = str(size) })
+	case TypeMatchInfo, TypeMatches:
+		for range map[byte]int{TypeMatchInfo: 1, TypeMatches: 11}[m.Type] {
+			var x Match
+			x.fields(num)
+			m.Matches = append(m.Matches, x)
+		}
+	case TypeNameReq:
+		m.Name = &Name{}
+		num(&m.Name.Index)
+	case TypeNameInfo:
+		m.Name = &Name{}
+		num(&m.Name.Index)
+		m.Name.Last, m.Name.First, m.Name.Club = str(longName), str(longName), str(longName)
+	case TypeSettings:
+		var v int32
+		num(&v)
+		m.Alpha = v != 0
 	case TypeLookup:
 		m.Lookup = &Lookup{Name: str(NameSize)}
 		for i := 0; i < Hits && len(rest) > 0; i++ {

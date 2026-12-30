@@ -6,13 +6,13 @@ package weigh
 import (
 	"encoding/json"
 	"errors"
-	"net"
 	"os"
 	"path/filepath"
-	"strconv"
 	"sync"
 	"time"
 
+	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/wire"
 )
 
@@ -25,6 +25,8 @@ type Settings struct {
 
 	// Everything JudoShiai does not have is off until the organiser turns it on.
 	Search bool `json:"search"`
+	// Info is what the screens with the info board may choose from.
+	Info info.Extras `json:"info"`
 }
 
 // Host holds the stations and what they share.
@@ -119,17 +121,10 @@ func (h *Host) Found(ip string) {
 func (h *Host) address() string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	node := h.settings.Node
-	if node == "" {
-		node = h.found
+	if h.settings.Node != "" {
+		return link.WithPort(h.settings.Node)
 	}
-	if node == "" {
-		return ""
-	}
-	if _, _, err := net.SplitHostPort(node); err == nil {
-		return node
-	}
-	return net.JoinHostPort(node, strconv.Itoa(wire.Port))
+	return link.WithPort(h.found)
 }
 
 // Address is where JudoShiai is, as far as we know.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
 
-package weigh
+package link
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 var group = &net.UDPAddr{IP: net.IPv4(239, 255, 255, 250), Port: 1900}
 
 // Discover looks for JudoShiai on the local network and shows JudoShiai that we are here.
-func (h *Host) Discover(ctx context.Context) error {
+func Discover(ctx context.Context, known func() bool, found func(ip string)) error {
 	out, err := net.ListenUDP("udp4", nil)
 	if err != nil {
 		return err
@@ -40,7 +40,7 @@ func (h *Host) Discover(ctx context.Context) error {
 				return
 			}
 			if fromJudoShiai(string(buf[:n])) {
-				h.Found(from.IP.String())
+				found(from.IP.String())
 			}
 		}
 	}
@@ -60,7 +60,7 @@ func (h *Host) Discover(ctx context.Context) error {
 		"USN: uuid:%08x-cafe-babe-7374-000000000000\r\n\r\n", system, uid))
 	go func() {
 		for i := 0; ; i++ {
-			if h.address() == "" || i%2 == 0 {
+			if !known() || i%2 == 0 {
 				_, _ = out.WriteToUDP(search, group)
 			}
 			if i%2 == 0 {
