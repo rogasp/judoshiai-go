@@ -1,20 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows judoweight/main.c and menus.c in JudoShiai, Copyright 2006-2023 Hannu Jokinen.
-const $ = (id) => document.getElementById(id);
-const store = (where, key, value) => {
-  try {
-    if (value === undefined) return where.getItem(key);
-    where.setItem(key, value);
-  } catch { /* private window: works, forgets */ }
-  return value ?? null;
-};
-const make = (tag, props = {}, ...inside) => {
-  const { aria, ...rest } = props;
-  const e = Object.assign(document.createElement(tag), rest);
-  for (const [k, v] of Object.entries(aria ?? {})) e.setAttribute(k, v);
-  e.append(...inside);
-  return e;
-};
+const { $, store, make, _, send, lamp, listen, setMenus, notYet, box, field, speakFirst, settings, load, follow, node, ownAddresses, about } = await import("./common.js" + new URL(import.meta.url).search);
 
 // One station per tab. A reload keeps it, and with it the athlete on the screen.
 let station = store(sessionStorage, "station");
@@ -23,30 +9,10 @@ if (!station) {
   store(sessionStorage, "station", station);
 }
 
-const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)).json();
-let lang = langs[0];
-// Our own texts, for what JudoShiai does not have.
-const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",
-  "Type the start of the last name in the ID field and choose in the list.": "Skriv början av efternamnet i fältet ID och välj i listan.",
-  "Nothing extra is on: just like JudoShiai.": "Inget extra är på: precis som JudoShiai.", "Extra functions are on.": "Extra funktioner är på.",
-  "Turn all off": "Stäng av alla", "Nobody found": "Ingen hittades", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver." } };
-const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
-let view = null, serial = null, settings = {}, autoSend = store(localStorage, "autosend") === "1";
-
-async function send(path, body) {
-  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  return { ok: r.ok, ...(await r.json().catch(() => ({}))) };
-}
+let view = null, serial = null, autoSend = store(localStorage, "autosend") === "1";
 
 /* what the station says */
-function light(is) {
-  $("lamp").dataset.is = is;
-  const waiting = view?.waiting ?? 0;
-  $("queue").textContent = waiting > 0 ? waiting : "";
-  const say = { ok: "Connected to JudoShiai", wait: "Looking for JudoShiai, or waiting for its answer", down: "No contact. Weights wait here and are sent when it is back" }[is];
-  $("lamp").title = say;
-  $("lamp").setAttribute("aria-label", say + (waiting ? ` (${waiting})` : ""));
-}
+const light = (is) => lamp(is, view?.waiting ?? 0);
 function show(v) {
   const scaled = view !== null && v.scale !== view.scale;
   view = v;
@@ -79,20 +45,6 @@ function answer() {
   $("a-cat").textContent = a.category;
   $("a-cat").classList.toggle("moved", a.moved);
 }
-
-let events, heard = 0;
-function listen() {
-  events?.close();
-  heard = Date.now();
-  events = new EventSource(`events?station=${station}`);
-  events.onmessage = (e) => { heard = Date.now(); show(JSON.parse(e.data)); follow(view.rev); };
-  events.onerror = () => light("down");
-}
-// The server speaks every five seconds. Silence means this screen has lost it, whatever the lamp said.
-setInterval(() => {
-  if (Date.now() - heard > 12000) { light("down"); listen(); }
-}, 2000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - heard > 6000) { light("down"); listen(); } });
 
 /* the form */
 $("find").addEventListener("submit", async (e) => {
@@ -159,8 +111,7 @@ $("ok").addEventListener("click", async () => {
 });
 
 /* menus */
-const notYet = (title) => box(title, [make("p", { textContent: "Not built yet." })]);
-const menus = {
+setMenus({
   pref: () => [
     [_("Communication node"), node], [_("Own IP addresses"), ownAddresses],
     [_("Scale Serial Interface") + "...", () => notYet(_("Scale Serial Interface"))], [_("Scale Correction Table") + "...", correction], null,
@@ -172,90 +123,9 @@ const menus = {
   ],
   help: () => [
     [_("Manual"), () => box(_("Manual"), [make("p", { textContent: "ID, Enter, weight, OK." })])],
-    [_("About"), () => box(_("About"), [make("div", { className: "mid" }, make("img", { src: "icon.svg", alt: "" }),
-      ...["JudoWeight " + (settings.version ?? ""), "Free and open: GPL-3.0-or-later, without any warranty.", "Built on JudoShiai,", "Copyright 2006-2026 Hannu Jokinen"].map((t) => make("p", { textContent: t })))])],
+    [_("About"), () => about("JudoWeight")],
   ],
-};
-function closeMenu() {
-  $("menu").hidden = true;
-  for (const b of ["pref", "help"]) $(b).setAttribute("aria-expanded", "false");
-}
-async function openMenu(id) {
-  const was = !$("menu").hidden && $(id).getAttribute("aria-expanded") === "true";
-  closeMenu();
-  if (was) return;
-  await load();
-  $("menu").replaceChildren(...menus[id]().map((item) => {
-    if (!item) return make("hr");
-    const [text, act, checked] = item;
-    const tick = checked !== undefined;
-    return make("button", { textContent: text, aria: { role: tick ? "menuitemcheckbox" : "menuitem", ...(tick ? { "aria-checked": String(!!checked) } : {}) },
-      onclick: () => { closeMenu(); act(); } });
-  }));
-  const at = $(id).getBoundingClientRect();
-  $("menu").style.top = `${at.bottom + scrollY}px`;
-  $("menu").style.insetInlineStart = `${document.dir === "rtl" ? innerWidth - at.right : at.left}px`;
-  $(id).setAttribute("aria-expanded", "true");
-  $("menu").hidden = false;
-  $("menu").querySelector("button").focus();
-}
-$("pref").onclick = () => openMenu("pref");
-$("help").onclick = () => openMenu("help");
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,#pref,#help")) closeMenu(); });
-document.addEventListener("keydown", (e) => {
-  if ($("menu").hidden) return;
-  const all = [...$("menu").querySelectorAll("button")], at = all.indexOf(document.activeElement);
-  if (e.key === "Escape") closeMenu();
-  else if (e.key === "ArrowDown") all[(at + 1) % all.length].focus();
-  else if (e.key === "ArrowUp") all.at(at - 1).focus();
-  else return;
-  e.preventDefault();
 });
-
-/* dialogs. ok gives a text when something is wrong, then the dialog stays */
-let onOK = null;
-function box(title, body, ok = null) {
-  $("box-title").textContent = title;
-  $("box-body").replaceChildren(...body);
-  $("box-note").textContent = "";
-  $("box-cancel").hidden = !ok;
-  $("box-ok").hidden = false;
-  $("box-extra").hidden = true;
-  onOK = ok;
-  if (!$("box").open) $("box").showModal();
-}
-$("box").querySelector("form").addEventListener("submit", async (e) => {
-  if (e.submitter?.value === "cancel" || !onOK) return;
-  e.preventDefault();
-  const wrong = await onOK().catch(() => "No contact");
-  if (wrong) $("box-note").textContent = wrong;
-  else $("box").close();
-});
-const field = (label, props = {}) => {
-  const input = make("input", { autocomplete: "off", ...props });
-  return [input, make("label", { className: "row" }, make("span", { textContent: label }), input)];
-};
-// Someone changed the settings on another page: they are the same for all.
-let rev = 0;
-function follow(now) {
-  if (now === rev) return;
-  rev = now;
-  load().then(limits);
-}
-async function load() {
-  settings = await fetch("settings").then((r) => r.json()).catch(() => settings);
-  $("trial").hidden = !settings.demo;
-}
-async function node() {
-  await load();
-  const [ip, row] = field(_("IP address:"), { value: settings.node, placeholder: settings.address, disabled: !!settings.demo });
-  const state = make("p", { textContent: view?.light === "ok" ? _("(Connection OK)") : _("(Connection broken)") });
-  box(_("Address of the communication node"), [row, state], async () => (settings.demo || (await send("node", { node: ip.value })).ok ? "" : _("ERROR")));
-}
-async function ownAddresses() {
-  await load();
-  box(_("Own IP addresses"), (settings.own ?? []).map((a) => make("p", { className: "mid", textContent: a })));
-}
 async function correction() {
   await load();
   const [used, row] = field(_("In Use"), { type: "checkbox", checked: settings.used });
@@ -310,30 +180,15 @@ function limits() {
   $("id").setAttribute("autocapitalize", settings.search ? "words" : "characters");
   hits();
 }
-$("lamp").onclick = node;
 
-/* language */
-$("lang").onclick = () => {
-  box(_("Language"), [make("div", { className: "langs" }, ...langs.map((l) => make("button", { type: "button", lang: l.code.replace("_", "-"), onclick: () => { $("box").close(); speak(l); } }, make("img", { src: `flags/${l.flag}.png`, alt: "" }), l.own)))]);
-  $("box-ok").hidden = true;
-  $("box-cancel").hidden = false;
-};
-function speak(l) {
-  lang = l;
-  store(localStorage, "language", l.code);
-  document.documentElement.lang = l.code.replace("_", "-");
-  document.dir = l.code === "he" || l.code === "fa" ? "rtl" : "ltr";
-  $("flag").src = `flags/${l.flag}.png`;
-  $("lang").setAttribute("aria-label", `${_("Language")}: ${l.own}`);
-  for (const [id, text] of Object.entries({ pref: "Preferences", help: "Help", "l-name": "Name:", "l-weight": "Weight:", "l-real": "Corrected:", "l-control": "Control:", ok: "OK", "l-aweight": "Weight:", "l-acat": "Category:", "box-cancel": "Cancel" })) $(id).textContent = _(text);
+$("lamp").onclick = node;
+speakFirst({ pref: "Preferences", help: "Help", "l-name": "Name:", "l-weight": "Weight:", "l-real": "Corrected:", "l-control": "Control:", ok: "OK", "l-aweight": "Weight:", "l-acat": "Category:" }, () => {
   $("control").options[1].textContent = _("OK");
   $("control").options[2].textContent = _("NOK");
   limits();
   answer();
-}
-const wanted = store(localStorage, "language") ?? navigator.language.slice(0, 2);
-speak(langs.find((l) => l.code === wanted) ?? langs.find((l) => l.code === "en"));
+});
 light("wait");
-listen();
+listen(`events?station=${station}`, (v) => { show(v); follow(v.rev, limits); }, () => light("down"));
 await load();
 limits();

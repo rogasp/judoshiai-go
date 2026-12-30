@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -28,6 +29,7 @@ const heartbeat = 5 * time.Second
 // Options for the page.
 type Options struct {
 	Host    *weigh.Host
+	Board   *info.Board
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -45,12 +47,28 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	index := indexPage(files)
-	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(index)
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html"} {
+		p := pageFile(files, name)
+		m.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(p)
+		})
+	}
+	m.HandleFunc("GET /flag/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, max-age=86400")
+		http.ServeFileFS(w, r, files, r.URL.Path[1:])
 	})
-	m.HandleFunc("GET /events", o.events)
+	m.HandleFunc("GET /events", func(w http.ResponseWriter, r *http.Request) {
+		s, err := o.station(r.URL.Query().Get("station"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		changed, stop := s.Watch()
+		defer stop()
+		stream(w, r, changed, func() any { return s.View() })
+	})
+	o.board(m)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
 		s, err := o.station(r.Station)
@@ -148,24 +166,29 @@ func Handler(o Options) http.Handler {
 	return o.guard(m)
 }
 
-// indexPage is index.html with the files' own fingerprint in their addresses. Something between us and
+// pageFile is a page with the files' own fingerprint in their addresses. Something between us and
 // the browser may keep a file for hours whatever we say; a new version must never meet an old file.
-func indexPage(files fs.FS) []byte {
+func pageFile(files fs.FS, name string) []byte {
 	sum := sha256.New()
-	var index []byte
-	for _, name := range []string{"index.html", "weight.js", "weight.css", "texts.json"} {
-		b, err := fs.ReadFile(files, name)
+	own, err := fs.Glob(files, "*.*")
+	if err != nil {
+		panic(err)
+	}
+	for _, f := range own {
+		b, err := fs.ReadFile(files, f)
 		if err != nil {
 			panic(err)
 		}
-		if name == "index.html" {
-			index = b
-		}
 		sum.Write(b)
 	}
-	v := fmt.Sprintf("?v=%x", sum.Sum(nil)[:6])
-	return []byte(strings.NewReplacer(`"weight.js"`, `"weight.js`+v+`"`, `"weight.css"`, `"weight.css`+v+`"`).Replace(string(index)))
+	b, err := fs.ReadFile(files, name)
+	if err != nil {
+		panic(err)
+	}
+	return ownFile.ReplaceAll(b, fmt.Appendf(nil, `"$1?v=%x"`, sum.Sum(nil)[:6]))
 }
+
+var ownFile = regexp.MustCompile(`"([a-z]+\.(?:js|css))"`)
 
 // guard keeps other web sites from using the page through someone's browser.
 func (o Options) guard(next http.Handler) http.Handler {
@@ -262,24 +285,18 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search})
+		"search": s.Search, "info": s.Info})
 }
 
-func (o Options) events(w http.ResponseWriter, r *http.Request) {
-	s, err := o.station(r.URL.Query().Get("station"))
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
-		return
-	}
-	changed, stop := s.Watch()
-	defer stop()
+// stream tells a page what there is to show, at every change and every five seconds.
+func stream(w http.ResponseWriter, r *http.Request, changed <-chan struct{}, view func() any) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no")
 	out := http.NewResponseController(w)
 	beat := time.NewTicker(heartbeat)
 	defer beat.Stop()
 	for {
-		b, err := json.Marshal(s.View())
+		b, err := json.Marshal(view())
 		if err != nil {
 			return
 		}

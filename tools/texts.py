@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Takes the texts the scale needs from JudoShiai's own translations.
+"""Takes the texts the pages need from JudoShiai's own translations.
 Usage: texts.py <judoshiai source> > internal/web/page/texts.json"""
 import ast, glob, json, re, sys
-KEYS = """ID:|Name:|Weight:|Corrected:|Control:|Category:|OK|NOK|WARNING: NO CONTROL|Preferences|Help|Communication node|Own IP addresses|Scale Serial Interface|Scale Correction Table|No manual edit|Automatic send|Password|Print label|No margins|Fit page|SVG Templates|Quit|Manual|About|Scale Correction|In Use|Real|Display|Error|ERROR|Old Password:|New Password:|Wrong password!|Password:|Address of the communication node|IP address:|(Connection OK)|(Connection broken)|Serial Communication|Device|Baudrate|Type|Cancel|Language""".split("|")
+KEYS = """ID:|Name:|Weight:|Corrected:|Control:|Category:|OK|NOK|WARNING: NO CONTROL|Preferences|Help|Communication node|Own IP addresses|Scale Serial Interface|Scale Correction Table|No manual edit|Automatic send|Password|Print label|No margins|Fit page|SVG Templates|Quit|Manual|About|Scale Correction|In Use|Real|Display|Error|ERROR|Old Password:|New Password:|Wrong password!|Password:|Address of the communication node|IP address:|(Connection OK)|(Connection broken)|Serial Communication|Device|Baudrate|Type|Cancel|Language|Full screen mode|Normal display|Small display|Horizontal display|Mirror tatami order|Red background|Show bracket|Show Tatami|Tatami|Write to file|Font|Prev. winner:|Category starts|Round|Round Robin|Repechage|Semifinal|Bronze|Silver medal match|Final""".split("|")
 LANGS = [("fi","Suomi","finland"),("sv","Svensk","sweden"),("en","English","uk"),("es","Español","spain"),("et","Eesti","estonia"),("uk","Українська","ukraine"),("is","Íslenska","iceland"),("nb","Norsk","norway"),("pl","Polski","poland"),("sk","Slovenčina","slovakia"),("nl","Nederlands","netherlands"),("cs","Čeština","czech"),("de","Deutsch","germany"),("da","Dansk","denmark"),("he","עברית","israel"),("fr","Français","france"),("fa","فارسی","iran"),("en_CA","English","canada"),("fr_CA","Français","quebec"),("en_US","English","USA")]
 def read(name):
     out, key, val, at, fuzzy = {}, "", "", None, False

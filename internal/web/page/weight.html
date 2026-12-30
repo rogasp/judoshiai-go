@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JudoWeight</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f4e9c">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="weight.css">
+</head>
+<body>
+<nav>
+<button id="pref" aria-haspopup="menu" aria-expanded="false"></button>
+<button id="help" aria-haspopup="menu" aria-expanded="false"></button>
+<button id="lang"><img id="flag" alt=""></button>
+<button id="lamp"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path class="ok" d="m20 33 8 8 16-18"/><g class="wait"><circle cx="19" cy="32" r="4.6"/><circle cx="32" cy="32" r="4.6"/><circle cx="45" cy="32" r="4.6"/></g><path class="down" d="m22 22 20 20m0-20L22 42"/></svg><span id="queue"></span></button>
+<span id="trial" hidden>Demo: T-1, T-2, T-3, T-42, T-81</span>
+</nav>
+<main>
+<form id="find"><label for="id" id="l-id"></label><input id="id" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus><ul id="hits" role="listbox" hidden></ul></form>
+<form id="weigh">
+<span class="l" id="l-name"></span><output id="name">?</output>
+<label class="l" for="weight" id="l-weight"></label><input id="weight" inputmode="decimal" enterkeyhint="done" autocomplete="off"><button type="button" id="scale">---</button>
+<span class="l" id="l-real"></span><output id="real"></output>
+<label class="l" for="control" id="l-control"></label><select id="control"><option value="0">?</option><option value="1">OK</option><option value="2">NOK</option></select><span id="checked"></span>
+<button type="button" id="ok"></button>
+</form>
+<section id="answer" aria-live="polite" hidden>
+<div class="big" id="a-name"></div><div class="big" id="a-club"></div>
+<div class="t" id="l-aweight"></div><div class="huge" id="a-weight"></div>
+<div class="t" id="l-acat"></div><div class="huge" id="a-cat"></div>
+</section>
+</main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
+<script src="weight.js" type="module"></script>
+</body>
+</html>

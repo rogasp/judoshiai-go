@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+if ((localStorage.getItem("language") ?? navigator.language).startsWith("sv")) {
+  document.getElementById("t-weight").textContent = "Invägning";
+  document.getElementById("t-info").textContent = "Infotavla";
+}

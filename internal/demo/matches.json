@@ -1,0 +1,504 @@
+[
+{
+"mat": 1,
+"category": "U11F-32",
+"number": 2,
+"round": 0,
+"rest": false,
+"blue": {
+"last": "Låtsasdahl",
+"first": "Jonna",
+"club": "Testbyns Judo",
+"country": "SWE"
+},
+"white": null
+},
+{
+"mat": 1,
+"category": "U13-42",
+"number": 1,
+"round": 4097,
+"rest": false,
+"blue": {
+"last": "Provholm",
+"first": "Åke",
+"club": "Testilän Judo",
+"country": "FIN"
+},
+"white": {
+"last": "Mallberg",
+"first": "Kalle",
+"club": "JC Musterstadt",
+"country": "GER"
+}
+},
+{
+"mat": 1,
+"category": "U13-42",
+"number": 3,
+"round": 4097,
+"rest": false,
+"blue": {
+"last": "Exempelholm",
+"first": "Rasmus",
+"club": "Judo Club d'Exemple",
+"country": "FRA"
+},
+"white": {
+"last": "Demogren",
+"first": "Adam",
+"club": "Testbyns Judo",
+"country": "SWE"
+}
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 6,
+"round": 8802,
+"rest": true,
+"blue": {
+"last": "Exempelberg",
+"first": "Adam",
+"club": "Fiktivstads Budo",
+"country": "SWE"
+},
+"white": {
+"last": "Mallström",
+"first": "Björn",
+"club": "Dojo Påhittet",
+"country": "SWE"
+}
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 7,
+"round": 4864,
+"rest": true,
+"blue": {
+"last": "Testlund",
+"first": "Hugo",
+"club": "JC Musterstadt",
+"country": "GER"
+},
+"white": {
+"last": "Provmäki",
+"first": "Nils",
+"club": "Judo Club d'Exemple",
+"country": "FRA"
+}
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 8,
+"round": 8960,
+"rest": true,
+"blue": {
+"last": "Påhittvik",
+"first": "Søren",
+"club": "Testilän Judo",
+"country": "FIN"
+},
+"white": {
+"last": "Demoqvist",
+"first": "Ivar",
+"club": "Prøveby Judoklub",
+"country": "DEN"
+}
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 9,
+"round": 5120,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 10,
+"round": 9216,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 1,
+"category": "U11-30",
+"number": 11,
+"round": 1536,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 1,
+"category": "U11F-32",
+"number": 3,
+"round": 259,
+"rest": true,
+"blue": {
+"last": "Fiktivdahl",
+"first": "Kaisa",
+"club": "Mallikylän Judoseura",
+"country": "FIN"
+},
+"white": {
+"last": "Exempelmäki",
+"first": "Petra",
+"club": "Exempel JK",
+"country": "SWE"
+}
+},
+{
+"mat": 1,
+"category": "U11F-32",
+"number": 4,
+"round": 260,
+"rest": true,
+"blue": {
+"last": "Testgren",
+"first": "Elsa",
+"club": "Eksempel Judoklubb",
+"country": "NOR"
+},
+"white": {
+"last": "Påhittsson",
+"first": "Petra",
+"club": "Fiktivstads Budo",
+"country": "SWE"
+}
+},
+{
+"mat": 2,
+"category": "U15F-52",
+"number": 1,
+"round": 0,
+"rest": false,
+"blue": {
+"last": "Påhittvik",
+"first": "Mette",
+"club": "Fiktivstads Budo",
+"country": "SWE"
+},
+"white": null
+},
+{
+"mat": 2,
+"category": "U15F-52",
+"number": 2,
+"round": 4097,
+"rest": false,
+"blue": {
+"last": "Mallström",
+"first": "Bea",
+"club": "JC Musterstadt",
+"country": "GER"
+},
+"white": {
+"last": "Demoqvist",
+"first": "Greta",
+"club": "Judoklubben Mallen",
+"country": "SWE"
+}
+},
+{
+"mat": 2,
+"category": "U15F-52",
+"number": 3,
+"round": 8193,
+"rest": false,
+"blue": {
+"last": "Mönstergren",
+"first": "Bea",
+"club": "Dojo Påhittet",
+"country": "SWE"
+},
+"white": {
+"last": "Provmäki",
+"first": "Lova",
+"club": "Testilän Judo",
+"country": "FIN"
+}
+},
+{
+"mat": 2,
+"category": "U11-34",
+"number": 7,
+"round": 4864,
+"rest": true,
+"blue": {
+"last": "Exempelström",
+"first": "Lukas",
+"club": "Fiktivstads Budo",
+"country": "SWE"
+},
+"white": {
+"last": "Mönsterqvist",
+"first": "Åke",
+"club": "Eksempel Judoklubb",
+"country": "NOR"
+}
+},
+{
+"mat": 2,
+"category": "U11-34",
+"number": 8,
+"round": 8960,
+"rest": true,
+"blue": {
+"last": "Fiktivmäki",
+"first": "Filip",
+"club": "Testbyns Judo",
+"country": "SWE"
+},
+"white": {
+"last": "Låtsasmäki",
+"first": "Örjan",
+"club": "Judoklubben Mallen",
+"country": "SWE"
+}
+},
+{
+"mat": 2,
+"category": "U11-34",
+"number": 9,
+"round": 5120,
+"rest": true,
+"blue": {
+"last": "Malldahl",
+"first": "Milo",
+"club": "Dojo Påhittet",
+"country": "SWE"
+},
+"white": null
+},
+{
+"mat": 2,
+"category": "U11-34",
+"number": 10,
+"round": 9216,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 2,
+"category": "U11-34",
+"number": 11,
+"round": 1536,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 2,
+"category": "U13F-44",
+"number": 7,
+"round": 4864,
+"rest": true,
+"blue": {
+"last": "Provberg",
+"first": "Mette",
+"club": "Judo Club d'Exemple",
+"country": "FRA"
+},
+"white": {
+"last": "Mönsterlund",
+"first": "Bea",
+"club": "Provköpings Judo- och kampsportsklubb",
+"country": "SWE"
+}
+},
+{
+"mat": 2,
+"category": "U13F-44",
+"number": 8,
+"round": 8960,
+"rest": true,
+"blue": {
+"last": "Demosson",
+"first": "Hanna",
+"club": "Prøveby Judoklub",
+"country": "DEN"
+},
+"white": {
+"last": "Exempelberg",
+"first": "Mette",
+"club": "Exempel JK",
+"country": "SWE"
+}
+},
+{
+"mat": 2,
+"category": "U13F-44",
+"number": 9,
+"round": 5120,
+"rest": true,
+"blue": {
+"last": "Testlund",
+"first": "Bea",
+"club": "Eksempel Judoklubb",
+"country": "NOR"
+},
+"white": null
+},
+{
+"mat": 3,
+"category": "U18F-57",
+"number": 2,
+"round": 0,
+"rest": false,
+"blue": {
+"last": "Provström",
+"first": "Jonna",
+"club": "Judo Club d'Exemple",
+"country": "FRA"
+},
+"white": null
+},
+{
+"mat": 3,
+"category": "Senior-73",
+"number": 1,
+"round": 4097,
+"rest": false,
+"blue": {
+"last": "Exempelberg",
+"first": "Otto",
+"club": "Judo Club d'Exemple",
+"country": "FRA"
+},
+"white": {
+"last": "Fiktivmäki",
+"first": "Adam",
+"club": "Mallikylän Judoseura",
+"country": "FIN"
+}
+},
+{
+"mat": 3,
+"category": "Senior-73",
+"number": 2,
+"round": 4097,
+"rest": false,
+"blue": {
+"last": "Testlund",
+"first": "Viggo",
+"club": "Provköpings Judo- och kampsportsklubb",
+"country": "SWE"
+},
+"white": {
+"last": "Fiktivholm",
+"first": "Jörg",
+"club": "Prøveby Judoklub",
+"country": "DEN"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 11,
+"round": 8194,
+"rest": true,
+"blue": {
+"last": "Fiktivberg",
+"first": "Otto",
+"club": "Testbyns Judo",
+"country": "SWE"
+},
+"white": {
+"last": "Demogren",
+"first": "Viggo",
+"club": "Mallikylän Judoseura",
+"country": "FIN"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 13,
+"round": 4706,
+"rest": true,
+"blue": null,
+"white": {
+"last": "Provdahl",
+"first": "Émile",
+"club": "Exempel JK",
+"country": "SWE"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 14,
+"round": 8802,
+"rest": true,
+"blue": null,
+"white": {
+"last": "Låtsasberg",
+"first": "Kalle",
+"club": "Judoklubben Mallen",
+"country": "SWE"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 15,
+"round": 4864,
+"rest": true,
+"blue": null,
+"white": {
+"last": "Påhittlund",
+"first": "Pekka",
+"club": "Testilän Judo",
+"country": "FIN"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 16,
+"round": 8960,
+"rest": true,
+"blue": null,
+"white": {
+"last": "Mallmäki",
+"first": "Nils",
+"club": "Provköpings Judo- och kampsportsklubb",
+"country": "SWE"
+}
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 17,
+"round": 5120,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 18,
+"round": 9216,
+"rest": false,
+"blue": null,
+"white": null
+},
+{
+"mat": 3,
+"category": "U13-46",
+"number": 19,
+"round": 1536,
+"rest": false,
+"blue": null,
+"white": null
+}
+]

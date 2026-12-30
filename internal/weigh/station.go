@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/wire"
 )
 
@@ -70,7 +71,7 @@ type Seen struct {
 type Station struct {
 	mu      sync.Mutex
 	view    View
-	link    *link
+	link    *link.Link
 	host    *Host
 	savedID string
 	picked  int32 // chosen in the list: no one else will do
@@ -88,14 +89,14 @@ func newStation(h *Host) *Station {
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Station{host: h, stop: stop, watch: map[chan struct{}]bool{}, left: time.Now(),
 		view: View{Light: Yellow, Name: "?", Scale: "---"}}
-	s.link = &link{sender: rand.Int32N(1<<30) + 1, address: h.address, kick: make(chan struct{}, 1), got: s.got,
-		changed: func(l Light) {
+	s.link = link.New(rand.Int32N(1<<30)+1, wire.AppWeight, h.address, s.got,
+		func(l Light) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			s.view.Light = l
 			s.tell()
-		}}
-	go s.link.run(ctx)
+		})
+	go s.link.Run(ctx)
 	go func() { // the lamp and the queue change with time too
 		t := time.NewTicker(500 * time.Millisecond)
 		defer t.Stop()
@@ -122,7 +123,7 @@ func (s *Station) View() View {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	v := s.view
-	v.Waiting = s.link.waiting()
+	v.Waiting = s.link.Waiting()
 	v.Rev = s.host.Revision()
 	overdue := func(t time.Time) bool { return !t.IsZero() && time.Since(t) > late }
 	if v.Light == Green && (overdue(s.asked) || (s.sent > 0 && overdue(s.sentAt))) {
@@ -157,7 +158,7 @@ func (s *Station) Watch() (<-chan struct{}, func()) {
 func (s *Station) idle(after time.Duration) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.watch) == 0 && time.Since(s.left) > after && s.link.waiting() == 0
+	return len(s.watch) == 0 && time.Since(s.left) > after && s.link.Waiting() == 0
 }
 
 // Enter asks JudoShiai for the athlete with this ID.
@@ -193,7 +194,7 @@ func (s *Station) Search(name string) bool {
 		return false // an old search must not wait in line
 	}
 	s.search = name
-	return s.link.send(wire.Message{Type: wire.TypeLookup, Lookup: &wire.Lookup{Name: name}})
+	return s.link.Send(wire.Message{Type: wire.TypeLookup, Lookup: &wire.Lookup{Name: name}})
 }
 
 func (s *Station) found(l wire.Lookup) {
@@ -231,7 +232,7 @@ func (s *Station) ask(id string, picked int32) {
 	s.search, s.view.Found = "", nil
 	s.view.Name, s.view.Weight, s.view.Real, s.view.Control, s.view.Busy = "?", "?", Text(s.host.Correct(0)), 0, true
 	s.view.Serial++
-	s.link.send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}})
+	s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}})
 	s.tell()
 }
 
@@ -252,7 +253,7 @@ func (s *Station) OK(weight string, control int) bool {
 	case 2:
 		m.Deleted |= wire.JudogiNOK
 	}
-	if !s.link.send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &m}) {
+	if !s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &m}) {
 		return false
 	}
 	s.host.Log(m)
