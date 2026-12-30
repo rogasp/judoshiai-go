@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows judotimer/main.c, menus.c and comm.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows judotimer/main.c, menus.c and comm.c in JudoShiai, see NOTICE.
 const query = new URL(import.meta.url).search;
 const common = await import("./common.js" + query);
 const { $, store, make, _, own, lamp, listen, setMenus, notYet, closeMenu, box, field, speakFirst, settings, load, follow, node, ownAddresses, about } = common;

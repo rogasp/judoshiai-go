@@ -1,0 +1,17 @@
+name: I ran it
+description: How it went at a training or a competition, good or bad
+labels: [hall]
+body:
+  - type: markdown
+    attributes: { value: "No names of athletes, please. Never attach a .shi file." }
+  - type: input
+    id: versions
+    attributes: { label: Versions, placeholder: "JudoShiaiGO 0.1.0, JudoShiai 4.4.2, Windows 11" }
+    validations: { required: true }
+  - type: input
+    id: size
+    attributes: { label: Which parts and how big, placeholder: "The scale and two clocks, 2 mats, about 60 athletes" }
+  - type: textarea
+    id: went
+    attributes: { label: What worked, and what did not }
+    validations: { required: true }

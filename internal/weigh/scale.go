@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
-// Follows common/serial.c, also Copyright 2024 Steve Horvath.
+// Follows JudoShiai, see NOTICE.
+// Follows common/serial.c.
 
 package weigh
 

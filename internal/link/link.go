@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
+// Follows JudoShiai, see NOTICE.
 
 // Package link is the connection to JudoShiai that all the parts share.
 package link

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows get_bracket in judoinfo/comm.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows get_bracket in judoinfo/comm.c in JudoShiai, see NOTICE.
 
 package info
 

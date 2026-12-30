@@ -1,0 +1,26 @@
+JudoShiaiGO
+Copyright 2026 Roger Aspelin and contributors
+https://github.com/rogasp/judoshiai-go
+
+Free software under the GNU General Public License, version 3 or (at your option) any later version.
+The text is in COPYING. There is no warranty.
+
+JudoShiai
+---------
+JudoShiaiGO is a rewrite in Go and JavaScript, begun in December 2026, of the programs in JudoShiai 4.4.2:
+
+    Copyright 2006-2026 Hannu Jokinen
+    Copyright 2023-2025 Steve Horvath
+    https://judoshiai.sourceforge.io
+    GPL, version 3 or (at your option) any later version
+
+No file is a copy of an original, but many follow one closely. The first lines of a file say which.
+The translations in internal/web/page/texts.json and the language flags in internal/web/page/flags
+come from JudoShiai.
+
+JudoShiaiGO is not made by, or connected to, the authors of JudoShiai. Do not send them our faults.
+
+Others
+------
+The flags of the countries, internal/web/page/flag: flag-icons, Copyright 2013 Panayiotis Lipiridis,
+MIT, see internal/web/page/flag/LICENSE.

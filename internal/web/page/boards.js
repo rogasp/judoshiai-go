@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What a clock looks like. The places and colours follow judotimer/main.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// What a clock looks like. The places and colours follow judotimer/main.c in JudoShiai, see NOTICE.
 const query = new URL(import.meta.url).search;
 const { make, _, own, lang } = await import("./common.js" + query);
 const { person, FIRST, SECOND } = await import("./engine.js" + query);

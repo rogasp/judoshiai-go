@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
+// Follows JudoShiai, see NOTICE.
 
 // Package wire is how the JudoShiai programs talk to their main program: message format 5, used by
 // every release from 4.3.1 to 4.4.2. See common/comm.h and common/protocol.c in JudoShiai.

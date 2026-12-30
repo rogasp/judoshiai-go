@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows common/comm.h and common/protocol.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows common/comm.h and common/protocol.c in JudoShiai, see NOTICE.
 
 package wire
 

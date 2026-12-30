@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows JudoShiai, Copyright 2006-2023 Hannu Jokinen.
+// Follows JudoShiai, see NOTICE.
 
 // Package weigh is JudoWeight: look up an athlete by ID, take the weight, send it to JudoShiai.
 package weigh

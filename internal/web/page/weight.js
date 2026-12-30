@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows judoweight/main.c and menus.c in JudoShiai, Copyright 2006-2023 Hannu Jokinen.
+// Follows judoweight/main.c and menus.c in JudoShiai, see NOTICE.
 const { $, store, make, _, send, lamp, listen, setMenus, notYet, box, field, speakFirst, settings, load, follow, node, ownAddresses, about } = await import("./common.js" + new URL(import.meta.url).search);
 
 // One station per tab. A reload keeps it, and with it the athlete on the screen.
