@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows judotimer/main.c and common/ip.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows judotimer/main.c and common/ip.c in JudoShiai, see NOTICE.
 
 package timer
 

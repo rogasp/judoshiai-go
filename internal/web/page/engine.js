@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The rules of the clock. Follows judotimer/stopwatch.c, menus.c and comm.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// The rules of the clock. Follows judotimer/stopwatch.c, menus.c and comm.c in JudoShiai, see NOTICE.
 // No screen, no network and no clock of its own in here: the page tells how much time has passed.
 
 // The one named first has the white judogi. JudoShiai's own programs call that one "blue".

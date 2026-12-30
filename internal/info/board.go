@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows judoinfo/comm.c and main.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows judoinfo/comm.c and main.c in JudoShiai, see NOTICE.
 
 // Package info is the info board: the matches to come on each mat, as JudoInfo shows them. All the
 // screens share one connection to JudoShiai.

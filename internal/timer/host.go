@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows judotimer/comm.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows judotimer/comm.c in JudoShiai, see NOTICE.
 
 // Package timer stands between the screens that run the clocks and JudoShiai. The rules of the clock
 // are in the page of the screen that runs it (engine.js), so that it goes on when the network is
