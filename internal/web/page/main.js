@@ -158,8 +158,8 @@ function show(v) {
 /* choosing rows */
 const person = (id) => list.people.find((p) => `p${p.i}` === id);
 const category = (id) => list.cats.find((c) => `c${c.name}` === id);
-// A chosen category stands for everyone in it.
-const people = () => list.people.filter((p) => chosen.has(`p${p.i}`) || chosen.has(`c${p.cat}`));
+// A chosen category stands for everyone in it, but never for someone the filter hides.
+const people = () => (filtering() ? groups().flatMap((c) => c.people) : list.people).filter((p) => chosen.has(`p${p.i}`) || chosen.has(`c${p.cat}`));
 const ids = () => [...$("body").querySelectorAll("[data-id]")].map((e) => e.dataset.id);
 function mark() {
   for (const e of $("body").querySelectorAll("[data-id]")) {

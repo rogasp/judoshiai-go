@@ -154,6 +154,15 @@ func TestMainWork(t *testing.T) {
 	}
 }
 
+func TestWithoutMain(t *testing.T) {
+	h, _ := weigh.NewHost("")
+	a := &asker{t: t, page: Handler(Options{Host: h}), from: "127.0.0.1", host: "localhost"}
+	a.want(404, "GET", "/main", "")
+	if start := a.want(200, "GET", "/", ""); strings.Contains(start, `href="main"`) || !strings.Contains(start, `href="weight"`) {
+		t.Error(start)
+	}
+}
+
 func TestMainDemo(t *testing.T) {
 	_, visitor, _ := mainPage(t, true)
 	visitor.want(200, "GET", "/main/list", "")

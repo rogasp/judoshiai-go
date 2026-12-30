@@ -5,6 +5,7 @@ competitors, the categories and the weigh-in. Drawing, sheets, matches and resul
 
 The competition is a `.shi` file, the same as in JudoShiai 4.4.2, so it can be opened there at any time.
 **Only one program at a time may have the file open.** Close it here first: *Tournament, Quit*.
+JudoShiai does not notice that the file is open here, and opens it without a warning.
 
 ## What works
 

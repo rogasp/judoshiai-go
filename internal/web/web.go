@@ -52,7 +52,13 @@ func Handler(o Options) http.Handler {
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
 	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html", "/main": "main.html"} {
+		if o.Main == nil && path == "/main" {
+			continue
+		}
 		p := pageFile(files, name)
+		if o.Main == nil {
+			p = mainLink.ReplaceAll(p, nil)
+		}
 		m.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(p)
@@ -193,6 +199,8 @@ func pageFile(files fs.FS, name string) []byte {
 	}
 	return ownFile.ReplaceAll(b, fmt.Appendf(nil, `"$1?v=%x"`, sum.Sum(nil)[:6]))
 }
+
+var mainLink = regexp.MustCompile(`<a href="main">.*</a>\n`)
 
 var ownFile = regexp.MustCompile(`"([a-z]+\.(?:js|css))"`)
 

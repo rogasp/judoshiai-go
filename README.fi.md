@@ -9,7 +9,7 @@ näytöt ovat verkkosivuja, joten muihin laitteisiin ei tarvitse asentaa mitää
 ![Tatamin 1 kello](docs/images/clock.png)
 
 **Alkuvaihe.** Vaaka, infotaulu ja kello toimivat yhdessä oikean JudoShiai 4.4.2:n kanssa. Pääohjelmaa,
-jolla itse kilpailu viedään läpi, rakennetaan parhaillaan. Mitään tästä ei ole vielä käytetty oikeassa
+jolla itse kilpailu viedään läpi, rakennetaan parhaillaan: kilpailijat ja punnitus ovat jo mukana. Mitään tästä ei ole vielä käytetty oikeassa
 kilpailussa, joten pidä JudoShiain omat ohjelmat saatavilla.
 
 > JudoShiaiGO on oma hankkeensa. Se ei ole JudoShiain tekijöiden tekemä eikä liity heihin, eikä se ole
@@ -22,7 +22,8 @@ kilpailussa, joten pidä JudoShiain omat ohjelmat saatavilla.
 | [Vaaka](docs/scale.md) | `/weight` | JudoWeight | Kokeiltavissa |
 | [Infotaulu](docs/info-board.md) | `/info` | JudoInfo | Kokeiltavissa |
 | [Kello](docs/timer.md) | `/timer` | JudoTimer | Kokeiltavissa |
-| Kilpailijat, arvonta, ottelut, tulokset | | JudoShiai | Rakenteilla |
+| [Kilpailijat ja tiedosto](docs/main.md) | `/main` | JudoShiai | Kokeiltavissa |
+| Arvonta, ottelut, tulokset | | JudoShiai | Rakenteilla |
 
 Ohjelma käyttää JudoShiain omaa protokollaa, joten voit vaihtaa yhden näytön kerrallaan. Protokolla on
 sama JudoShiain versioissa 4.3.1-4.4.2. Olemme kokeilleet versiolla 4.4.2. Toiminnot, joita JudoShiaissa ei ole, ovat **aluksi pois päältä**.
@@ -41,7 +42,8 @@ tools/go.sh build -o judoshiai-go .
 ./judoshiai-go --lan                        # myös tabletit ja puhelimet voivat avata sivut
 ```
 
-Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista, kuten ei JudoShiaissakaan. Käytä sitä
+Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista, kuten ei JudoShiaissakaan, paitsi
+pääohjelmassa, joka vaatii salasanan. Käytä sitä
 vain järjestäjän omassa verkossa. Portit: [docs/network.md](docs/network.md). Muut ohjeet ovat englanniksi.
 
 ## Lisenssi

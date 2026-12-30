@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"judoshiaigo/internal/demo"
@@ -47,7 +48,7 @@ func run() error {
 	trial := flag.Bool("demo", false, "try it with made-up athletes, without JudoShiai. Nothing is saved.")
 	flag.Parse()
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	dir := *data
@@ -78,6 +79,7 @@ func run() error {
 		shown = func() string { return *node }
 		// In a container without room for files the main program is left out.
 		if folder, err = os.MkdirTemp("", "judoshiai-go-"); err != nil {
+			folder = ""
 			log.Printf("no main program: %v", err)
 		} else {
 			defer os.RemoveAll(folder)
