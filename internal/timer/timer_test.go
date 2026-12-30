@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,6 +221,12 @@ func TestWhatOthersHear(t *testing.T) {
 	_ = report(h, "one", 1, 4, func(s *State) { s.Screen = "ask" }, Said{Winner: 2, Big: "IPPON"})
 	a.until(t, wire.LabelStartWinner, func(l wire.Label) bool { return l.Winner == 2 })
 
+	// Sides switched: the first on the board is the second in the match.
+	_ = report(h, "one", 1, 5, func(s *State) { s.Screen, s.Switched = "ask", true }, Said{Winner: 1})
+	a.until(t, wire.LabelStartWinner, func(l wire.Label) bool {
+		return l.Winner == 1 && strings.Split(l.Text, "\t")[0] == strings.Split(n.White1, "\t")[0]
+	})
+
 	// One who comes later hears only how it is now.
 	b := hear(t, at)
 	var got []int32
@@ -227,7 +234,7 @@ func TestWhatOthersHear(t *testing.T) {
 	if !slices.IsSorted(got) || slices.Contains(got, wire.LabelStartCompetitors) {
 		t.Error(got)
 	}
-	_ = report(h, "one", 1, 5, nil, Said{})
+	_ = report(h, "one", 1, 6, nil, Said{})
 	b.until(t, wire.LabelStopWinner, nil)
 }
 

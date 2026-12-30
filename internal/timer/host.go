@@ -61,6 +61,9 @@ type State struct {
 	Rest   bool   `json:"rest"`
 	Flags  int32  `json:"restFlags"`
 	Screen string `json:"screen"`
+	// Switched: the first of the two is the second in the match. A JudoTimer keeps that to itself, except when
+	// it names the winner. Results already have it right.
+	Switched bool `json:"switched"`
 }
 
 // Said is what the page shows in words, in its own language.

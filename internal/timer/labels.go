@@ -266,7 +266,7 @@ func show(s State, said Said, age float64, now time.Time) []wire.Label {
 		out = append(out, wire.Label{Num: wire.LabelStartCompetitors, Text: c.Blue1, Text2: c.White1, Text3: c.Cat1, Round: c.Round})
 	case "ask":
 		name := c.White1 // also when nobody has won
-		if said.Winner == 1 {
+		if said.Winner == 1 && !s.Switched || said.Winner == 2 && s.Switched {
 			name = c.Blue1
 		}
 		p := append(strings.Split(name, "\t"), "", "")

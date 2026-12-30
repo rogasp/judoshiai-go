@@ -27,6 +27,9 @@ address, for the hall program `1=127.0.0.1, 2=127.0.0.1:2313`. Off in `--demo`.
 Compared with JudoTimer 4.4.2 on 2026-12-30, with the same keys: the same results in JudoShiai, and the
 same messages apart from their order within one moment.
 
+After "Switch sides" a JudoTimer goes on giving the names in the old order to those who listen, and so do we:
+their pictures have the points on the wrong side until the match is over. The result is right.
+
 ## Different from JudoTimer, on purpose
 
 | JudoTimer | Here | Why |
