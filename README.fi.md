@@ -2,30 +2,26 @@
 
 [English](README.md) · [Svenska](README.sv.md) · **Suomi**
 
-[JudoShiai](https://judoshiai.sourceforge.io) kirjoitettuna uudelleen Go-kielellä: samat toiminnot ja sama
-tapa työskennellä, tietokoneella, tabletilla ja puhelimella. Yksi ohjelma toimii salin tietokoneella. Kaikki
-näytöt ovat verkkosivuja, joten muihin laitteisiin ei tarvitse asentaa mitään.
+Hoida judokilpailu miltä tahansa näytöltä: tietokoneelta, tabletilta tai puhelimelta. Yksi ohjelma toimii
+salin tietokoneella. Kaikki näytöt ovat verkkosivuja, joten muihin laitteisiin ei tarvitse asentaa mitään.
 
 ![Tatamin 1 kello](docs/images/clock.png)
 
-**Alkuvaihe.** Vaaka, infotaulu ja kello toimivat yhdessä oikean JudoShiai 4.4.2:n kanssa. Pääohjelmaa,
-jolla itse kilpailu viedään läpi, rakennetaan parhaillaan. Mitään tästä ei ole vielä käytetty oikeassa
-kilpailussa, joten pidä JudoShiain omat ohjelmat saatavilla.
-
-> JudoShiaiGO on oma hankkeensa. Se ei ole JudoShiain tekijöiden tekemä eikä liity heihin, eikä se ole
-> JudoShiain seuraava versio.
+**Alkuvaihe.** Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä
+[JudoShiain](https://judoshiai.sourceforge.io) versioiden 4.3.1-4.4.2 kanssa (kokeiltu versiolla 4.4.2).
+Pääohjelmaa rakennetaan. Mitään ei ole vielä käytetty oikeassa kilpailussa, joten pidä varajärjestelmä
+saatavilla.
 
 ## Mitä on valmiina
 
-| Osa | Sivu | JudoShiaissa | Nyt |
-| --- | --- | --- | --- |
-| [Vaaka](docs/scale.md) | `/weight` | JudoWeight | Kokeiltavissa |
-| [Infotaulu](docs/info-board.md) | `/info` | JudoInfo | Kokeiltavissa |
-| [Kello](docs/timer.md) | `/timer` | JudoTimer | Kokeiltavissa |
-| Kilpailijat, arvonta, ottelut, tulokset | | JudoShiai | Rakenteilla |
+| Osa | Sivu | Nyt |
+| --- | --- | --- |
+| [Vaaka](docs/scale.md) | `/weight` | Kokeiltavissa |
+| [Infotaulu](docs/info-board.md) | `/info` | Kokeiltavissa |
+| [Kello](docs/timer.md) | `/timer` | Kokeiltavissa |
+| Kilpailijat, arvonta, ottelut, tulokset | | Rakenteilla |
 
-Ohjelma käyttää JudoShiain omaa protokollaa, joten voit vaihtaa yhden näytön kerrallaan. Protokolla on
-sama JudoShiain versioissa 4.3.1-4.4.2. Olemme kokeilleet versiolla 4.4.2. Toiminnot, joita JudoShiaissa ei ole, ovat **aluksi pois päältä**.
+Voit vaihtaa yhden näytön kerrallaan. Uudet toiminnot ovat **aluksi pois päältä**.
 
 ## Kokeile
 
@@ -41,10 +37,10 @@ tools/go.sh build -o judoshiai-go .
 ./judoshiai-go --lan                        # myös tabletit ja puhelimet voivat avata sivut
 ```
 
-Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista, kuten ei JudoShiaissakaan. Käytä sitä
+Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista. Käytä sitä
 vain järjestäjän omassa verkossa. Portit: [docs/network.md](docs/network.md). Muut ohjeet ovat englanniksi.
 
 ## Lisenssi
 
-GPL-3.0-or-later, sama kuin JudoShiailla: [COPYING](COPYING). JudoShiai: Copyright 2006-2026 Hannu Jokinen ja
-2023-2025 Steve Horvath. Katso [NOTICE](NOTICE).
+GPL-3.0-or-later: [COPYING](COPYING). Perustuu JudoShiaihin, tekijät Hannu Jokinen ja Steve Horvath, katso
+[NOTICE](NOTICE).

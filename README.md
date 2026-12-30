@@ -2,34 +2,28 @@
 
 **English** · [Svenska](README.sv.md) · [Suomi](README.fi.md)
 
-[JudoShiai](https://judoshiai.sourceforge.io) rewritten in Go: the same functions and the same way of
-working, on a computer, a tablet or a phone. One program runs on a computer in the hall. Every screen is
-a web page, so there is nothing to install on the others.
+Run a judo competition from any screen: a computer, a tablet or a phone. One program runs on a computer in
+the hall. Every screen is a web page, so there is nothing to install on the others.
 
 ![The clock on mat 1](docs/images/clock.png)
 
-**Early days.** The scale, the info board and the clock work together with a real JudoShiai 4.4.2. The
-main program, where the competition itself is run, is being built. Nothing here has been used at a real
-competition yet, so keep JudoShiai's own programs at hand.
-
-> JudoShiaiGO is a project of its own. It is not made by, or connected to, the authors of JudoShiai, and
-> it is not the next version of it.
+**Early days.** The scale, the info board and the clock are ready to try, together with
+[JudoShiai](https://judoshiai.sourceforge.io) 4.3.1 to 4.4.2 (tried with 4.4.2). The main program is being
+built. Nothing has been used at a real competition yet, so have a spare at hand.
 
 ## What there is
 
-| Part | Page | In JudoShiai | Now |
-| --- | --- | --- | --- |
-| [The scale](docs/scale.md) | `/weight` | JudoWeight | Ready to try |
-| [The info board](docs/info-board.md) | `/info` | JudoInfo | Ready to try |
-| [The clock](docs/timer.md) | `/timer` | JudoTimer | Ready to try |
-| Competitors, draw, matches, results | | JudoShiai | Being built |
+| Part | Page | Now |
+| --- | --- | --- |
+| [The scale](docs/scale.md) | `/weight` | Ready to try |
+| [The info board](docs/info-board.md) | `/info` | Ready to try |
+| [The clock](docs/timer.md) | `/timer` | Ready to try |
+| Competitors, draw, matches, results | | Being built |
 
-It speaks JudoShiai's own protocol, so you can change one screen at a time: our scale beside a real
-JudoTimer, or the other way round. The protocol is the same in JudoShiai 4.3.1 to
-4.4.2. We have tried it with 4.4.2.
+Change one screen at a time: start with the scale, keep the rest.
 
-What JudoShiai does not have, such as searching by last name on the scale or large buttons for the clock,
-is **off from the start**. Turn it on under Preferences, *Extra functions...*
+New functions, such as searching by last name on the scale or large buttons for the clock, are **off from
+the start**. Turn them on under Preferences, *Extra functions...*
 
 | The scale | The info board |
 | --- | --- |
@@ -50,7 +44,7 @@ tools/go.sh build -o judoshiai-go .    # Go in a container. With your own Go: go
 Open <http://localhost:4390>. The demo has made-up athletes and matches that play by themselves, and
 saves nothing. On the scale, try the IDs T-1, T-2, T-3, T-42 and T-81.
 
-With a real JudoShiai:
+In the hall:
 
 ```bash
 ./judoshiai-go                              # finds JudoShiai on the network by itself
@@ -58,16 +52,16 @@ With a real JudoShiai:
 ./judoshiai-go --lan                        # tablets and phones can open the pages too
 ```
 
-`--lan` has no sign-in, as JudoShiai itself has none. Use it on the organiser's own network, never on the
+`--lan` has no sign-in. Use it on the organiser's own network, never on the
 one for the audience. [docs/network.md](docs/network.md) has every port.
 
 ## Help us
 
-Run it beside JudoShiai at a training and [say what happened](../../issues/new/choose), also when all went
+Run it at a training and [say what happened](../../issues/new/choose), also when all went
 well. [CONTRIBUTING.md](CONTRIBUTING.md) says how to change the code, and
 [docs/how-it-works.md](docs/how-it-works.md) where things are.
 
 ## Licence
 
-GPL-3.0-or-later, the same as JudoShiai: [COPYING](COPYING). JudoShiai is Copyright 2006-2026 Hannu
-Jokinen and 2023-2025 Steve Horvath. [NOTICE](NOTICE) says what comes from where.
+GPL-3.0-or-later: [COPYING](COPYING). Built on JudoShiai by Hannu Jokinen and Steve Horvath, see
+[NOTICE](NOTICE).
