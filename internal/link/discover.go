@@ -55,10 +55,10 @@ func Discover(ctx context.Context, known func() bool, found func(ip string)) err
 	go func() {
 		for i := 0; ; i++ {
 			if !known() || i%2 == 0 {
-				_, _ = out.WriteToUDP(search, group)
+				toAll(out, search)
 			}
 			if i%2 == 0 {
-				_, _ = out.WriteToUDP(notify, group)
+				toAll(out, notify)
 			}
 			select {
 			case <-ctx.Done():
@@ -91,7 +91,7 @@ func Announce(ctx context.Context, programs func() []string) {
 		defer out.Close()
 		for {
 			for _, p := range programs() {
-				_, _ = out.WriteToUDP(hello(p, uid), group)
+				toAll(out, hello(p, uid))
 			}
 			select {
 			case <-ctx.Done():
@@ -100,6 +100,40 @@ func Announce(ctx context.Context, programs func() []string) {
 			}
 		}
 	}()
+}
+
+// toAll sends on every network the computer is on. By itself it would only use the one with the way out,
+// and the competition is often on the other.
+func toAll(c *net.UDPConn, b []byte) {
+	raw, err := c.SyscallConn()
+	if err != nil {
+		return
+	}
+	sent := false
+	all, _ := net.Interfaces()
+	for _, i := range all {
+		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagMulticast == 0 || i.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addresses, _ := i.Addrs()
+		for _, a := range addresses {
+			n, ok := a.(*net.IPNet)
+			if !ok || n.IP.To4() == nil {
+				continue
+			}
+			var chosen error
+			if err := raw.Control(func(fd uintptr) { chosen = throughNetwork(fd, [4]byte(n.IP.To4())) }); err != nil || chosen != nil {
+				continue
+			}
+			if _, err := c.WriteToUDP(b, group); err == nil {
+				sent = true
+			}
+			break
+		}
+	}
+	if !sent {
+		_, _ = c.WriteToUDP(b, group)
+	}
 }
 
 func fromJudoShiai(text string) bool {

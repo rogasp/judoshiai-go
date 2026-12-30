@@ -5,7 +5,8 @@ Clock, points and holds as in JudoTimer, on any screen: `/timer`, or `/timer?mat
 ## How it works
 
 The rules of the clock run in the page (`engine.js`), not in the program in the hall. The clock and the
-scoring go on when the network is gone. A result waits on the screen until it has been delivered.
+scoring go on when the network is gone. A result waits on the screen until it has been delivered. One that
+is left from before, or from when another screen took over, is only sent after a question.
 
 One screen runs the clock of a mat. Every other screen with the same mat follows it, and can take over,
 after a question. The screen tells the program how it stands each time something happens, and every three
@@ -19,8 +20,9 @@ It sends each result once, and again after 14 seconds if JudoShiai still asks fo
 They hear what a JudoTimer would say, so a slave JudoTimer and the hall program of CompDesk work with it.
 The first mat gets JudoTimer's own port, 2312, and is announced as a JudoTimer. Every mat after that has
 the next free port and is announced as `JudoTimer tatami=2 port=2313`, without the word "master": programs
-that know of one mat at each address would else show the wrong mat. This needs `--lan` for other computers,
-and is off in `--demo`.
+that know of one mat at each address would else show the wrong mat. They are announced on every network the computer is on, and
+only with `--lan`: without it nobody else can listen, and a program on the same computer must be told the
+address, for the hall program `1=127.0.0.1, 2=127.0.0.1:2313`. Off in `--demo`.
 
 Compared with JudoTimer 4.4.2 on 2026-12-30, with the same keys: the same results in JudoShiai, and the
 same messages apart from their order within one moment.

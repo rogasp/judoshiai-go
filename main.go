@@ -111,7 +111,9 @@ func run() error {
 
 	if !*trial { // programs that can listen to a JudoTimer can listen to our clocks
 		clocks.Open = timer.Ports(at)
-		link.Announce(ctx, clocks.Announce)
+		if *lan { // without it nobody else can reach them
+			link.Announce(ctx, clocks.Announce)
+		}
 	}
 
 	go board.Run(ctx)

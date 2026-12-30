@@ -12,11 +12,13 @@ const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 
 /* what this screen has chosen */
 const mine = { mat: 0, layout: 6, format: 0, red: false, bare: false, slave: false, font: "Arial" };
-const kept = read(localStorage, "timer", {});
+// Two windows on one computer, the clock and the audience's, choose for themselves. A new window starts like the
+// last one, but never as a slave and never without the menu.
+const kept = { ...read(localStorage, "timer", {}), slave: false, bare: false, ...read(sessionStorage, "timer", {}) };
 for (const k of Object.keys(mine)) if (typeof kept[k] === typeof mine[k]) mine[k] = kept[k];
 const asked = Number(new URLSearchParams(location.search).get("mat")); // ?mat=2: two windows on one computer can have a mat each
 const mat = asked >= 1 && asked <= MATS ? asked : mine.mat;
-const keep = (change) => { Object.assign(mine, change); store(localStorage, "timer", JSON.stringify(mine)); build(); };
+const keep = (change) => { Object.assign(mine, change); for (const s of [localStorage, sessionStorage]) store(s, "timer", JSON.stringify(mine)); build(); };
 const extra = (k) => !!settings.timer?.[k];
 
 /* the clock. The rules run here, so they go on when the network is gone */
@@ -30,9 +32,12 @@ function options() {
   return Object.fromEntries(Object.entries(defaults).map(([k, v]) => [k, typeof o[k] === typeof v ? o[k] : v]));
 }
 
-/* results wait on this screen until they have arrived */
+/* results wait on this screen until they have arrived. One that this screen did not make while it had the clock is
+   never sent without asking: it may be yesterday's, and the numbers of the matches are the same each time */
 const waitingKey = `timer-results-${mat}`;
 let results = read(localStorage, waitingKey, []);
+const fromHere = () => results.find((r) => r.by === id), others = () => results.find((r) => r.by !== id);
+const drop = (r) => { results = results.filter((x) => x !== r); keepResults(); };
 const keepResults = () => store(localStorage, waitingKey, JSON.stringify(results));
 function happened(what, value) {
   if (what === "beep") return;
@@ -40,8 +45,8 @@ function happened(what, value) {
   if (what === "result") {
     const score = (x) => `${x >> 16}${(x >> 12) & 15}${(x >> 8) & 15}/${x & 15}`;
     note(`${cur.cat1} ${name} ${score(value.blueScore)} - ${score(value.whiteScore)}`);
-    results.push({ path: "timer/result", name: `${cur.cat1}: ${name}, ${score(value.blueScore)} - ${score(value.whiteScore)}`, body: { mat, rid: random(), result: value } });
-  } else results.push({ path: "timer/cancel", name, body: { mat, rid: random(), ...value } });
+    results.push({ by: id, path: "timer/result", name: `${cur.cat1}: ${name}, ${score(value.blueScore)} - ${score(value.whiteScore)}`, body: { mat, rid: random(), result: value } });
+  } else results.push({ by: id, path: "timer/cancel", name, body: { mat, rid: random(), ...value } });
   keepResults();
   setTimeout(deliver);
 }
@@ -57,12 +62,11 @@ async function deliver() {
   if (delivering || !running) return;
   delivering = true;
   try {
-    while (results.length && running) {
-      const [{ path, body }] = results, r = await post(path, { ...body, id });
+    for (let one; running && (one = fromHere());) {
+      const { path, body } = one, r = await post(path, { ...body, id });
       if (r.error === "taken") { await lostIt(); break; }
       if (!r.ok && r.error !== "state") break; // state: it can never be sent
-      results.shift();
-      keepResults();
+      drop(one);
     }
   } catch { /* no network: they wait */ }
   delivering = false;
@@ -78,7 +82,7 @@ async function tell() {
     const r = await post("timer/state", { mat, id, epoch, seq, state: s, said: { text: boards.say(s.text), big: boards.sayBig(s.big, mine.format), winner, hikiwake: s.hikiwake ? own("Hikiwake") : "" } });
     told = Date.now();
     if (r.error === "taken") await lostIt();
-    else if (results.length) deliver();
+    else if (fromHere()) deliver();
   } catch { /* no network: the clock goes on, and the newest state is sent when it is back */ }
   telling = false;
   if (again) { again = false; tell(); }
@@ -105,12 +109,15 @@ async function take(force = false, first = false) {
     }
     seq = Math.max(seq, v.seq) + 1;
   }
+  engine.s.opt.clocks = mine.layout === boards.CLOCKS_ONLY; // goes with what this screen shows
+  if (first && before) for (const r of results) if (r.by === before) r.by = id; // loaded again
   running = true;
   store(sessionStorage, `timer-${mat}`, id);
   if (v.next && v.nextNo !== nextNo) { nextNo = v.nextNo; engine.next(v.next); }
   build();
   tell();
   deliver();
+  if (first) unsent();
   return true;
 }
 
@@ -121,12 +128,14 @@ async function lostIt() {
   running = false;
   closeMenu();
   build();
-  if (results.length) unsent();
-  else box(_("Another screen has taken over the clock."), [make("p", { textContent: _("Another screen runs this clock. This one follows it.") })]);
+  for (const r of results) r.by = "";
+  keepResults();
+  if (!unsent()) box(_("Another screen has taken over the clock."), [make("p", { textContent: _("Another screen runs this clock. This one follows it.") })]);
 }
 function unsent() {
-  const r = results[0], done = () => { results.shift(); keepResults(); if (results.length) setTimeout(unsent); };
-  if (r.path !== "timer/result") return done();
+  for (const r of results.filter((r) => r.by !== id && r.path !== "timer/result")) drop(r);
+  const r = others(), done = () => { drop(r); setTimeout(unsent); };
+  if (!r) return false;
   box(_("Result not sent"), [make("p", {}, make("b", { textContent: r.name })), make("p", { textContent: _("JudoShiai has not got this result from here. Send it only if the other screen has not.") })], async () => {
     if (!(await post(r.path, { ...r.body, id, force: true })).ok) return _("ERROR");
     done();
@@ -136,6 +145,7 @@ function unsent() {
   $("box-extra").textContent = _("Throw away");
   $("box-extra").hidden = false;
   $("box-extra").onclick = () => { $("box").close(); done(); };
+  return true;
 }
 function takeOver() {
   box(_("Take over the clock"), [make("p", { textContent: _(view?.silent ? "The screen that ran this clock has not been heard for a while." : "Another screen runs this clock. This one follows it.") }),
@@ -377,12 +387,20 @@ function whichMat() {
 }
 function setClocks() {
   const digits = (max, value) => make("input", { inputMode: "numeric", pattern: "[0-9]*", maxLength: max, value, autocomplete: "off" });
-  const [m, s, o] = [digits(2, "0"), digits(2, "00"), digits(2, "00")];
-  const step = (text, f) => make("button", { type: "button", textContent: text, onclick: () => did(f) });
+  const [m, s, o] = [digits(2), digits(2), digits(2)], two = (n) => String(n).padStart(2, "0");
+  const now = () => { // as it is, until someone writes something else
+    const t = engine.seconds;
+    [m.value, s.value, o.value] = t >= 3600 ? ["0", "00", "00"] : [Math.floor(t / 60), two(t % 60), two(Math.floor(engine.s.hel))];
+  };
+  now();
+  let clock = false, hold = false;
+  m.oninput = s.oninput = () => { clock = true; };
+  o.oninput = () => { hold = true; };
+  const step = (text, f) => make("button", { type: "button", textContent: text, onclick: () => { did(f); if (!clock && !hold) now(); } });
   const wide = (label, ...inside) => make("div", { className: "half" }, make("b", { textContent: label }), ...inside);
   box(own("Set clocks"), [wide(own("Clock:"), step("-1", () => engine.adjust(-1)), step("+1", () => engine.adjust(1))), wide(_("Pin time"), step("-1", () => engine.adjustHold(-1)), step("+1", () => engine.adjustHold(1))),
     make("hr"), wide(own("Clock:"), m, ":", s, make("b", { textContent: "Osaekomi:" }), o)], async () => {
-    did(() => engine.setClocks((Number(m.value) || 0) * 60 + (Number(s.value) || 0), Number(o.value) || 0));
+    if (clock || hold) did(() => engine.setClocks(clock ? (Number(m.value) || 0) * 60 + (Number(s.value) || 0) : null, hold ? Number(o.value) || 0 : 0));
     return "";
   });
   $("box-cancel").textContent = _("Cancel");

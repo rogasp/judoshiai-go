@@ -307,7 +307,7 @@ export class Engine {
   setClocks(clock, hold) {
     const s = this.s;
     if (s.run) return;
-    s.el = s.total >= clock ? s.total - clock : clock;
+    if (clock !== null) s.el = s.total >= clock ? s.total - clock : clock;
     if (hold) {
       s.hel = hold;
       s.hold = true;
