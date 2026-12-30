@@ -7,9 +7,16 @@ the hall. Every screen is a web page, so there is nothing to install on the othe
 
 ![The clock on mat 1](docs/images/clock.png)
 
-**Early days.** The scale, the info board and the clock are ready to try, together with
+> [!WARNING]
+> **This is an alpha, for those who like to test.** Today you build the program yourself, so you need to
+> be at home with a command line and Docker (or Go). It will not stay that way: the goal is **one file to
+> download and start**, with nothing else to install.
+>
+> Nothing has been used at a real competition yet, so do not run one on it alone.
+
+The scale, the info board and the clock are ready to try, together with
 [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1 to 4.4.2 (tried with 4.4.2). The main program is being
-built. Nothing has been used at a real competition yet, so have a spare at hand.
+built.
 
 ## What there is
 
@@ -31,7 +38,7 @@ the start**. Turn them on under Preferences, *Extra functions...*
 
 ## Try it
 
-There is no file to download yet. You need [Docker](https://docs.docker.com/get-started/get-docker/) or
+For now you need [Docker](https://docs.docker.com/get-started/get-docker/) or
 [Go](https://go.dev/dl/) 1.26 to build it.
 
 ```bash

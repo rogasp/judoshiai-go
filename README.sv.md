@@ -7,9 +7,15 @@ hallen. Alla skärmar är webbsidor, så på de andra behöver inget installeras
 
 ![Klockan på matta 1](docs/images/clock.png)
 
-**Tidigt skede.** Vågen, infotavlan och klockan går att prova, ihop med
-[JudoShiai](https://judoshiai.sourceforge.io) 4.3.1 till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
-Inget har använts på en riktig tävling än, så ha en reserv till hands.
+> [!WARNING]
+> **Det här är en alfa, för dig som gillar att testa.** I dag bygger du programmet själv, så du behöver vara
+> van vid kommandoraden och Docker (eller Go). Så ska det inte förbli: målet är **en fil att ladda ner och
+> starta**, utan att något annat behöver installeras.
+>
+> Inget har använts på en riktig tävling än, så kör inte en tävling på enbart detta.
+
+Vågen, infotavlan och klockan går att prova, ihop med [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1
+till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 
 ## Vad som finns
 
@@ -27,7 +33,7 @@ början**. Slå på dem under Inställningar, *Extra funktioner...*
 
 ## Prova
 
-Det finns ingen färdig fil att ladda ner än. Du behöver
+Just nu behöver du
 [Docker](https://docs.docker.com/get-started/get-docker/) eller [Go](https://go.dev/dl/) 1.26 för att bygga.
 
 ```bash

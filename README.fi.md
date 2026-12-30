@@ -7,10 +7,15 @@ salin tietokoneella. Kaikki näytöt ovat verkkosivuja, joten muihin laitteisiin
 
 ![Tatamin 1 kello](docs/images/clock.png)
 
-**Alkuvaihe.** Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä
-[JudoShiain](https://judoshiai.sourceforge.io) versioiden 4.3.1-4.4.2 kanssa (kokeiltu versiolla 4.4.2).
-Pääohjelmaa rakennetaan. Mitään ei ole vielä käytetty oikeassa kilpailussa, joten pidä varajärjestelmä
-saatavilla.
+> [!WARNING]
+> **Tämä on alfaversio niille, jotka haluavat testata.** Toistaiseksi ohjelma pitää rakentaa itse, joten
+> komentorivin ja Dockerin (tai Go:n) täytyy olla tuttuja. Näin ei tule olemaan jatkossa: tavoitteena on
+> **yksi ladattava ja käynnistettävä tiedosto**, eikä mitään muuta tarvitse asentaa.
+>
+> Mitään ei ole vielä käytetty oikeassa kilpailussa, joten älä vie kilpailua läpi pelkästään tällä.
+
+Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä [JudoShiain](https://judoshiai.sourceforge.io) versioiden
+4.3.1-4.4.2 kanssa (kokeiltu versiolla 4.4.2). Pääohjelmaa rakennetaan.
 
 ## Mitä on valmiina
 
@@ -25,7 +30,7 @@ Voit vaihtaa yhden näytön kerrallaan. Uudet toiminnot ovat **aluksi pois pää
 
 ## Kokeile
 
-Valmista ladattavaa tiedostoa ei vielä ole. Rakentamiseen tarvitset
+Toistaiseksi rakentamiseen tarvitset
 [Dockerin](https://docs.docker.com/get-started/get-docker/) tai [Go](https://go.dev/dl/) 1.26:n.
 
 ```bash

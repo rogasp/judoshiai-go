@@ -11,7 +11,7 @@ const SV = { n3: "Vad som är nytt", q0: "Standard", q1: "Sök på namn", r0: "S
   c1: "Du sköter klockan", c2: "Tryck, och titta på poängtavlan i hallen.", c3: "Den nya tavlan har stora namn, flaggor och shido som kort.",
   w1: "Byt en skärm i taget", w2: "Det fungerar ihop med JudoShiai. Börja med vågen, behåll resten och fortsätt när du vill.", d0: "sköter tävlingen", d1: "Vågen", d2: "Infotavlan", d3: "Klockan",
   p1: "Vad som är klart, och inte", p2: "Tidigt skede: inte använt på en riktig tävling än, så ha en reserv till hands.",
-  o1: "Fritt och öppet", o2: "Använd det, läs det, ändra det. Licensen är GPL version 3 eller senare.", o4: "Har du kört det på en träning? Berätta hur det gick, även när allt gick bra.", o5: "Se koden på GitHub", o6: "Prova med påhittade tävlande. Du behöver Docker.", o7: "Kopiera",
+  o1: "Fritt och öppet", o2: "Använd det, läs det, ändra det. Licensen är GPL version 3 eller senare.", o4: "Har du kört det på en träning? Berätta hur det gick, även när allt gick bra.", o5: "Se koden på GitHub", o6: "Det här är en alfa, för dig som gillar att testa. Just nu bygger du programmet själv och behöver vara van vid Docker. Senare blir det en fil att ladda ner och starta.", o7: "Kopiera",
   f: "Copyright 2026 Roger Aspelin med flera. Byggt på JudoShiai, Copyright 2006-2026 Hannu Jokinen, 2023-2025 Steve Horvath. Alla tävlande som visas är påhittade." };
 const EN = {};
 document.querySelectorAll("[data-t]").forEach((e) => { EN[e.dataset.t] = e.textContent; });
