@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// JudoShiaiGO: weigh athletes for JudoShiai, and show the matches to come, on any screen on the network.
+// JudoShiaiGO: weigh athletes, show the matches to come and run the clocks for JudoShiai, on any screen
+// on the network.
 package main
 
 import (
@@ -20,6 +21,7 @@ import (
 	"judoshiaigo/internal/demo"
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/web"
 	"judoshiaigo/internal/weigh"
 )
@@ -72,6 +74,13 @@ func run() error {
 		}
 		return "http://" + net.JoinHostPort(ip, "8088")
 	}
+	clocks := timer.New(ctx, host.Address)
+	clocks.Revision = host.Revision
+	clocks.Allowed = func() timer.Extras { return host.Settings().Timer }
+	at := "127.0.0.1"
+	if *lan {
+		at = ""
+	}
 	switch {
 	case *trial:
 		l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -79,6 +88,7 @@ func run() error {
 			return err
 		}
 		shiai := demo.New()
+		shiai.Timed = clocks.Owned
 		go shiai.Serve(l)
 		go shiai.Play(ctx, 20*time.Second)
 		pages, err := net.Listen("tcp", "127.0.0.1:0")
@@ -99,12 +109,13 @@ func run() error {
 		}
 	}
 
+	if !*trial { // programs that can listen to a JudoTimer can listen to our clocks
+		clocks.Open = timer.Ports(at)
+		link.Announce(ctx, clocks.Announce)
+	}
+
 	go board.Run(ctx)
 
-	at := "127.0.0.1"
-	if *lan {
-		at = ""
-	}
 	l, err := net.Listen("tcp", net.JoinHostPort(at, fmt.Sprint(*port)))
 	if err != nil {
 		return err
@@ -113,7 +124,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {

@@ -13,6 +13,7 @@ import (
 
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/wire"
 )
 
@@ -27,6 +28,8 @@ type Settings struct {
 	Search bool `json:"search"`
 	// Info is what the screens with the info board may choose from.
 	Info info.Extras `json:"info"`
+	// Timer is what the screens with the clocks have.
+	Timer timer.Extras `json:"timer"`
 }
 
 // Host holds the stations and what they share.

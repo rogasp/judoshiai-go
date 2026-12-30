@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -30,6 +31,7 @@ const heartbeat = 5 * time.Second
 type Options struct {
 	Host    *weigh.Host
 	Board   *info.Board
+	Timer   *timer.Host
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -47,7 +49,7 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html"} {
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html"} {
 		p := pageFile(files, name)
 		m.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -69,6 +71,7 @@ func Handler(o Options) http.Handler {
 		stream(w, r, changed, func() any { return s.View() })
 	})
 	o.board(m)
+	o.timer(m)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
 		s, err := o.station(r.Station)
@@ -237,14 +240,16 @@ func (o Options) station(name string) (*weigh.Station, error) {
 	return nil, errors.New("full")
 }
 
-func post[T any](do func(T) (any, error)) http.HandlerFunc {
+func post[T any](do func(T) (any, error)) http.HandlerFunc { return postUpTo(8192, do) }
+
+func postUpTo[T any](limit int64, do func(T) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			http.Error(w, "json only", http.StatusUnsupportedMediaType)
 			return
 		}
 		var in T
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&in); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&in); err != nil {
 			http.Error(w, "not understood", http.StatusBadRequest)
 			return
 		}
@@ -285,7 +290,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "info": s.Info})
+		"search": s.Search, "info": s.Info, "timer": s.Timer})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

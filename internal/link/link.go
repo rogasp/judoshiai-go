@@ -45,6 +45,7 @@ const (
 type Link struct {
 	Sender  int32
 	App     int32         // which of the programs we are
+	Mat     int32         // a timer says which mat it is on
 	Address func() string // empty until JudoShiai is found
 	Got     func(wire.Message)
 	Changed func(Light)
@@ -114,7 +115,7 @@ func (l *Link) talk(ctx context.Context, conn net.Conn, addr string, up func()) 
 		_, err := conn.Write(b)
 		return err == nil
 	}
-	hello := wire.Encode(wire.Message{Type: wire.TypeDummy, Sender: l.Sender, App: l.App})
+	hello := wire.Encode(wire.Message{Type: wire.TypeDummy, Sender: l.Sender, App: l.App, Mat: l.Mat})
 	if !write(hello) { // first, so that JudoShiai knows what to send here
 		return
 	}

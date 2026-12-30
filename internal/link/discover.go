@@ -51,13 +51,7 @@ func Discover(ctx context.Context, known func() bool, found func(ip string)) err
 	uid := rand.Uint32()
 	search := []byte("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n" +
 		"ST:urn:judoshiai:service:all:4.4.2\r\nMX:3\r\n\r\n")
-	system := "Linux"
-	if runtime.GOOS == "windows" {
-		system = "Windows"
-	}
-	notify := []byte(fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\n"+
-		"NT:urn:judoshiai:service:all:4.4.2\r\nNTS: ssdp-alive\r\nSERVER:%s/1 UPnP/1.0 JudoWeight/4.4.2\r\n"+
-		"USN: uuid:%08x-cafe-babe-7374-000000000000\r\n\r\n", system, uid))
+	notify := hello("JudoWeight/4.4.2", uid)
 	go func() {
 		for i := 0; ; i++ {
 			if !known() || i%2 == 0 {
@@ -74,6 +68,38 @@ func Discover(ctx context.Context, known func() bool, found func(ip string)) err
 		}
 	}()
 	return nil
+}
+
+func hello(program string, uid uint32) []byte {
+	system := "Linux"
+	if runtime.GOOS == "windows" {
+		system = "Windows"
+	}
+	return []byte(fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\n"+
+		"NT:urn:judoshiai:service:all:4.4.2\r\nNTS: ssdp-alive\r\nSERVER:%s/1 UPnP/1.0 %s\r\n"+
+		"USN: uuid:%08x-cafe-babe-7374-000000000000\r\n\r\n", system, program, uid))
+}
+
+// Announce tells the network every four seconds which other programs we stand in for, all at once.
+func Announce(ctx context.Context, programs func() []string) {
+	out, err := net.ListenUDP("udp4", nil)
+	if err != nil {
+		return
+	}
+	uid := rand.Uint32()
+	go func() {
+		defer out.Close()
+		for {
+			for _, p := range programs() {
+				_, _ = out.WriteToUDP(hello(p, uid), group)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(4 * time.Second):
+			}
+		}
+	}()
 }
 
 func fromJudoShiai(text string) bool {

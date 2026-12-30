@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"judoshiaigo/internal/wire"
@@ -106,16 +107,23 @@ func (q *queue) message(t int) wire.Message {
 	return m
 }
 
-// Finish ends the match that is on now, with the winner given or drawn by lot.
+// Finish ends the match that is on now, with a winner drawn by lot.
 func (s *Shiai) Finish(mat int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	q, t := s.queue, mat-1
+	s.finish(mat-1, rand.IntN(2) == 1)
+}
+
+func (s *Shiai) finish(t int, second bool) {
+	q := s.queue
 	if len(q.now[t]) < 5 { // start over rather than run out
 		q.again()
 	} else {
 		m := q.now[t][1]
-		if m.White != 0 && (m.Blue == 0 || rand.IntN(2) == 1) {
+		if s.Timed != nil && s.Timed(t+1) {
+			m = q.known(m)
+		}
+		if m.White != 0 && (m.Blue == 0 || second) {
 			m.Blue = m.White
 		}
 		m.White, m.Round, m.Rest = 0, 0, 0
@@ -124,6 +132,66 @@ func (s *Shiai) Finish(mat int) {
 	for i := range q.now {
 		s.toBoards(q.message(i))
 	}
+	s.toTimers()
+}
+
+// toTimers says which match each mat should have, to every timer about all the mats, as JudoShiai does.
+func (s *Shiai) toTimers() {
+	for t := range demoMats {
+		s.to(wire.AppTimer, wire.Message{Type: wire.TypeNextMatch, Sender: 1, Next: s.queue.next(t)})
+	}
+}
+
+// known fills in someone where the bracket does not say yet who it is: a clock needs two to fight.
+func (q *queue) known(m wire.Match) wire.Match {
+	some := func(side int32) int32 { return 2000 + (m.Category*7+m.Number*13+side*5)%int32(len(q.countries)) }
+	if m.Blue == 0 {
+		m.Blue = some(0)
+	}
+	if m.White == 0 {
+		m.White = some(1)
+	}
+	return m
+}
+
+func (q *queue) next(t int) *wire.NextMatch {
+	text := func(n int32) string {
+		p := q.names[n]
+		return p.Last + "\t" + p.First + "\t" + q.countries[n] + "\t" + p.Club
+	}
+	m := q.known(q.now[t][1])
+	n := &wire.NextMatch{Tatami: m.Tatami, Category: m.Category, Number: m.Number, Round: m.Round, Minutes: 1 << 20, MatchTime: 180, GSTime: 0,
+		Ippon: 20, Wazaari: 10, Yuko: 5, Cat1: q.names[m.Category].Last, Blue1: text(m.Blue), White1: text(m.White)}
+	if strings.HasPrefix(n.Cat1, "U11") {
+		n.MatchTime = 120
+	}
+	if left := time.Until(q.free[q.now[t][1]]); left > 0 {
+		n.RestTime = int32(left / time.Second)
+		n.Minutes |= 8
+	}
+	if len(q.now[t]) > 2 {
+		x := q.known(q.now[t][2])
+		n.Cat2, n.Blue2, n.White2 = q.names[x.Category].Last, text(x.Blue), text(x.White)
+	}
+	return n
+}
+
+// result ends the match a timer reports, if it is the one that is on.
+func (s *Shiai) result(r wire.Result) {
+	t := int(r.Tatami) - 1
+	if t < 0 || t >= demoMats {
+		return
+	}
+	if m := s.queue.now[t][1]; m.Category != r.Category || m.Number != r.Number {
+		return
+	}
+	s.Results = append(s.Results, r)
+	points := func(x int32) int32 { return x &^ 0xf }
+	second := r.WhiteVote > r.BlueVote || r.BlueHansoku > r.WhiteHansoku || r.BlueScore&0xf >= 3
+	if points(r.BlueScore) != points(r.WhiteScore) {
+		second = points(r.WhiteScore) > points(r.BlueScore)
+	}
+	s.finish(t, second)
 }
 
 // Play ends a match now and then until ctx ends.
@@ -133,15 +201,19 @@ func (s *Shiai) Play(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-time.After(every):
-			s.Finish(i%demoMats + 1)
+			if mat := i%demoMats + 1; s.Timed == nil || !s.Timed(mat) {
+				s.Finish(mat)
+			}
 		}
 	}
 }
 
-func (s *Shiai) toBoards(m wire.Message) {
+func (s *Shiai) toBoards(m wire.Message) { s.to(wire.AppInfo, m) }
+
+func (s *Shiai) to(kind int32, m wire.Message) {
 	b := wire.Encode(m)
 	for c, app := range s.conns {
-		if app == wire.AppInfo {
+		if app == kind {
 			_, _ = c.Write(b)
 		}
 	}
