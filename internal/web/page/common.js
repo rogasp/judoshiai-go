@@ -229,4 +229,4 @@ export async function ownAddresses() {
   box(_("Own IP addresses"), (settings.own ?? []).map((a) => make("p", { className: "mid", textContent: a })));
 }
 export const about = (name) => box(_("About"), [make("div", { className: "mid" }, make("img", { src: "icon.svg", alt: "" }),
-  ...[`${name} ${settings.version ?? ""}`, "Free and open: GPL-3.0-or-later, without any warranty.", "Copyright 2026 Roger Aspelin and contributors", "Built on JudoShiai, Copyright 2006-2026 Hannu Jokinen, 2023-2025 Steve Horvath", "Not made by, or connected to, the JudoShiai project."].map((t) => make("p", { textContent: t })))]);
+  ...[`${name} ${settings.version ?? ""}`, "Free and open: GPL-3.0-or-later, without any warranty.", "Copyright 2026 Roger Aspelin and contributors", "Built on JudoShiai, Copyright 2006-2026 Hannu Jokinen, 2023-2025 Steve Horvath"].map((t) => make("p", { textContent: t })))]);

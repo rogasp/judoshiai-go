@@ -95,6 +95,7 @@ func run() error {
 		own = main.Address
 		host.Own = own
 		if *trial {
+			main.Room = 16 << 20
 			err = example(main)
 		} else {
 			reopen(host, main)

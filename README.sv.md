@@ -2,39 +2,39 @@
 
 [English](README.md) · **Svenska** · [Suomi](README.fi.md)
 
-[JudoShiai](https://judoshiai.sourceforge.io) omskrivet i Go: samma funktioner och samma sätt att arbeta,
-på dator, platta och mobil. Ett program körs på en dator i hallen. Alla skärmar är webbsidor, så på de
-andra behöver inget installeras.
+Sköt en judotävling från vilken skärm som helst: dator, platta eller mobil. Ett program körs på en dator i
+hallen. Alla skärmar är webbsidor, så på de andra behöver inget installeras.
 
 ![Klockan på matta 1](docs/images/clock.png)
 
-**Tidigt skede.** Vågen, infotavlan och klockan fungerar ihop med ett riktigt JudoShiai 4.4.2.
-Huvudprogrammet, där själva tävlingen körs, håller på att byggas: de tävlande och invägningen finns. Inget här har använts på en riktig
-tävling än, så ha JudoShiais egna program till hands.
+> [!WARNING]
+> **Det här är en alfa, för dig som gillar att testa.** I dag bygger du programmet själv, så du behöver vara
+> van vid kommandoraden och Docker (eller Go). Så ska det inte förbli: målet är **en fil att ladda ner och
+> starta**, utan att något annat behöver installeras.
+>
+> Inget har använts på en riktig tävling än, så kör inte en tävling på enbart detta.
 
-> JudoShiaiGO är ett eget projekt. Det är inte gjort av, eller knutet till, JudoShiais upphovsmän, och det
-> är inte nästa version av JudoShiai.
+Vågen, infotavlan och klockan går att prova, ihop med [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1
+till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 
 ## Vad som finns
 
-| Del | Sida | I JudoShiai | Nu |
-| --- | --- | --- | --- |
-| [Vågen](docs/scale.md) | `/weight` | JudoWeight | Går att prova |
-| [Infotavlan](docs/info-board.md) | `/info` | JudoInfo | Går att prova |
-| [Klockan](docs/timer.md) | `/timer` | JudoTimer | Går att prova |
-| [Tävlande och filen](docs/main.md) | `/main` | JudoShiai | Går att prova |
-| Lottning, matcher, resultat | | JudoShiai | Byggs |
+| Del | Sida | Nu |
+| --- | --- | --- |
+| [Vågen](docs/scale.md) | `/weight` | Går att prova |
+| [Infotavlan](docs/info-board.md) | `/info` | Går att prova |
+| [Klockan](docs/timer.md) | `/timer` | Går att prova |
+| [Tävlande och klasser](docs/main.md) | `/main` | Går att prova |
+| Lottning, matcher, resultat | | Byggs |
 
-Det talar JudoShiais eget protokoll, så du kan byta en skärm i taget: vår våg bredvid en riktig
-JudoTimer, eller tvärtom. Protokollet är detsamma i JudoShiai 4.3.1 till
-4.4.2. Vi har provat med 4.4.2.
+Byt en skärm i taget: börja med vågen och behåll resten.
 
-Det som JudoShiai inte har, som att söka på efternamn vid vågen eller stora knappar för klockan, är
-**avstängt från början**. Slå på det under Inställningar, *Extra funktioner...*
+Nya funktioner, som att söka på efternamn vid vågen eller stora knappar för klockan, är **avstängda från
+början**. Slå på dem under Inställningar, *Extra funktioner...*
 
 ## Prova
 
-Det finns ingen färdig fil att ladda ner än. Du behöver
+Just nu behöver du
 [Docker](https://docs.docker.com/get-started/get-docker/) eller [Go](https://go.dev/dl/) 1.26 för att bygga.
 
 ```bash
@@ -47,7 +47,7 @@ tools/go.sh build -o judoshiai-go .    # Go i en container. Med eget Go: go buil
 Öppna <http://localhost:4390>. Provläget har påhittade tävlande och matcher som spelas av sig själva, och
 sparar inget. Prova ID T-1, T-2, T-3, T-42 och T-81 vid vågen.
 
-Med ett riktigt JudoShiai:
+I hallen:
 
 ```bash
 ./judoshiai-go                              # hittar JudoShiai på nätet av sig självt
@@ -55,15 +55,15 @@ Med ett riktigt JudoShiai:
 ./judoshiai-go --lan                        # plattor och mobiler kan också öppna sidorna
 ```
 
-`--lan` har ingen inloggning, precis som JudoShiai, utom för huvudprogrammet som kräver lösenord. Använd det på arrangörens eget nät, aldrig på
+`--lan` har ingen inloggning, utom i huvudprogrammet, som kräver lösenord. Använd det på arrangörens eget nät, aldrig på
 publikens. Alla portar står i [docs/network.md](docs/network.md).
 
 ## Hjälp till
 
-Kör det bredvid JudoShiai på en träning och [berätta hur det gick](../../issues/new/choose), även när allt
+Kör det på en träning och [berätta hur det gick](../../issues/new/choose), även när allt
 gick bra. [CONTRIBUTING.md](CONTRIBUTING.md) beskriver hur du ändrar i koden. Dokumenten är på engelska.
 
 ## Licens
 
-GPL-3.0-or-later, samma som JudoShiai: [COPYING](COPYING). JudoShiai är Copyright 2006-2026 Hannu Jokinen
-och 2023-2025 Steve Horvath. [NOTICE](NOTICE) säger vad som kommer varifrån.
+GPL-3.0-or-later: [COPYING](COPYING). Byggt på JudoShiai av Hannu Jokinen och Steve Horvath, se
+[NOTICE](NOTICE).

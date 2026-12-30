@@ -327,3 +327,26 @@ func TestKilled(t *testing.T) {
 		t.Error("nothing was saved at all")
 	}
 }
+
+func TestRoom(t *testing.T) {
+	h, err := NewHost(t.Context(), t.TempDir(), func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Room = 3 << 20
+	if _, err := h.Upload("large", bytes.NewReader(make([]byte, 5<<20))); err == nil || !strings.Contains(err.Error(), "full") {
+		t.Error("a file larger than the room:", err)
+	}
+	if left := h.left(); left != h.Room {
+		t.Error("the refused file is still there:", left)
+	}
+	for i := range 100 {
+		if err = h.New(fmt.Sprint("c", i), 0); err != nil {
+			break
+		}
+	}
+	if err == nil || h.left() == 0 {
+		t.Error("no end to new competitions:", err, h.left())
+	}
+	_ = h.Close()
+}

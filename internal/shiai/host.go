@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"os"
 	"path/filepath"
@@ -38,6 +39,7 @@ const (
 // Host has the competitions of this computer, one of them open at a time. While one is open this
 // computer is what JudoShiai is otherwise: the scales, boards and clocks connect here.
 type Host struct {
+	Room   int64 // the most bytes in the folder, 0 for no limit: a trial is open to visitors
 	dir    string
 	listen func() (net.Listener, error)
 	// Opened is told what is open and with which drawing system, to remember it. No file when it is closed.
@@ -230,7 +232,27 @@ func fileName(name string) string {
 	return name
 }
 
+// left is how many bytes the folder may still grow by.
+func (h *Host) left() int64 {
+	if h.Room == 0 {
+		return math.MaxInt64
+	}
+	n := h.Room
+	_ = filepath.WalkDir(h.dir, func(_ string, f os.DirEntry, err error) error {
+		if err == nil && f.Type().IsRegular() {
+			if i, err := f.Info(); err == nil {
+				n -= i.Size()
+			}
+		}
+		return nil
+	})
+	return max(n, 0)
+}
+
 func (h *Host) free(name string) (string, error) {
+	if h.left() < 1<<20 { // a copy at each opening needs some too
+		return "", Problem{"Not saved", "the trial is full"}
+	}
 	if name = fileName(name); name == "" {
 		return "", Problem{"The name is missing", ""}
 	}
@@ -373,7 +395,11 @@ func (h *Host) Upload(name string, from io.Reader) (string, error) {
 		return "", err
 	}
 	defer os.Remove(f.Name()) // gone already when all went well
-	_, err = io.Copy(f, from)
+	room := h.left() / 2      // the other half for its copy
+	n, err := io.Copy(f, io.LimitReader(from, room))
+	if err == nil && h.Room > 0 && n == room {
+		err = errors.New("the trial is full")
+	}
 	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return "", Problem{"Not saved", err.Error()}
 	}
