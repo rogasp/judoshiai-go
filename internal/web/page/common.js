@@ -47,7 +47,28 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
   "Press a digit to give a point. Hold the finger on it, press it with the right button or hold Shift to take one away.": "Tryck på en siffra för att ge en poäng. Håll kvar fingret, högerklicka eller håll Shift för att ta bort en.",
   "Press the clock to start and stop it, and the digits below it for a hold. The question marks say who holds.": "Tryck på klockan för att starta och stoppa, och på siffrorna under den för en fasthållning. Frågetecknen säger vem som håller.",
   "Keys: Space clock, Enter hold, up and down who holds, F1 to F4 the first, F5 to F8 the second, 0 next match, 9 golden score, Ctrl+M hides the menu.": "Tangenter: mellanslag klockan, Enter fasthållning, upp och ner vem som håller, F1 till F4 den första, F5 till F8 den andra, 0 nästa match, 9 golden score, Ctrl+M döljer menyn.", "Hide the menu: Ctrl+M, or touch the name of a mat.": "Dölj menyn: Ctrl+M, eller tryck på mattans namn.",
-  "Round": "Omgång", "Round Robin": "Poolmatch", "Repechage": "Återkval", "Silver medal match": "Silvermatch", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver." } };
+  "Round": "Omgång", "Round Robin": "Poolmatch", "Repechage": "Återkval", "Silver medal match": "Silvermatch", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver.",
+  "Not built yet.": "Inte byggt än.", "No competition is open": "Ingen tävling är öppen", "Type a last name": "Skriv ett efternamn",
+  "Last name is missing": "Efternamn saknas", "saved": "sparad", "moved to": "flyttad till",
+  "No such category": "Kategorin finns inte", "The competitor is no longer there": "Den tävlande finns inte längre", "Matches exist. Undo the drawing first.": "Det finns matcher. Ta bort lottningen först.",
+  "The name is missing": "Namnet saknas", "No such system": "Systemet finns inte", "No such file": "Filen finns inte",
+  "No room for more categories": "Det får inte plats fler kategorier", "No room for more competitors": "Det får inte plats fler tävlande", "Not saved": "Inte sparat",
+  "The date is not right": "Datumet är inte rätt", "The number of mats is not right": "Antalet mattor är inte rätt", "Cannot move": "Kan inte flytta",
+  "JudoShiai is running on this computer. Close it first.": "JudoShiai är igång på den här datorn. Stäng det först.", "The file cannot be opened": "Filen kan inte öppnas", "The file cannot be read": "Filen kan inte läsas",
+  "Opened": "Öppnad", "Closed": "Stängd", "Weight not saved": "Vikten är inte sparad",
+  "The file was changed by another program and has been read again": "Filen ändrades av ett annat program och har lästs in igen", "Send in a file": "Skicka in en fil", "The files are in the program's folder on the computer in the hall. From another computer or tablet you can send in a file.": "Filerna ligger i programmets mapp på halldatorn. Från en annan dator eller platta kan du skicka in en fil.",
+  "There are no files here yet.": "Det finns inga filer här än.", "Name of the competition": "Namn på tävlingen", "Drawing system:": "Lottningssystem:",
+  "Close the competition? Then JudoShiai can open the file.": "Stänga tävlingen? Då kan JudoShiai öppna filen.", "without a weight removed. They can be restored.": "utan vikt togs bort. De kan återställas.", "removed. They can be restored.": "borttagna. De kan återställas.",
+  "restored": "återställda", "Nobody to restore": "Ingen att återställa", "Delete those who are removed for good?": "Ta bort de borttagna för alltid?",
+  "deleted": "raderade", "empty categories removed": "tomma kategorier borttagna", "got a category": "fick en kategori",
+  "Not changed": "Inte ändrade", "Remove Competitors": "Ta bort tävlande", "Move Competitors to Category": "Flytta tävlande till kategori", "Extra functions...": "Extra funktioner...", "Search bar and filter": "Sökrad och filter",
+  "Search name, club, country and category while typing, and show only those without a weight.": "Sök på namn, klubb, land och kategori medan du skriver, och visa bara dem som saknar vikt.", "Count the weighed": "Räkna vägda", "Every category shows how many are weighed.": "Varje kategori visar hur många som är vägda.",
+  "weighed": "vägda", "Search name, club, country, category": "Sök namn, klubb, land, kategori", "No weight": "Saknar vikt",
+  "competitors": "tävlande", "Time": "Tid", "Class": "Klass",
+  "Message": "Meddelande", "Open": "Öppna", "Log in": "Logga in",
+  "Wrong password!": "Fel lösenord!", "Too many attempts. Wait a minute.": "För många försök. Vänta en minut.", "At least 6 characters": "Minst 6 tecken",
+  "Write the password for the main program.": "Skriv lösenordet för huvudprogrammet.", "To use the main program from here, someone has to set a password for it on the computer in the hall: Preferences, Password.": "För att använda huvudprogrammet härifrån måste någon ange ett lösenord för det på datorn i hallen: Inställningar, Lösenord.", "Other computers, tablets and phones need it to open the main program. Leave it empty to allow only this computer.": "Andra datorer, plattor och mobiler behöver det för att öppna huvudprogrammet. Lämna det tomt för att bara tillåta den här datorn.",
+  "Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.": "Dubbelklicka på en rad för att öppna den, eller tryck på den på platta och mobil. Högerknappen, eller fingret kvar på raden, ger fler val. Allt sparas direkt.", "already exists!": "finns redan!", "Remove drawing first": "Ta bort lottningen först" } };
 // JudoShiai's own words only: English where it has no translation.
 export const own = (text) => lang.texts[text] ?? text;
 export const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
@@ -95,10 +116,10 @@ export function listen(address, show, lost) {
 }
 
 /* menus. An item is [text, what it does, ticked, one of several, key] */
-const BAR = ["contest", "pref", "help"].filter((id) => $(id)); // the clock has one more
+const BAR = [...document.querySelectorAll("nav button[aria-haspopup=menu]")].map((b) => b.id);
 let menus = {};
 export function setMenus(m) { menus = m; }
-export const notYet = (title) => box(title, [make("p", { textContent: "Not built yet." })]);
+export const notYet = (title) => box(title, [make("p", { textContent: _("Not built yet.") })]);
 export function closeMenu() {
   $("menu").hidden = true;
   for (const b of BAR) $(b).setAttribute("aria-expanded", "false");
@@ -108,23 +129,30 @@ async function openMenu(id) {
   closeMenu();
   if (was) return;
   await load();
-  $("menu").replaceChildren(...menus[id]().map((item) => {
+  const at = $(id).getBoundingClientRect();
+  $(id).setAttribute("aria-expanded", "true");
+  showMenu(menus[id](), document.dir === "rtl" ? innerWidth - at.right : at.left, at.bottom, innerHeight - at.bottom - 4);
+}
+// showMenu puts it this far from the side where lines start. Without a height it moves up to fit.
+export function showMenu(items, side, top, height) {
+  $("menu").replaceChildren(...items.map((item) => {
     if (!item) return make("hr");
     const [text, act, checked, one, key] = item;
     const tick = checked !== undefined;
-    return make("button", { textContent: text, aria: { role: tick ? (one ? "menuitemradio" : "menuitemcheckbox") : "menuitem", ...(tick ? { "aria-checked": String(!!checked) } : {}) },
+    return make("button", { textContent: text, className: act.later ? "later" : "", aria: { role: tick ? (one ? "menuitemradio" : "menuitemcheckbox") : "menuitem", ...(tick ? { "aria-checked": String(!!checked) } : {}) },
       onclick: () => { closeMenu(); act(); } }, ...(key ? [make("kbd", { textContent: key })] : []));
   }));
-  const at = $(id).getBoundingClientRect();
-  $("menu").style.top = `${at.bottom + scrollY}px`;
-  $("menu").style.insetInlineStart = `${document.dir === "rtl" ? innerWidth - at.right : at.left}px`;
-  $(id).setAttribute("aria-expanded", "true");
-  $("menu").hidden = false;
-  $("menu").style.maxHeight = `${innerHeight - at.bottom - 4}px`;
-  $("menu").querySelector("button").focus();
+  const m = $("menu");
+  m.style.maxHeight = `${height ?? innerHeight - 8}px`;
+  m.style.insetInlineStart = "0";
+  m.hidden = false;
+  if (!height) top = Math.max(4, Math.min(top, innerHeight - m.offsetHeight - 4));
+  m.style.top = `${top + scrollY}px`;
+  m.style.insetInlineStart = `${Math.max(0, Math.min(side, document.documentElement.clientWidth - m.offsetWidth - 2))}px`;
+  m.querySelector("button").focus({ preventScroll: true });
 }
 for (const id of BAR) $(id).onclick = () => openMenu(id);
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,#contest,#pref,#help")) closeMenu(); });
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu,nav button[aria-haspopup=menu]")) closeMenu(); });
 document.addEventListener("keydown", (e) => {
   if ($("menu").hidden) return;
   const all = [...$("menu").querySelectorAll("button")], at = all.indexOf(document.activeElement);

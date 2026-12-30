@@ -39,3 +39,4 @@ input[type=checkbox]{width:18px;height:18px;margin:0}.mid{text-align:center}.mid
 .act{flex-wrap:wrap}.act button{white-space:nowrap}
 @media(max-width:560px){#box-extra{flex:1 0 100%}#box-extra~button{flex:1}}
 #menu button:has(kbd){display:flex;justify-content:space-between;align-items:center;gap:24px}#menu kbd{font:inherit;color:#8a8886}
+#menu .later:not(:hover,:focus-visible){color:#8a8886}
