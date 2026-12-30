@@ -12,6 +12,6 @@ for i in range(14):
     out["systems"].append({"info": c.execute('select item,value from info').fetchall(), "classes": c.execute("select * from catdef").fetchall()})
 text = open(f"{src}/judoshiai/names.c", encoding="latin-1").read()
 for who in "women", "men":
-    body = re.search(rf"{who}_names\[NUM_\w+\] = \{{(.*?)\n\}};", text, re.S)[1]
+    body = re.search(rf"\b{who}_names\[NUM_\w+\] = \{{(.*?)\n\}};", text, re.S)[1]
     out[who] = sorted({int(x, 16) for x in re.findall(r"\*/\s*(0x[0-9a-f]{8})", body)})
 json.dump(out, sys.stdout, ensure_ascii=False, separators=(",", ":"))

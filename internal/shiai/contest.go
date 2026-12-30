@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows competitors.c, categories.c and popup-menu.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows competitors.c, categories.c and popup-menu.c in JudoShiai, see NOTICE.
 
 package shiai
 
 import (
-	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,7 +62,7 @@ func (c *Contest) fresh() error {
 	return c.load()
 }
 
-// Watch looks for changes by other programs.
+// Look looks for changes by other programs.
 func (c *Contest) Look() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -110,22 +109,27 @@ func (c *Contest) save(n Change) error {
 	for _, k := range n.UpdateCat {
 		names[k.Name] = true
 	}
-	gone := map[int32]bool{}
-	for _, p := range slices.Concat(n.Update, n.Add) {
-		gone[p.Index] = true
-	}
-	for _, i := range n.Erase {
-		gone[i] = true
-	}
-	for _, p := range slices.Concat(n.Update, n.Add, c.data.People) {
-		if gone[p.Index] && !slices.ContainsFunc(slices.Concat(n.Update, n.Add), func(o Person) bool { return o == p }) {
-			continue // as it was before
-		}
-		if p.Deleted&Deleted == 0 && p.Visible != 0 && p.Category != "" && !names[p.Category] {
+	need := func(p Person) {
+		if here(p) && p.Visible != 0 && p.Category != "" && !names[p.Category] {
 			names[p.Category] = true
 			next++
 			n.AddCat = append(n.AddCat, Category{Index: next, Name: p.Category, Color: "rgb(255,255,255)"})
 		}
+	}
+	after := map[int32]Person{}
+	for _, p := range n.Update {
+		after[p.Index] = p
+	}
+	for _, p := range c.data.People {
+		if q, ok := after[p.Index]; ok {
+			p = q
+		}
+		if !slices.Contains(n.Erase, p.Index) {
+			need(p)
+		}
+	}
+	for _, p := range n.Add {
+		need(p)
 	}
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
@@ -163,10 +167,6 @@ func (c *Contest) save(n Change) error {
 /* what is drawn */
 
 type status struct{ exists, real, fought, left bool }
-
-func (c *Contest) out(index int32) bool {
-	return slices.ContainsFunc(c.data.People, func(p Person) bool { return p.Index == index && p.Deleted&HansokuMake != 0 })
-}
 
 // statuses of every category that has matches.
 func (c *Contest) statuses() map[int32]status {
@@ -763,8 +763,9 @@ func (c *Contest) List() List {
 		switch {
 		case k.Deleted&0x200 != 0:
 			r.Is = "tie"
-		case k.System != 0 && k.Count > n:
+		case k.System != 0 && k.Count < n:
 			r.Is = "short"
+		case r.Team: // has a colour of its own
 		case k.System != 0 && !s.left:
 			r.Is = "done"
 		case s.fought:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows JudoShiai, see NOTICE.
 
 // Package shiai is the main program: the competition with its athletes and categories.
 //
@@ -9,15 +9,15 @@ package shiai
 
 // Bits in Person.Deleted and Category.Deleted.
 const (
-	Deleted    = 0x01
+	Deleted     = 0x01
 	HansokuMake = 0x02
-	Team       = 0x04 // categories
-	TeamEvent  = 0x08 // categories
-	ControlOK  = 0x20
-	ControlNOK = 0x40
-	Male       = 0x80
-	Female     = 0x100
-	HideName   = 0x400
+	Team        = 0x04 // categories
+	TeamEvent   = 0x08 // categories
+	ControlOK   = 0x20
+	ControlNOK  = 0x40
+	Male        = 0x80
+	Female      = 0x100
+	HideName    = 0x400
 )
 
 // Numbers: 1 is a bye and athletes start at 10, categories at 10000.

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows set-categories.c, names.c, drawing.c and match-data.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows set-categories.c, names.c, drawing.c and match-data.c in JudoShiai, see NOTICE.
 
 package shiai
 
 import (
 	"fmt"
 	"strings"
-	"unicode/utf8"
 )
 
 const (
@@ -210,9 +209,10 @@ var crc = func() (t [256]uint32) {
 	return
 }()
 
+// genderOf guesses from the first name: male, female, both or 0.
 func genderOf(first string) (g int32) {
 	if i := strings.IndexFunc(first, func(r rune) bool { return r == '-' || r <= ' ' }); i >= 0 {
-		first = first[:i+utf8.RuneLen(rune(first[i]))]
+		first = first[:i]
 	}
 	h := uint32(0xffffffff)
 	for _, b := range []byte(strings.ToUpper(first)) {

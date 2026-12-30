@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows db.c, db-competitors.c and db-categories.c in JudoShiai, Copyright 2006-2026 Hannu Jokinen.
+// Follows db.c, db-competitors.c and db-categories.c in JudoShiai, see NOTICE.
 
 package shiai
 
