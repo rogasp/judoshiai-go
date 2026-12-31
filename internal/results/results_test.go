@@ -112,6 +112,29 @@ func TestLimitAfterwards(t *testing.T) {
 	}
 }
 
+// After the program has been started again it is not known how the pages were made. It says so, and does not say that they are changed.
+func TestStartedAgain(t *testing.T) {
+	k, s := keeper(t)
+	if k.State().Old {
+		t.Error("there are no pages yet")
+	}
+	_, err := k.Make(shiai.Site{}, shiai.Look{}, "")
+	ok(t, err)
+	if k.State().Old {
+		t.Error("these are written again at once")
+	}
+	k = &Keeper{Host: k.Host, Dir: k.Dir, Saved: k.Saved}
+	s.Limits = shiai.AgeLimits{Category: 12}
+	if state, err := k.Again(); err != nil || !state.Old || state.Made != "" {
+		t.Error("says nothing of the pages from before:", state, err)
+	}
+	_, err = k.Make(shiai.Site{}, shiai.Look{}, "")
+	ok(t, err)
+	if k.State().Old || strings.Contains(text(t, filepath.Join(k.Dir, "Hundra")), "U11-30") {
+		t.Error("still from before")
+	}
+}
+
 func TestOnlyWhatChanged(t *testing.T) {
 	k, _ := keeper(t)
 	_, err := k.Make(shiai.Site{Auto: true}, shiai.Look{}, "")

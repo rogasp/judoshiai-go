@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -43,6 +44,7 @@ type State struct {
 	Made  string `json:"made"`  // where they are, empty when none have been written since the competition was opened
 	Auto  bool   `json:"auto"`  // they are written again when something changes
 	Files int    `json:"files"` // how many were written now
+	Old   bool   `json:"old"`   // the folder has pages from before the competition was opened, that new limits do not reach
 }
 
 // Default is where the files of a competition come: a folder of its own beside the competitions (deviation D-72).
@@ -69,6 +71,8 @@ func (k *Keeper) state() (s State) {
 	s.Dir = k.Default(c)
 	if m := k.latest; m != nil && m.contest == c {
 		s.Made, s.Auto = m.dir, m.site.Auto
+	} else if _, err := os.Stat(filepath.Join(s.Dir, listFile)); err == nil {
+		s.Old = true
 	}
 	return s
 }

@@ -79,8 +79,11 @@ type site struct {
 	ends    map[int32][]SheetEnd // of each category
 	wait    map[int32]waiting
 	members map[string]int // how many each club has
-	listed  []*Person      // by name
-	shown   []Category     // in the order of the list
+	groups  []counted      // the statistics, by age group
+	other   counted        // of those without one
+	total   counted
+	listed  []*Person  // by name
+	shown   []Category // in the order of the list
 	err     error
 }
 
@@ -169,7 +172,13 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 		}
 	}
 	s.waits()
+	s.count()
 	s.hide(x.Limits)
+	for who := range s.wait {
+		if s.hidden[who] || s.athlete(who) == nil {
+			delete(s.wait, who)
+		}
+	}
 	s.results()
 	for i := range s.People {
 		a := &s.People[i]
@@ -781,7 +790,8 @@ func (n *counted) average() int32 {
 	return n.allTimes / n.Matches
 }
 
-func (s *site) statistics() {
+// count is done before anyone is hidden: there are no names in the statistics, and JudoShiai counts everyone in them too.
+func (s *site) count() {
 	groups, other := make([]counted, len(s.rules)), counted{}
 	at := func(category string) *counted {
 		if g := s.rules.group(category); g >= 0 {
@@ -808,7 +818,11 @@ func (s *site) statistics() {
 		total.with(other)
 	}
 	total.Time = total.average()
+	s.groups, s.other, s.total = groups, other, total
+}
 
+func (s *site) statistics() {
+	groups, other, total := s.groups, s.other, s.total
 	clock := func(t int32) string { return fmt.Sprintf("%d:%02d", t/60, t%60) }
 	b := s.page("", true)
 	b.menu()
@@ -883,7 +897,7 @@ func (s *site) matches() {
 /* while it goes on */
 
 func (s *site) waitOf(who int32) waiting {
-	if w, ok := s.wait[who]; ok && !s.hidden[who] {
+	if w, ok := s.wait[who]; ok {
 		return w
 	}
 	return waiting{0, -1, 0} // deviation D-74: also for who has no more matches, where JudoShiai has 0 sometimes

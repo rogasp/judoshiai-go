@@ -35,12 +35,14 @@ and nothing else.
 
 *Results, GDPR* has two limits: hide categories, and hide names, for those who are younger. A hidden name is `Xxx` on the
 sheets and is in none of the other lists. This goes for every file, the next matches and the files for the coaches too, and
-pages that are there already are written again at once. The limits are remembered on this computer, for all competitions.
+pages that are there already are written again at once. When they are from before the program was started or the competition
+opened, the window says that they have not been changed: choose *Print All* again. The limits are remembered on this computer, for all competitions.
 They are for the web pages: sheets on paper have the names.
 
 A category is hidden by the age in its class: 12 hides U11 and keeps U13. A name is hidden by the year of birth. **Who has no
 year of birth in the list is not hidden by an age**, because the program counts from the year 0, as JudoShiai does.
-The number of athletes and medals of each club, and the statistics, count everyone.
+The statistics and the number of athletes of each club count everyone. Medals of those who are hidden are not counted. Both
+are as in JudoShiai.
 
 ### The new page
 
@@ -62,7 +64,7 @@ before anything is written. `internal/results` keeps the folder.
 Against files that JudoShiai 4.4.2 wrote in a container without a network, from the same competition with 13 categories in
 different systems, of which 10 were finished:
 
-- Three runs with 203, 313 and 82 files: with statistics, with automatic update, and with the limits 12 and 16. The text
+- Four runs with 203, 313, 82 and 247 files: with statistics, with automatic update, with the limits 12 and 16, and with all of it at once. The text
   files are the same, letter by letter, but for the deviations D-70, D-71, D-73, D-74 and D-76 (`TestSiteKey`). The places
   on the sheets that can be pressed are within three points (`TestMapKey`). The pictures were compared by eye.
 - Those who are hidden were looked for in every file and in what is drawn on every sheet (`TestHidden`), also when the limit

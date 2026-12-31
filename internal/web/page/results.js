@@ -118,7 +118,10 @@ export async function limits() {
     if (r.error) return problem(r.error);
     const text = `${r.categories} ${_("categories and")} ${r.names} ${_("more names are hidden on the web pages. Sheets printed on paper are not changed.")}`;
     if (r.state.made) later("GDPR", text);
-    else setTimeout(() => main.dialog("GDPR", [make("p", { textContent: text })]), 60);
+    else {
+      const old = r.state.old ? [make("p", { className: "miss", textContent: _("The web pages from before are still in the folder and have not been changed. Choose Print All (Web And PDF) again.") })] : [];
+      setTimeout(() => main.dialog("GDPR", [...old, make("p", { textContent: text })]), 60);
+    }
     return "";
   });
 }

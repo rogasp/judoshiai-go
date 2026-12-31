@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -38,36 +39,115 @@ var ownLinks = []ExtraLink{{"Klocka & tid", "https://example.org/a?b=1&c=2", tru
 var (
 	mobile    = regexp.MustCompile(`<table class="resultslink"><tr><td class="resultslink"><a href="index1.html"[^\n]*\n`)
 	maps1     = regexp.MustCompile(`(<map name="judokas\d*">|<area [^\n]*|</map>)\n?`)
-	toOne     = regexp.MustCompile(`onclick="top.location.href='15.html'" style="cursor: pointer;`)
+	toHidden  = regexp.MustCompile(`onclick="top.location.href='\d+.html'" style="cursor: pointer;([^"]*)">Xxx Xxx<`)
 	waits     = regexp.MustCompile(`"waittime":0,"matchnum":0,"round":0|"waittime":-1,"matchnum":0,"round":\d+`)
 	waited    = regexp.MustCompile(`(?m)^0\t-1$`)
 	first     = regexp.MustCompile(`"round":\d+`)
-	young     = regexp.MustCompile(`\{"ix":\d+,"category":"U11[^{]*\{[^}]*\}\]\},?`)
-	matched   = regexp.MustCompile(`"comp([12])":15,`)
+	parts     = regexp.MustCompile(`\{"ix":(\d+),"category":"[^{]*(\{[^}]*\},?)*\]\},?`)
+	object    = regexp.MustCompile(`\{"category":(\d+),[^}]*\},?`)
+	matched   = regexp.MustCompile(`"category":(\d+),"number":(\d+),"comp1":(\d+),"comp2":(\d+),`)
 	noMatches = regexp.MustCompile(`<br><a href="\d+\.html" class="dflt">Matches</a>`)
 	static    = regexp.MustCompile(`^(coach\.(html|js)|style\.css|sie\.js|jquery.*|.*\.(png|pdf|gif))$`)
-	hides     = strings.NewReplacer("Mycket Hemlig", "Xxx Xxx", "Mycket", "Xxx", "Hemlig", "Xxx")
 )
 
-// alike takes away what is not the same on purpose. The number 15 is the athlete whose name is not to be seen.
-func alike(name, s string, theirs, limits bool) string {
+// secret is who and what is hidden, for taking it out of what JudoShiai wrote: it leaves much of it (D-71).
+type secret struct {
+	who, gone map[int32]bool
+	names     *strings.Replacer
+}
+
+func secrets(c *Contest, l AgeLimits) *secret {
+	p := c.printer(Look{})
+	all := slices.Clone(p.People)
+	p.hide(l)
+	s, pairs := &secret{map[int32]bool{}, p.gone, nil}, []string{}
+	for _, a := range all {
+		if p.hidden[a.Index] || p.athlete(a.Index) == nil {
+			s.who[a.Index] = true
+			pairs = append(pairs, a.First+" "+a.Last, "Xxx Xxx")
+		}
+	}
+	s.names = strings.NewReplacer(pairs...)
+	return s
+}
+
+func toNumber(s string) int32 { n, _ := strconv.Atoi(s); return int32(n) } //nolint:gosec // small
+
+// leaked is a file that should not be there.
+func (x *secret) leaked(c *Contest, name string) bool {
+	base, _, _ := strings.Cut(strings.TrimPrefix(name, "c-"), ".")
+	if x.who[toNumber(base)] || x.gone[toNumber(base)] {
+		return true
+	}
+	for _, k := range c.data.Categories {
+		if x.gone[k.Index] && strings.HasPrefix(base, hexName(k.Name)) {
+			return true
+		}
+	}
+	return false
+}
+
+// clean makes a file of JudoShiai's as it would have been.
+func (x *secret) clean(name, s string) string {
+	switch {
+	case strings.HasSuffix(name, ".html"):
+		s = x.names.Replace(html.UnescapeString(s))
+	case name == "matches.json":
+		s = object.ReplaceAllStringFunc(s, func(m string) string {
+			if x.gone[toNumber(object.FindStringSubmatch(m)[1])] {
+				return ""
+			}
+			return m
+		})
+		s = matched.ReplaceAllStringFunc(s, func(m string) string {
+			f := matched.FindStringSubmatch(m)
+			for i := 3; i < 5; i++ {
+				if x.who[toNumber(f[i])] {
+					f[i] = "0"
+				}
+			}
+			return fmt.Sprintf(`"category":%s,"number":%s,"comp1":%s,"comp2":%s,`, f[1], f[2], f[3], f[4])
+		})
+	case name == "categories.json":
+		s = parts.ReplaceAllStringFunc(s, func(m string) string {
+			if x.gone[toNumber(parts.FindStringSubmatch(m)[1])] {
+				return ""
+			}
+			return m
+		})
+	case name == "c-ids.txt" || name == "c-winners.txt":
+		b := []byte(s)
+		for who := range x.who {
+			if name == "c-winners.txt" {
+				b[who] = ' '
+			} else {
+				copy(b[who*35:], "\t\t"+strings.Repeat(" ", 32)+"\n")
+			}
+		}
+		s = string(b)
+	case name == "c-matches.txt":
+		lines := strings.Split(s, "\n")
+		for who := range x.who {
+			lines[who] = "0\t0"
+		}
+		s = strings.Join(lines, "\n")
+	}
+	return s
+}
+
+// alike takes away what is not the same on purpose, on both sides.
+func alike(name, s string) string {
 	switch {
 	case strings.HasSuffix(name, ".html"): // D-70, D-73, D-76
 		s = html.UnescapeString(strings.ReplaceAll(s, "\r\n", "\n"))
 		s = maps1.ReplaceAllString(mobile.ReplaceAllString(s, ""), "")
 		s = strings.ReplaceAll(s, "catimg\" usemap=\"#judokas\"/>\n", "catimg\" usemap=\"#judokas\"/>")
 		s = strings.ReplaceAll(s, "JudoShiai-4.4.2", "JudoShiaiGO")
-		s = hides.Replace(toOne.ReplaceAllString(s, `style="`)) // D-71
+		s = toHidden.ReplaceAllString(s, `style="$1">Xxx Xxx<`)
 	case name == "competitors.json" || name == "c-matches.txt": // D-74
 		s = waited.ReplaceAllString(first.ReplaceAllString(waits.ReplaceAllString(s, "no match"), ""), "0\t0")
-	case theirs && name == "matches.json":
-		s = matched.ReplaceAllString(s, `"comp$1":0,`)
-	case theirs && name == "c-ids.txt":
-		s = s[:15*35] + s[14*35:][:0] + "\t\t" + strings.Repeat(" ", 32) + "\n" + s[16*35:]
-	case theirs && name == "c-winners.txt":
-		s = s[:15] + " " + s[16:]
-	case theirs && limits && name == "categories.json":
-		s = young.ReplaceAllString(s, "")
+	case name == "matches.json" || name == "categories.json":
+		s = strings.ReplaceAll(s, "},]", "}]")
 	}
 	return s
 }
@@ -78,21 +158,19 @@ func TestSiteKey(t *testing.T) {
 		t.Skip("needs what JudoShiai wrote")
 	}
 	c := printed(t, key+"km.shi")
-	for dir, x := range map[string]Site{"stat": {Statistics: true, Links: ownLinks}, "auto": {Statistics: true, Auto: true, Links: ownLinks}, "age": {Links: ownLinks, Limits: AgeLimits{12, 16}}} {
-		ours := made(t, c, x)
+	for dir, x := range map[string]Site{"stat": {Statistics: true, Links: ownLinks}, "auto": {Statistics: true, Auto: true, Links: ownLinks}, "age": {Links: ownLinks, Limits: AgeLimits{12, 16}},
+		"both": {Statistics: true, Auto: true, Limits: AgeLimits{12, 16}}} {
+		ours, hide := made(t, c, x), secrets(c, x.Limits)
 		list, err := os.ReadDir(key + dir)
 		ok(t, err)
 		same, n := 0, 0
 		for _, e := range list {
 			name := e.Name()
-			leaked := func(name string) bool { // D-71: what JudoShiai writes of those that are hidden
-				return name == "c-15.txt" || x.Limits.Category > 0 && strings.HasPrefix(name, "553131")
-			}
 			if strings.HasSuffix(name, ".map") { // see TestMapKey
 				continue
 			}
 			if static.MatchString(name) {
-				if _, is := ours[name]; !is && !leaked(name) && regexp.MustCompile(`^[0-9a-f-]+\.(png|pdf)$`).MatchString(name) {
+				if _, is := ours[name]; !is && !hide.leaked(c, name) && regexp.MustCompile(`^[0-9a-f-]+\.(png|pdf)$`).MatchString(name) {
 					t.Errorf("%s: no %s", dir, name)
 				}
 				continue
@@ -100,7 +178,7 @@ func TestSiteKey(t *testing.T) {
 			b, err := os.ReadFile(filepath.Join(key+dir, name))
 			ok(t, err)
 			got, is := ours[name]
-			if leaked(name) {
+			if hide.leaked(c, name) {
 				if is {
 					t.Errorf("%s: %s is there", dir, name)
 				}
@@ -110,7 +188,7 @@ func TestSiteKey(t *testing.T) {
 				t.Errorf("%s: no %s", dir, name)
 				continue
 			}
-			a, g := alike(name, string(b), true, x.Limits.Category > 0), alike(name, got, false, false)
+			a, g := alike(name, hide.clean(name, string(b))), alike(name, got)
 			if !x.Statistics {
 				a = noMatches.ReplaceAllString(a, "") // D-76
 			}
@@ -201,23 +279,23 @@ func TestHidden(t *testing.T) {
 	if len(p.hidden) < 5 || len(p.gone) < 3 || len(p.Categories) < 3 {
 		t.Fatal("not much is hidden:", len(p.hidden), len(p.gone), len(p.Categories))
 	}
-	secrets := []string{}
+	hiddenWords := []string{}
 	for i := range c.data.People {
 		if a := &c.data.People[i]; p.hidden[a.Index] || p.athlete(a.Index) == nil {
 			secret := func(s string) string {
-				secrets = append(secrets, fmt.Sprintf("%s%dq", s, a.Index))
-				return secrets[len(secrets)-1]
+				hiddenWords = append(hiddenWords, fmt.Sprintf("%s%dq", s, a.Index))
+				return hiddenWords[len(hiddenWords)-1]
 			}
 			a.First, a.Last, a.ID, a.CoachID, a.Comment = secret("First"), secret("Last"), secret("Id"), secret("Coach"), secret("Comment")
 		}
 	}
 	for _, k := range c.data.Categories {
 		if p.gone[k.Index] {
-			secrets = append(secrets, k.Name, hexName(k.Name), fmt.Sprint(k.Index))
+			hiddenWords = append(hiddenWords, k.Name, hexName(k.Name), fmt.Sprint(k.Index))
 		}
 	}
 	look := func(where, s string) {
-		for _, secret := range secrets {
+		for _, secret := range hiddenWords {
 			if strings.Contains(s, secret) {
 				t.Errorf("%s has %s", where, secret)
 			}
@@ -257,7 +335,12 @@ func TestHidden(t *testing.T) {
 	if categories, names := c.Hides(x.Limits); categories != len(p.gone) || names != len(p.hidden) {
 		t.Error(categories, names)
 	}
-	all, xxx := strings.Join(secrets, " "), 0
+	for i, line := range strings.Split(ours["c-matches.txt"], "\n") {
+		if who := int32(i); who >= realPerson && line != "0\t0" && line != "" && (p.hidden[who] || p.athlete(who) == nil) { //nolint:gosec // a line
+			t.Errorf("the coaches see that %d is to fight: %q", who, line)
+		}
+	}
+	all, xxx := strings.Join(hiddenWords, " "), 0
 	for _, s := range ours {
 		xxx += strings.Count(s, "Xxx")
 	}
@@ -266,7 +349,7 @@ func TestHidden(t *testing.T) {
 	}
 	// Without limits they are there.
 	x.Limits = AgeLimits{}
-	if s := made(t, c, x); !strings.Contains(s["index.html"], secrets[len(secrets)-3]) {
+	if s := made(t, c, x); !strings.Contains(s["index.html"], hiddenWords[len(hiddenWords)-3]) {
 		t.Error("everything is hidden without limits too")
 	}
 }
