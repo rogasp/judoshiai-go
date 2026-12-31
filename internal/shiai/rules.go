@@ -158,8 +158,8 @@ func (r rules) correct(age, grams, gender int32, now string, best bool) string {
 	return g.name + g.weights[w].text
 }
 
-// fit tells whether an athlete weighs right for the category, by the rule the scale answers with: being
-// lighter is allowed. Someone who is not placed yet is held against the category entered.
+// fit tells whether an athlete weighs right for the category, between the limit below and its own. The
+// scale is milder, as in JudoShiai: it lets a lighter one stay. Someone who is not placed yet is held against the category entered.
 func (r rules) fit(p Person) (int, string) {
 	in := p.Category
 	if in == "" || in == Unplaced {
@@ -173,10 +173,14 @@ func (r rules) fit(p Person) (int, string) {
 	if w < 0 { // a category of its own making has no limit we know
 		return 0, ""
 	}
-	if p.Weight <= r[at].weights[w].weight {
+	right := r[at].weightFor(p.Weight)
+	switch right {
+	case w:
 		return 1, ""
+	case -1:
+		return 2, ""
 	}
-	return 2, r.correct(0, p.Weight, 0, in, false)
+	return 2, r[at].name + r[at].weights[right].text
 }
 
 // compare puts categories in the order they are shown.

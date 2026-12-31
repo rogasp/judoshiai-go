@@ -412,7 +412,7 @@ async function password() {
 }
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["fit", "Colour on the weight", "Green when it is right for the category. Red when it is too heavy, with the right category beside it."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["fit", "Colour on the weight", "Green when it is right for the category. Red when it is too heavy or too light, with the right category beside it."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;

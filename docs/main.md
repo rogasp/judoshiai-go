@@ -61,9 +61,9 @@ Off from the start: *Preferences, Extra functions...*
 
 - **Search bar and filter.** Name, club, country and category while you type, and only those without a weight.
 - **Count the weighed.** Each category shows how many are weighed.
-- **Colour on the weight.** Green when it is right for the category, red when it is too heavy, with the right
-  category beside it. The rule is the one the scale answers with: a lighter athlete may stay. No colour without
-  a weight, or in a category whose limit is not in the properties.
+- **Colour on the weight.** Green when it is right for the category, red when it is too heavy or too
+  light, with the right category beside it. The scale is milder, as in JudoShiai: it lets a lighter athlete stay
+  in the category entered. No colour without a weight, or in a category whose limit is not in the properties.
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
 up to the organiser.
