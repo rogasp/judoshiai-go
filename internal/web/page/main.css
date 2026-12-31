@@ -52,3 +52,5 @@ dialog{max-height:calc(100dvh - 12px);overflow:hidden}dialog[open] form{display:
 .sub{display:flex;flex-wrap:wrap;background:#e1dedb;margin:-10px -10px 10px;border-bottom:1px solid #cdc7c2}
 .sub button{border:0;border-bottom:3px solid transparent;background:none;padding:0 11px;min-height:var(--h);cursor:pointer}.sub button[aria-selected=true]{background:#f6f5f4;border-color:#3584e4}
 @media(max-width:560px){.sub{flex-wrap:nowrap;overflow-x:auto}.sub button{flex:none}.act button{min-width:84px}}
+.init>div{display:grid;gap:4px;justify-items:start;margin:6px 0 12px}.init p{margin:0}
+.classes{overflow:auto;max-height:calc(100dvh - 110px);padding:0 10px}.classes h2{font-size:14px;margin:8px 0 2px}.classes table{border-collapse:collapse;width:100%}.classes td,.classes th{text-align:start;padding:3px 8px 3px 0;vertical-align:top;border-bottom:1px solid #0002}.classes td:last-child{white-space:normal}

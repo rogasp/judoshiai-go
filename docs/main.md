@@ -9,7 +9,9 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 
 ## What works
 
-- *Tournament:* new, open, send in a file from another device, the first page of the properties, quit.
+- *Tournament:* new, open, send in a file from another device, quit. In the properties: *General* and *Initialize*,
+  where the rules are reset to those of a country. The ages and weights have their own button for that, under
+  *Categories, Properties*, as in JudoShiai. A new competition starts with the country chosen last on this computer.
 - *Competitors:* new, change, search by last name, remove those without a weight, restore, delete for good.
 - *Categories:* new, change, remove the empty ones, create from weight, age and gender.
 - The row menu (right button, or a finger held on the row): expand, collapse, move to a category, remove.

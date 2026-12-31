@@ -190,7 +190,8 @@ func number(s string) int32 {
 	return int32(n) //nolint:gosec // read as 32 bits
 }
 
-// byID finds an athlete by ID, or else by number. (deviation D-32)
+// byID finds an athlete by ID, or else by number. A coach ID finds nobody, as in JudoShiai: there it is for
+// the list of a coach's athletes.
 func (c *Contest) byID(id string) wire.EditCompetitor {
 	c.mu.Lock()
 	defer c.mu.Unlock()

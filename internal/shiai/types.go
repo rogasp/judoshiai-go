@@ -98,6 +98,7 @@ type Change struct {
 	DropCat           []int32 // with their matches
 	MovedCat          []int32 // to another mat: their matches are no longer the next ones
 	Info              map[string]string
+	Classes           [][]any // all the ages and weights, instead of those there are
 	Moves             []Moved
 }
 

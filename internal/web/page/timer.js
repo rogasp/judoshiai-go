@@ -215,7 +215,7 @@ function screens() {
   f.replaceChildren(bar, ...text);
 }
 function askGolden() {
-  const say = (t) => () => { did(() => engine.golden(t)); $("box").close(); };
+  const say = (t) => () => { did(() => engine.golden(t, extra("times"))); $("box").close(); };
   box(own("Start Golden Score?"), [make("div", { className: "gs" }, ...[["Auto", "auto"], [own("No Limit"), 0], ...[60, 90, 120, 150, 180, 240, 300].map((t) => [`${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")} ${_("min")}`, t])]
     .map(([textContent, t]) => make("button", { type: "button", textContent, onclick: say(t) })))]);
   $("box").dataset.golden = "1";
@@ -415,6 +415,7 @@ function font() {
     async () => { keep({ font: name.value.trim() || "Arial" }); return ""; });
 }
 const EXTRAS = [["panel", "Control panel", "Large buttons instead of the board, on tablets and phones."], ["board", "New board", "Large names, shido as cards and a bar for the hold."],
+  ["times", "Add up golden scores", "The time of a match with several golden scores is all of it, not only the last one."],
   // deviation D-27
   ["undo", "Undo", "Takes back the last press. Ctrl+Z on a computer."], ["flags", "Flags", "The flag of the country at the name."]];
 async function extras() {

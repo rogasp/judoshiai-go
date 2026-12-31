@@ -140,7 +140,7 @@ func openFile(path string, copied func(string) error) (Store, error) {
 }
 
 // CreateFile makes an empty competition with the rules, grades and weights of a drawing system.
-func CreateFile(path, name string, system int) (Store, error) {
+func CreateFile(path string, system int) (Store, error) {
 	if system < 0 || system >= len(defaults.Systems) {
 		return nil, errors.New("system")
 	}
@@ -151,7 +151,7 @@ func CreateFile(path, name string, system int) (Store, error) {
 	made.Close()
 	f, err := connect(path)
 	if err == nil {
-		err = f.fill(name, defaults.Systems[system])
+		err = f.fill(system)
 		if err != nil {
 			f.Close()
 		}
@@ -175,7 +175,8 @@ func (f *file) write(do func(run func(string, ...any) error) error) error {
 	return tx.Commit()
 }
 
-func (f *file) fill(name string, s system) error {
+func (f *file) fill(draw int) error {
+	s := defaults.Systems[draw]
 	return f.write(func(run func(string, ...any) error) error {
 		for _, t := range tables {
 			if err := run(t.create()); err != nil {
@@ -183,20 +184,28 @@ func (f *file) fill(name string, s system) error {
 			}
 		}
 		for _, i := range s.Info {
-			if i[0] == "Competition" {
-				i[1] = name
-			}
 			if err := run("INSERT INTO info VALUES (?, ?)", i[0], i[1]); err != nil {
 				return err
 			}
 		}
-		for _, c := range s.Classes {
-			if err := run("INSERT INTO catdef VALUES (?"+strings.Repeat(", ?", len(c)-1)+")", c...); err != nil {
-				return err
+		return classes(run, classesOf(draw, func(item string) string {
+			for _, i := range s.Info {
+				if i[0] == item {
+					return i[1]
+				}
 			}
-		}
-		return nil
+			return ""
+		}))
 	})
+}
+
+func classes(run func(string, ...any) error, all [][]any) error {
+	for _, c := range all {
+		if err := run("INSERT INTO catdef VALUES (?"+strings.Repeat(", ?", len(c)-1)+")", c...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (f *file) columns(t string) (map[string]bool, error) {
@@ -416,6 +425,11 @@ func (f *file) Save(c Change) error {
 		}
 		for _, m := range c.Moves {
 			if err := insert(run, moves, moveColumns, []any{m.index, m.At, m.From, m.To, m.Where, m.Weight}); err != nil {
+				return err
+			}
+		}
+		if len(c.Classes) > 0 {
+			if err := errors.Join(run("DELETE FROM catdef"), classes(run, c.Classes)); err != nil {
 				return err
 			}
 		}

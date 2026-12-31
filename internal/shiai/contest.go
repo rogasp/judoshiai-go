@@ -135,7 +135,7 @@ func (c *Contest) save(n Change) error {
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
 	}
-	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Moves) == 0 {
+	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves) == 0 {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
@@ -166,6 +166,9 @@ func (c *Contest) save(n Change) error {
 	d.fights = slices.DeleteFunc(d.fights, func(f fight) bool { return slices.Contains(n.DropCat, f.category&0xffff) })
 	for k, v := range n.Info {
 		d.Info[k] = v
+	}
+	if len(n.Classes) > 0 { // they are read as numbers and texts of the file, not of ours
+		return c.load()
 	}
 	c.changed()
 	return nil
@@ -651,6 +654,8 @@ type General struct {
 	Place string `json:"place"`
 	Time  string `json:"time"`
 	Mats  int32  `json:"mats"`
+	// System is given when the rules shall be those of another drawing system: Initialize, Reset to, Apply.
+	System *int `json:"system,omitempty"`
 }
 
 // SetGeneral saves it.
@@ -666,8 +671,103 @@ func (c *Contest) SetGeneral(g General) error {
 	if err := c.fresh(); err != nil {
 		return err
 	}
-	return c.save(Change{Info: map[string]string{"Competition": clean(g.Name, 200), "Date": g.Date, "Place": clean(g.Place, 200),
-		"Time": clean(g.Time, 40), "NumTatamis": strconv.Itoa(int(g.Mats))}})
+	info := map[string]string{}
+	if g.System != nil {
+		if *g.System < 0 || *g.System >= len(Systems) {
+			return Problem{"No such system", ""}
+		}
+		info = c.reset(*g.System)
+	}
+	for k, v := range map[string]string{"Competition": clean(g.Name, 200), "Date": g.Date, "Place": clean(g.Place, 200),
+		"Time": clean(g.Time, 40), "NumTatamis": strconv.Itoa(int(g.Mats))} {
+		info[k] = v
+	}
+	err := c.save(Change{Info: info})
+	if err == nil && g.System != nil {
+		c.draw = *g.System
+	}
+	return err
+}
+
+// What JudoShiai sets when the rules are reset. The points for ippon and the rest are left as they are.
+var ruled = strings.Fields(`WhiteFirst three_matches_for_two GoldenScoreWinGives1Point WinNeededForMedal SeededToFixedPlaces
+	TwoPoolBronzes SeededDontGetAutomaticByes SwitchGis DPool2CarriedForwardPoints Resolve3WayTiesByScoreType
+	TieBreakerDetected Resolve3WayTiesByTime Resolve3WayTiesByWeights Rules2017 Rules2018 Rules2025
+	ExtraMatchInTeamsPointsTie KeepLosersPoints DefaultCat1 DefaultCat2 DefaultCat3 DefaultCat4 DefaultCat5 DefaultCat6
+	GradeNames Colors`)
+
+func (c *Contest) reset(draw int) map[string]string {
+	new := map[string]string{}
+	for _, i := range defaults.Systems[draw].Info {
+		if slices.Contains(ruled, i[0]) {
+			new[i[0]] = i[1]
+		}
+	}
+	new["KeepLosersPoints"] = "0" // in the international system too, as it is after OK in JudoShiai
+	if draw == drawFinnish {
+		new["UseIjfPoints"] = "1"
+	}
+	three := slices.ContainsFunc(c.data.fights, func(f fight) bool {
+		return slices.ContainsFunc(c.data.Categories, func(k Category) bool { return k.Index == f.category && k.System == 11 })
+	})
+	if three { // a drawn best of three keeps its sides
+		delete(new, "SwitchGis")
+	}
+	return new
+}
+
+// Classes are the ages and weights, for the screen.
+func (c *Contest) Classes() []Class {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.data.Classes)
+}
+
+// ResetClasses gives the ages and weights of a drawing system. The categories there are and the
+// athletes in them stay, as in JudoShiai.
+func (c *Contest) ResetClasses(draw int) error {
+	if draw < 0 || draw >= len(Systems) {
+		return Problem{"No such system", ""}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err := c.fresh(); err != nil {
+		return err
+	}
+	err := c.save(Change{Classes: classesOf(draw, func(item string) string { return c.data.info(c.draw, item) })})
+	if err == nil {
+		c.draw = draw
+		c.changed()
+	}
+	return err
+}
+
+// classesOf are the ages and weights of a drawing system. How long a hold has to be follows the rules, but
+// not for the youngest. JudoShiai has no yuko for a hold in a new competition, though it says that the rules
+// of 2025 are used, until someone resets the ages and weights. Here it is right at once (deviation D-42).
+func classesOf(draw int, rule func(string) string) [][]any {
+	yuko, wazaari := 10, 15
+	if rule("Rules2017") == "1" || rule("Rules2018") == "1" {
+		yuko, wazaari = 0, 10
+	} else if rule("Rules2025") == "1" {
+		yuko, wazaari = 5, 10
+	}
+	all := [][]any{}
+	for _, k := range defaults.Systems[draw].Classes {
+		k = slices.Clone(k)
+		if age, _ := k[0].(float64); age > 10 {
+			k[7], k[8] = yuko, wazaari
+		}
+		all = append(all, k)
+	}
+	return all
+}
+
+// Draw is the drawing system in use.
+func (c *Contest) Draw() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.draw
 }
 
 // General as it is now.
@@ -675,7 +775,7 @@ func (c *Contest) General() General {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	i := c.data.Info
-	return General{i["Competition"], i["Date"], i["Place"], i["Time"], c.mats()}
+	return General{i["Competition"], i["Date"], i["Place"], i["Time"], c.mats(), nil}
 }
 
 /* for the screens */

@@ -68,7 +68,7 @@ func mainPage(t *testing.T, demo bool) (*asker, *asker, *weigh.Host) {
 
 func TestMainNeedsPassword(t *testing.T) {
 	hall, tablet, h := mainPage(t, false)
-	hall.want(200, "POST", "/main/new", `{"name":"Cup","system":2}`)
+	hall.want(200, "POST", "/main/new", `{"name":"Cup"}`)
 	paths := []string{"events", "list", "general", "log", "files"}
 	for _, p := range paths {
 		tablet.want(401, "GET", "/main/"+p, "")
@@ -118,7 +118,7 @@ func TestMainWork(t *testing.T) {
 		t.Error(text)
 	}
 	hall.want(422, "POST", "/main/upload?name=hundra.shi", string(shiai.Example))
-	hall.want(200, "POST", "/main/open", `{"name":"hundra.shi","system":2}`)
+	hall.want(200, "POST", "/main/open", `{"name":"hundra.shi"}`)
 	hall.want(200, "POST", "/main/person", `{"last":"Påhittsson","first":"adam","birthYear":2001,"hansokuMake":true,"comment":["a","","b"],"regCategory":"X","clubSeeding":3}`)
 	var l shiai.List
 	if err := json.Unmarshal([]byte(hall.want(200, "GET", "/main/list", "")), &l); err != nil {

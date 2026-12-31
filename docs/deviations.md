@@ -12,7 +12,6 @@ Each one has a number that stands in the code too, where it is done: search for 
 - *browser*, *touch*, *several devices*: the original is a program on one computer. A page on a tablet or a phone needs it.
 - *needed*: without it the rest could not be turned on.
 - *toggle*: something new. It is off until someone turns it on under *Preferences, Extra functions...*, and has the name given here.
-- *to be ...*: not as it should be yet.
 
 What is not built yet is not here. The page for each part lists it, and the menus show it in grey.
 
@@ -41,7 +40,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-19 | Clock | Ctrl+N and Ctrl+W | 0, and the menu: a browser keeps those keys to itself | browser | 2026-12-30 |
 | D-20 | Clock | Letters by the height of the window alone | Smaller on a screen that stands up, or the digits would run into each other | touch | 2026-12-30 |
 | D-21 | Clock | Without the question about a new match, a result gets the technique chosen last, from another match | No technique | fault | 2026-12-30 |
-| D-22 | Clock | After several golden scores the result has the time of the last one | The times are added | **to be made as the original**, with ours behind a toggle | 2026-12-30 |
+| D-22 | Clock | After several golden scores the result has the time of the last one | The times are added | toggle: Add up golden scores | 2026-12-30 |
 | D-23 | Clock | Sends its board again every four seconds | Only what is new. One who connects gets all of it | several devices | 2026-12-30 |
 | D-24 | Clock | One computer is one clock | Several screens can show the same mat: one runs the clock, the others follow and can take over | several devices | 2026-12-30 |
 | D-25 | Clock | The buttons are the digits on the board | Control panel with large buttons | toggle: Control panel | 2026-12-30 |
@@ -50,8 +49,6 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-28 | Clock | No flags on the board | Flags | toggle: Flags | 2026-12-30 |
 | D-29 | Main program | A screen saves the whole athlete | Only what was changed, so two people can change the same athlete | several devices | 2026-12-30 |
 | D-30 | Main program | A weight also sets gender, hansoku-make and more to what the scale last heard | Only the weight and the control (OK or NOK) | fault | 2026-12-30 |
-| D-31 | Main program | The drawing system is chosen in the properties | Asked for with a new competition | **to be made as the original** | 2026-12-30 |
-| D-32 | Main program | The scale finds athletes by coach ID too | Not | **to be built** | 2026-12-30 |
 | D-33 | Main program | Ctrl+N for a new competitor | Insert too: a browser keeps Ctrl+N to itself | browser | 2026-12-30 |
 | D-34 | Main program | The right button opens the row menu | Also a finger held on the row, and one touch opens the athlete | touch | 2026-12-30 |
 | D-35 | Main program | Any folder | One folder, `competitions`, and files can be sent in from another device. A copy is made before a file is opened, the latest ten are kept | several devices | 2026-12-30 |
@@ -61,6 +58,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-39 | Main program | Cuts long names of clubs when an athlete is saved, at about 30 bytes | Saves the whole name | fault | 2026-12-30 |
 | D-40 | Main program | Search in a window of its own | Also a bar that searches name, club, country and category while you type, and shows only those without a weight | toggle: Search bar and filter | 2026-12-30 |
 | D-41 | Main program | The number of competitors in a category | How many of them are weighed | toggle: Count the weighed | 2026-12-30 |
+| D-42 | Main program | In a new competition a hold never gives yuko, though the rules are those of 2025, until the ages and weights are reset | Yuko after 5 seconds from the start | fault | 2026-12-31 |
 
 ## Changes
 
@@ -68,6 +66,13 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-22 is now as the original, and adding the times is an extra function. It matters: equal pools can be decided by
+  the shortest time.
+- D-42 new, found when the original was run to compare D-31.
+- D-31 removed: a new competition asked for the drawing system. Now it asks for the name of the file and opens the
+  properties, and the system is chosen there, as in the original.
+- D-32 removed: it was never a difference. We had written that the scale finds athletes by coach ID in JudoShiai. It
+  does not; the coach ID is for listing a coach's athletes.
 - D-09 new: the question at the scale, the column *Status* and the history of moves. It replaces two extra functions
   that were tried the same day and never released: *Colour on the weight*, and *The weigh-in moves to the
   right category*, which moved without asking.

@@ -374,15 +374,14 @@ function move() {
 
 /* files */
 // Before the first competition nobody has said which country's rules: the language is a good guess.
-const COUNTRY = { fi: 1, sv: 2, et: 3, es: 4, nb: 5, en: 6, da: 8, pl: 9, sk: 10, uk: 11, de: 12, en_CA: 13, fr_CA: 13 };
 const files = () => fetch("main/files").then((r) => r.json());
-const systemNow = (f) => f.system ?? COUNTRY[common.lang.code] ?? 0;
 async function newFile() {
-  const f = await files(), name = input("", { placeholder: _("Name of the competition") }), system = select(f.systems.map((s, i) => [i, _(s)]), systemNow(f));
-  dialog(_("New Tournament"), [form(["Tournament:", name], ["Drawing system:", system])], async () => {
-    const r = await ask("new", { name: name.value, system: whole(system) });
+  const name = input();
+  dialog(_("New Tournament"), [form(["Name:", name])], async () => {
+    const r = await ask("new", { name: name.value });
     if (!r.ok) return tell(r.error);
     fresh();
+    $("box").addEventListener("close", properties, { once: true });
     return "";
   });
   name.focus();
@@ -391,7 +390,7 @@ const fresh = () => { open.clear(); chosen.clear(); anchor = null; tab = "Compet
 async function openFile() {
   const f = await files(), pick = make("input", { type: "file", accept: ".shi", hidden: true });
   const take = async (name) => {
-    const r = await ask("open", { name, system: systemNow(f) });
+    const r = await ask("open", { name });
     if (!r.ok) return note(tell(r.error));
     $("box").close();
     fresh();
@@ -412,18 +411,45 @@ async function openFile() {
   $("box-cancel").hidden = false;
 }
 async function properties() {
-  const g = await fetch("main/general").then((r) => r.json());
-  const f = { name: input(g.name), date: input(g.date, { type: "date" }), place: input(g.place), time: input(g.time), mats: input(g.mats, { type: "number", min: 1, max: 20 }) };
+  const [g, all] = await Promise.all([fetch("main/general").then((r) => r.json()), files()]);
+  let reset = null;
+  const f = { name: input(g.name), date: input(g.date || new Date().toLocaleDateString("sv"), { type: "date" }), place: input(g.place), time: input(g.time), mats: input(g.mats, { type: "number", min: 1, max: 20 }) };
   const general = form(["Tournament:", f.name], ["Date:", f.date], ["Place:", f.place], ["Start time:", f.time], ["Number of tatamis:", f.mats]), none = make("p", { textContent: _("Not built yet."), hidden: true });
+  const system = select(all.systems.map((s, i) => [i, _(s)]), all.system), said = make("p", { role: "status" });
+  const start = make("div", { className: "init", hidden: true }, make("div", {}, make("label", { htmlFor: system.id = "reset", textContent: _("Reset to") }), system,
+    make("button", { type: "button", textContent: _("Apply"), onclick: () => { reset = whole(system); said.textContent = `${_(all.systems[reset])}: ${_("the rules change when you press OK. The ages and weights are reset under Categories, Properties.")}`; } })),
+  make("div", {}, make("span", { textContent: _("Categories") }), make("button", { type: "button", textContent: _("Properties"), onclick: () => classes(reset ?? all.system) })), said);
   const tabs = ["General", "Initialize", "Rules", "Pool settings", "Team event", "Default systems", "Grade names", "Statistics", "Color"].map((t, i) => make("button", { type: "button", textContent: _(t), aria: { role: "tab", "aria-selected": String(!i) }, onclick: () => {
     tabs.forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
-    general.hidden = i > 0;
-    none.hidden = !i;
+    general.hidden = i !== 0;
+    start.hidden = i !== 1;
+    none.hidden = i < 2;
   } }));
-  dialog(_("Tournament properties"), [make("div", { className: "sub", aria: { role: "tablist" } }, ...tabs), general, none], async () => {
-    const r = await ask("general", { name: f.name.value, date: f.date.value, place: f.place.value, time: f.time.value, mats: whole(f.mats) });
+  dialog(_("Tournament properties"), [make("div", { className: "sub", aria: { role: "tablist" } }, ...tabs), general, start, none], async () => {
+    const r = await ask("general", { name: f.name.value, date: f.date.value, place: f.place.value, time: f.time.value, mats: whole(f.mats), ...(reset === null ? {} : { system: reset }) });
     return r.ok ? "" : tell(r.error);
   });
+}
+// The ages and weights. It may stand on top of the other dialog, as in JudoShiai.
+async function classes(system) {
+  system ??= (await files()).system;
+  const all = (await fetch("main/classes").then((r) => r.json())) ?? [], groups = new Map(), top = $("over"), wrong = make("p", { role: "alert" });
+  for (const c of all) {
+    const k = `${c.Flags & 3} ${c.Name}`;
+    if (!groups.has(k)) groups.set(k, { women: (c.Flags & 3) === 2, name: c.Name, age: c.Age, weights: [] });
+    groups.get(k).weights.push(c.WeightText);
+  }
+  const head = (...t) => make("tr", {}, ...t.map((x) => make("th", { textContent: _(x).replace(/:$/, "") })));
+  const rows = (women) => [...groups.values()].filter((g) => g.women === women).map((g) => make("tr", {}, ...[g.name, g.age, g.weights.join("  ")].map((t) => make("td", { textContent: t }))));
+  const again = async () => {
+    const r = await ask("classes", { system });
+    if (r.ok) top.close(); else wrong.textContent = tell(r.error);
+  };
+  top.replaceChildren(make("h1", { textContent: _("Categories") }), make("div", { className: "classes" },
+    ...[["Men", false], ["Women", true]].flatMap(([t, w]) => [make("h2", { textContent: _(t) }), make("table", {}, head("Age text:", "Highest age:", "Weight"), ...rows(w))]),
+    make("p", { textContent: _("Not built yet: changing them one by one.") }), wrong),
+  make("div", { className: "act" }, make("button", { type: "button", textContent: _("Reset to Defaults"), onclick: again }), make("button", { type: "button", textContent: _("Cancel"), onclick: () => top.close() })));
+  top.showModal();
 }
 const sure = (title, text, act) => dialog(title, [make("p", { textContent: _(text) })], async () => { await act(); return ""; });
 const quit = () => sure(_("Quit"), "Close the competition? Then JudoShiai can open the file.", async () => { const r = await ask("close"); if (!r.ok) toast(tell(r.error)); });
@@ -490,7 +516,7 @@ setMenus({
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
     item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, not("Print Accreditation Cards")],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
-    not("Init Colors"), not("Show Colors"), null, not("Print All"), not("Print All (PDF)"), not("Print Matches (CSV)"), null, not("Properties"), null, not("Place to one Tatami"),
+    not("Init Colors"), not("Show Colors"), null, not("Print All"), not("Print All (PDF)"), not("Print Matches (CSV)"), null, item("Properties", need(() => classes())), null, not("Place to one Tatami"),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, later(t)]; })],
   drawing: () => [not("Draw All Categories")],
   results: () => ["Print All (Web And PDF)", "Print Schedule", "Copy to Server", "Run Script", "GDPR"].map(not),

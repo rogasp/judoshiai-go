@@ -36,7 +36,8 @@ Every difference, with its reason and number, is in [deviations.md](deviations.m
 
 ## Extra functions, off until the organiser turns them on
 
-Control panel (large buttons on tablets and phones), new board, undo, flags. They hold for all the clocks.
+Control panel (large buttons on tablets and phones), new board, undo, flags, and adding up the times of several golden scores.
+They hold for all the clocks.
 
 ## Good to know
 

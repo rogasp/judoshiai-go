@@ -388,8 +388,8 @@ export class Engine {
   }
 
   // The answer to "Start Golden Score?": seconds, 0 without limit, "auto", or null for cancel.
-  // deviation D-22
-  golden(time) {
+  // all: count every golden score, not only the last one (deviation D-22).
+  golden(time, all = false) {
     const s = this.s, key = s.key;
     if (s.screen !== "golden") return;
     s.screen = s.key = "";
@@ -401,7 +401,7 @@ export class Engine {
       s.gsOf = this.#match();
       s.auto = time === "auto";
       s.gsTime = time === "auto" ? OPEN : time;
-      s.played += s.el;
+      s.played = all ? s.played + s.el : s.el;
     }
     this.#restart("9", null, 0);
   }

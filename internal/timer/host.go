@@ -42,6 +42,7 @@ type Extras struct {
 	Panel bool `json:"panel"`
 	Board bool `json:"board"`
 	Undo  bool `json:"undo"`
+	Times bool `json:"times"`
 	Flags bool `json:"flags"`
 }
 

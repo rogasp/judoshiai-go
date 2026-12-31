@@ -74,21 +74,32 @@ func (o Options) main(m *http.ServeMux) {
 		reply(w, nil)
 	})
 	get("log", func(w http.ResponseWriter, _ *http.Request) { reply(w, o.Main.Log()) })
+	get("classes", func(w http.ResponseWriter, _ *http.Request) {
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.Classes())
+			return
+		}
+		reply(w, nil)
+	})
+	// The drawing system is a choice of this computer, the international one until it is made.
+	system := func() int {
+		if s := o.Host.Settings().Main.System; s != nil {
+			return *s
+		}
+		return 0
+	}
 	get("files", func(w http.ResponseWriter, _ *http.Request) {
 		files, err := o.Main.Files()
 		if err != nil {
 			http.Error(w, "files", http.StatusInternalServerError)
 			return
 		}
-		reply(w, map[string]any{"files": files, "systems": shiai.Systems, "system": o.Host.Settings().Main.System})
+		reply(w, map[string]any{"files": files, "systems": shiai.Systems, "system": system()})
 	})
 
-	type file struct {
-		Name   string
-		System int
-	}
-	set("new", post(func(r file) (any, error) { return nil, o.Main.New(r.Name, r.System) }))
-	set("open", post(func(r file) (any, error) { return nil, o.Main.Open(r.Name, r.System) }))
+	type file struct{ Name string }
+	set("new", post(func(r file) (any, error) { return nil, o.Main.New(r.Name, system()) }))
+	set("open", post(func(r file) (any, error) { return nil, o.Main.Open(r.Name, system()) }))
 	set("close", post(func(struct{}) (any, error) { return nil, o.Main.Close() }))
 	set("upload", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Content-Type") != "application/octet-stream" { // no other web site can send this
@@ -154,5 +165,18 @@ func (o Options) main(m *http.ServeMux) {
 		}
 		return nil, c.AddCategory(r.CategoryEdit)
 	}))
-	set("general", contest(o, func(c *shiai.Contest, r shiai.General) (any, error) { return nil, c.SetGeneral(r) }))
+	set("general", contest(o, func(c *shiai.Contest, r shiai.General) (any, error) {
+		return nil, errors.Join(c.SetGeneral(r), remember(o, c.Draw()))
+	}))
+	set("classes", contest(o, func(c *shiai.Contest, r struct{ System int }) (any, error) {
+		return nil, errors.Join(c.ResetClasses(r.System), remember(o, c.Draw()))
+	}))
+}
+
+// remember is for the next competition. JudoShiai has the drawing system in its preferences too.
+func remember(o Options, system int) error {
+	if s := o.Host.Settings().Main.System; s != nil && *s == system {
+		return nil
+	}
+	return o.Host.Change(func(s *weigh.Settings) error { s.Main.System = &system; return nil })
 }

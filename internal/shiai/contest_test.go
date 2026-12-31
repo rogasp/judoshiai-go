@@ -3,6 +3,7 @@
 package shiai
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -19,7 +20,7 @@ func num(n int32) *int32    { return &n }
 func created(t *testing.T) (*Contest, string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "a.shi")
-	s, err := CreateFile(path, "Testcupen", drawSwedish)
+	s, err := CreateFile(path, drawSwedish)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +178,7 @@ func TestCategories(t *testing.T) {
 	}
 	said(t, c.SetGeneral(General{Mats: 0}), "The number of mats is not right")
 	said(t, c.SetGeneral(General{Mats: 2, Date: "1 maj"}), "The date is not right")
-	g := General{"Cup", "2026-05-01", "Hallen", "09:00", 5}
+	g := General{"Cup", "2026-05-01", "Hallen", "09:00", 5, nil}
 	ok(t, c.SetGeneral(g))
 	if c.General() != g {
 		t.Error(c.General())
@@ -516,4 +517,50 @@ func TestQuestionAndDrawings(t *testing.T) {
 		t.Errorf("moved out of a match %+v", q)
 	}
 	ok(t, c.Answer(*q, ""))
+}
+
+// Properties, Initialize. Compared with JudoShiai 4.4.2, from every system to every other.
+func TestReset(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.shi")
+	s, err := CreateFile(path, drawSwedish)
+	ok(t, err)
+	c := opened(t, path, s)
+	finnish, swedish := drawFinnish, drawSwedish
+	for _, r := range c.data.Classes {
+		if r.Name == "M" {
+			t.Fatal("not Swedish")
+		}
+	}
+	ok(t, c.SetGeneral(General{Name: "X", Mats: 5, System: &finnish}))
+	i := c.data.Info
+	if i["DefaultCat4"] != "0 8 0 3 0" || i["UseIjfPoints"] != "1" || i["IpponValue"] != "200" || i["NumTatamis"] != "5" || i["Competition"] != "X" || c.Draw() != finnish {
+		t.Error(i)
+	}
+	if c.data.Classes[0].Name == "M" {
+		t.Error("the ages and weights have a button of their own")
+	}
+	ok(t, c.ResetClasses(finnish))
+	if !slices.ContainsFunc(c.data.Classes, func(k Class) bool { return k.Name == "M" }) || slices.ContainsFunc(c.data.Classes, func(k Class) bool { return k.Name == "H" }) {
+		t.Error(c.data.Classes)
+	}
+	var pins string
+	db, err := sql.Open("sqlite", path)
+	ok(t, err)
+	defer db.Close()
+	ok(t, db.QueryRow(`SELECT group_concat(DISTINCT "pintimeyuko" || ' ' || "pintimewazaari" || ' ' || "pintimeippon") FROM catdef`).Scan(&pins))
+	if pins != "5 10 20,5 10 15" && pins != "5 10 15,5 10 20" {
+		t.Error(pins)
+	}
+	// a drawn best of three keeps its sides
+	canadian := 13
+	c.data.Categories = append(c.data.Categories, Category{Index: 10099, Name: "Z", System: 11})
+	c.data.fights = append(c.data.fights, fight{category: 10099})
+	ok(t, c.SetGeneral(General{Mats: 5, System: &canadian}))
+	if c.data.Info["SwitchGis"] != "0" || c.data.Info["SeededDontGetAutomaticByes"] != "1" {
+		t.Error("the sides of a drawn best of three")
+	}
+	none := 14
+	said(t, c.SetGeneral(General{Mats: 5, System: &none}), "No such system")
+	said(t, c.ResetClasses(-1), "No such system")
+	ok(t, c.ResetClasses(swedish))
 }

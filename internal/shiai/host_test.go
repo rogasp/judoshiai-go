@@ -38,8 +38,8 @@ func TestHostFiles(t *testing.T) {
 	if file != "Vårcup 2026.shi" || h.View().File != file || h.Address() == "" {
 		t.Fatalf("%q %+v", file, h.View())
 	}
-	if h.Contest().General().Name != "Vår/cup: 2026" {
-		t.Error("the title is not the file name", h.Contest().General())
+	if h.Contest().General().Name != "" {
+		t.Error("the name comes with the properties", h.Contest().General())
 	}
 	said(t, h.New("Vår/cup: 2026", 2), "already exists!")
 	_, err := h.Upload("Vårcup 2026.SHI", bytes.NewReader(Example))

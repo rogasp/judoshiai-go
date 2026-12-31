@@ -265,12 +265,11 @@ func (h *Host) free(name string) (string, error) {
 	return name, nil
 }
 
-// New makes an empty competition and opens it. (deviation D-31)
-func (h *Host) New(title string, system int) error {
-	title = strings.TrimSpace(clean(title, 200))
+// New makes an empty competition and opens it. Its name comes with the properties.
+func (h *Host) New(name string, system int) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	name, err := h.free(title)
+	name, err := h.free(strings.TrimSpace(clean(name, 200)))
 	if err != nil {
 		return err
 	}
@@ -280,7 +279,7 @@ func (h *Host) New(title string, system int) error {
 	if err := h.ready(); err != nil { // before there is a file nobody asked for
 		return err
 	}
-	s, err := CreateFile(filepath.Join(h.dir, name), title, system)
+	s, err := CreateFile(filepath.Join(h.dir, name), system)
 	if err != nil {
 		h.rest()
 		return Problem{"Not saved", err.Error()}
