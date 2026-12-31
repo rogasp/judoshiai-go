@@ -65,13 +65,13 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-46 | Main program | All the mats beside each other | On a phone one at a time, and the sheet, trees too, keeps a size that can be read and is wider than the screen | touch | 2026-12-31 |
 | D-47 | Main program | The column for categories without a mat is headed "Tatami 0" | "Unlocated", the text JudoShiai has for it but never shows | fault | 2026-12-31 |
 | D-48 | Main program | The words on the sheets have a language of their own | The language of the screen, with the same words | several devices | 2026-12-31 |
-| D-49 | Main program | Says that three are equal in a window on the computer | On every screen that has the main program open, with the category | several devices | 2026-12-31 |
+| D-49 | Main program | Says that three are equal, or that a corrected result has undone a later match, in a window on the computer | On every screen that has the main program open, with the category | several devices | 2026-12-31 |
 | D-50 | Main program | The place after the last name is shown first when somebody has opened the sheet of the category, and stays when a result is corrected | As soon as the category is finished, and always as on the sheet | fault | 2026-12-31 |
 | D-51 | Main program | The place is part of the last name | A column of its own that can be sorted | toggle: Placing in a column of its own | 2026-12-31 |
 | D-52 | Main program | A draw is improved for one second, so a slow computer may keep a worse one | Until no better one is found | fault | 2026-12-31 |
 | D-53 | Main program | Both tables of matches in a double pool have the heading of pool A | The second one has that of pool B | fault | 2026-12-31 |
 | D-54 | Main program | When both are out in a match, the one in white is written as the winner on the sheet | Nobody is | fault | 2026-12-31 |
-| D-55 | Main program | Long names go outside the list of results on the sheet of a knockout | The list is wider | fault | 2026-12-31 |
+| D-55 | Main program | Long names go outside the list of results on the sheet of a knockout, one without a club has a comma after the name, and the number of the page is at the edge of the paper | The list is wider, no comma, the number is beside the title | fault | 2026-12-31 |
 
 ## Changes
 
@@ -80,7 +80,7 @@ The newest first. A number is never used again.
 ### 2026-12-31
 
 - D-52 to D-55 new, with the third part of the main program: knockouts, double and quadruple pools. D-44 and D-46 are
-  for their sheets too.
+  for their sheets too, and D-49 for matches that are undone.
 - D-51 new, an extra function: the place in a column of its own.
 - D-50 new: the place after the last name in the list of competitors.
 - D-43 to D-49 new, with the second part of the main program: mats, draw, sheets and matches of pools.

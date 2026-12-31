@@ -100,9 +100,10 @@ up to the organiser.
 - About 300 categories drawn with the same random numbers in both: the same place for everyone (`TestDrawsTheSame`).
 - 94 categories, each of the 17 systems in every size and all double and quadruple pools, about 2,700 results with
   corrections and matches where both were out: the same matches after each one (`TestGoesOnTheSame`).
-- Three competitions with knockouts and pools on the same three mats, 461 results: the same next match, order on the
+- Six competitions with knockouts and pools on the same three mats, about 950 results, and in three of them athletes
+  taken out and in again while it goes on: the same next match, order on the
   boards, rest, rounds and rows in the file after each one (`TestAsRecorded`).
-- The 154 pages of the sheets of the 94 categories were laid beside those of JudoShiai.
+- The 164 pages of the sheets of the 94 categories were laid beside those of JudoShiai.
 
 The second part, against JudoShiai 4.4.2 in a container:
 

@@ -19,6 +19,7 @@ import (
 // rows of its matches were, after each match.
 type recorded struct {
 	At   float64 // seconds from the start
+	Edit []int32 `json:"edit"` // the athlete, and 1 for out
 	Sent *struct{ T, Cat, Match, Sec, Blue, White, BV, WV, BH, WH, Leg int32 }
 	Next map[int32]struct {
 		Cat, Match, Minutes, MT, GS, Rep, Rest int32
@@ -43,10 +44,10 @@ func copied(t *testing.T, name string) *Contest {
 }
 
 func TestAsRecorded(t *testing.T) {
-	for _, name := range []string{"two-groups", "one-group", "edge", "delay-off", "day0", "day1", "day2"} { // the days have knockouts and pools on the same mats
+	for _, name := range []string{"two-groups", "one-group", "edge", "delay-off", "day0", "day1", "day2", "out0", "out1", "out2"} { // the last six have knockouts and pools on the same mats, and in out0 to out2 athletes are taken out, and in again, during the day
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			day := strings.HasPrefix(name, "day")
+			day := strings.HasPrefix(name, "day") || strings.HasPrefix(name, "out")
 			b, err := os.ReadFile(filepath.Join("testdata", name+".json"))
 			ok(t, err)
 			var steps []recorded
@@ -82,6 +83,10 @@ func TestAsRecorded(t *testing.T) {
 				if s := r.Sent; s != nil {
 					ok(t, c.Result(Ended{Category: s.Cat, Number: s.Match, Seconds: s.Sec, BlueScore: s.Blue, WhiteScore: s.White,
 						BlueVote: s.BV != 0, WhiteVote: s.WV != 0, BlueHansoku: s.BH != 0, WhiteHansoku: s.WH != 0, Legend: s.Leg}))
+				}
+				if r.Edit != nil {
+					out := r.Edit[1] != 0
+					ok(t, c.Edit(r.Edit[0], Edit{HansokuMake: &out}))
 				}
 				if day { // only what has changed was written down
 					for i, w := range r.Rows {

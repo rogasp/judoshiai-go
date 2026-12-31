@@ -97,7 +97,11 @@ func (c *Contest) finish(k *desk, n Change) error {
 		c.log(s.class, s.mat, s.text)
 	}
 	for _, s := range k.told {
-		c.told = append(c.told[max(0, len(c.told)-19):], Told{c.now().UnixMicro() + int64(len(c.told)), s})
+		n := c.now().UnixMicro()
+		if last := len(c.told) - 1; last >= 0 { // two at once also have a number each
+			n = max(n, c.told[last].Number+1)
+		}
+		c.told = append(c.told[max(0, len(c.told)-19):], Told{n, s})
 	}
 	for _, mat := range sorted(k.mats) {
 		c.tellMat(mat, k.mats[mat])
