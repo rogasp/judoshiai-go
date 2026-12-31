@@ -1,8 +1,9 @@
 # The main program
 
 Where the competition itself is run: `/main`. It is being built in parts. The first was the competitors,
-the categories and the weigh-in. The second is a competition in pools, from the draw to the places. A category
-that is to be drawn in any other way (knockout, double pool and more) still needs JudoShiai.
+the categories and the weigh-in. The second is a competition in pools, from the draw to the places. The third is
+knockouts with every kind of repechage, and double and quadruple pools. Teams and systems of your own
+still need JudoShiai.
 
 The competition is a `.shi` file, the same as in JudoShiai 4.4.2, so it can be opened there at any time.
 **Only one program at a time may have the file open.** Close it here first: *Tournament, Quit*.
@@ -20,9 +21,12 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Categories, Place to n Tatamis:* those without a mat are placed. Afterwards they are moved on the tab
   *Categories*: drag one to a mat. Dropped on another category it gets that one's group, in the empty space a
   new group. The groups are fought in order. The one with an anchor is on now and stays.
-- *Drawing:* all of them, or those chosen in the list. Pools of up to seven, and best of three. The others are
-  left as they were and named. *Remove Drawing* is in the row menu until the first match is fought.
-- *Sheets:* the sheet of a category, and what is next on each mat.
+- *Drawing:* all of them, or those chosen in the list. Every system in the menu: up to 64 athletes, and 128 in *Double
+  Repechage* and *IJF Quarter Final Repechage*. Seeded athletes and those of the same club are kept apart. What cannot be
+  drawn is left as it was and named. *Remove Drawing* is in the row menu until the first match is fought.
+- *Sheets:* the sheet of a category, and what is next on each mat. A large one has several pages: press the sheet for
+  the next. Winners and losers go on by themselves, and so does one without an opponent. If a result is
+  corrected so that a later match no longer holds, that one is undone and a window says so.
 - *Matches:* the matches to come. Red has another match before it, blue needs more rest. The winner of the last
   match is yellow until it is pressed.
 - *Tatami 1, 2...:* all the matches of a mat, by group and category, with results.
@@ -91,7 +95,16 @@ up to the organiser.
 
 ## How it was compared
 
-2026-12-31, the second part, against JudoShiai 4.4.2 in a container:
+2026-12-31, the third part, against JudoShiai 4.4.2 in a container:
+
+- About 300 categories drawn with the same random numbers in both: the same place for everyone (`TestDrawsTheSame`).
+- 94 categories, each of the 17 systems in every size and all double and quadruple pools, about 2,700 results with
+  corrections and matches where both were out: the same matches after each one (`TestGoesOnTheSame`).
+- Three competitions with knockouts and pools on the same three mats, 461 results: the same next match, order on the
+  boards, rest, rounds and rows in the file after each one (`TestAsRecorded`).
+- The 154 pages of the sheets of the 94 categories were laid beside those of JudoShiai.
+
+The second part, against JudoShiai 4.4.2 in a container:
 
 - The same results were sent to both, match by match, in four competitions, one of them with *Automatic Match
   Delay* off. The next match, the order on the boards, the rest, the points and the places were the same after

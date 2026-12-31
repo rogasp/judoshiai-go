@@ -27,6 +27,8 @@ type recorded struct {
 	}
 	Boards map[int32][][9]int32
 	DB     [][]int32
+	Rows   map[int][]int32 // those that are not as they were
+	Out    []int32         // hansoku-make
 }
 
 func copied(t *testing.T, name string) *Contest {
@@ -41,15 +43,17 @@ func copied(t *testing.T, name string) *Contest {
 }
 
 func TestAsRecorded(t *testing.T) {
-	for _, name := range []string{"two-groups", "one-group", "edge", "delay-off"} {
+	for _, name := range []string{"two-groups", "one-group", "edge", "delay-off", "day0", "day1", "day2"} { // the days have knockouts and pools on the same mats
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			day := strings.HasPrefix(name, "day")
 			b, err := os.ReadFile(filepath.Join("testdata", name+".json"))
 			ok(t, err)
 			var steps []recorded
 			ok(t, json.Unmarshal(b, &steps))
 			file := "pools.shi"
-			if name == "edge" {
-				file = "edge.shi"
+			if name == "edge" || day {
+				file = name + ".shi"
 			}
 			if name == "delay-off" { // the preference Automatic Match Delay is off
 				file = "delay-off.shi"
@@ -79,6 +83,12 @@ func TestAsRecorded(t *testing.T) {
 					ok(t, c.Result(Ended{Category: s.Cat, Number: s.Match, Seconds: s.Sec, BlueScore: s.Blue, WhiteScore: s.White,
 						BlueVote: s.BV != 0, WhiteVote: s.WV != 0, BlueHansoku: s.BH != 0, WhiteHansoku: s.WH != 0, Legend: s.Leg}))
 				}
+				if day { // only what has changed was written down
+					for i, w := range r.Rows {
+						steps[0].DB[i] = w
+					}
+					r.DB = steps[0].DB
+				}
 				for mat, w := range r.Next {
 					n, ours := told[mat], [4]string{}
 					for i, s := range []string{n.Blue1, n.White1, n.Blue2, n.White2} {
@@ -107,6 +117,19 @@ func TestAsRecorded(t *testing.T) {
 				}
 				d, err := c.store.Load()
 				ok(t, err)
+				if day && at > 0 {
+					var out []int32
+					for _, p := range d.People {
+						if p.Deleted&HansokuMake != 0 {
+							out = append(out, p.Index)
+						}
+					}
+					slices.Sort(out)
+					slices.Sort(r.Out)
+					if !slices.Equal(out, r.Out) {
+						t.Fatalf("step %d: out %v, want %v", at, out, r.Out)
+					}
+				}
 				for i, w := range r.DB {
 					f := d.fights[i]
 					got := []int32{f.category, f.number, f.blue, f.white, f.blueScore, f.whiteScore, f.bluePoints, f.whitePoints, f.seconds, f.comment}
@@ -115,7 +138,7 @@ func TestAsRecorded(t *testing.T) {
 					}
 				}
 			}
-			if name == "edge" || name == "delay-off" {
+			if name == "edge" || name == "delay-off" || day {
 				return
 			}
 			places := map[string]string{"U11F-32": "Exempelmäki Låtsasdahl Påhittsson Testgren Fiktivdahl"}

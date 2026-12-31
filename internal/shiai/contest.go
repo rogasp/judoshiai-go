@@ -39,6 +39,7 @@ type Contest struct {
 	won   map[int32]won    // the last match on a mat
 	calls map[int32]call   // what the clocks were told
 	named map[int32]wire.Name
+	told  []Told      // the last ones
 	still atomic.Bool // the preference Automatic Match Delay is off
 }
 

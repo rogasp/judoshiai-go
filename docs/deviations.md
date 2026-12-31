@@ -60,14 +60,18 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-41 | Main program | The number of competitors in a category | How many of them are weighed | toggle: Count the weighed | 2026-12-30 |
 | D-42 | Main program | In a new competition a hold never gives yuko, though the rules are those of 2025, until the ages and weights are reset | Yuko after 5 seconds from the start | fault | 2026-12-31 |
 | D-43 | Main program | On Sheets the names of the categories lie on top of each other above the next matches | They stand after *Match* and *Next* | fault | 2026-12-31 |
-| D-44 | Main program | A long name of a club is written over what is beside it, on Sheets and Matches | It is cut | fault | 2026-12-31 |
+| D-44 | Main program | A long name, a number over 99 or a long title is written over what is beside it, on Sheets and Matches | It is written a little smaller, and cut if that is not enough | fault | 2026-12-31 |
 | D-45 | Main program | A category is moved to another mat by dragging it | With a mouse the same. A finger held on it opens the menu, where the mat and the group are chosen | touch | 2026-12-31 |
-| D-46 | Main program | All the mats beside each other | On a phone one at a time, and the sheet is wider than the screen | touch | 2026-12-31 |
+| D-46 | Main program | All the mats beside each other | On a phone one at a time, and the sheet, trees too, keeps a size that can be read and is wider than the screen | touch | 2026-12-31 |
 | D-47 | Main program | The column for categories without a mat is headed "Tatami 0" | "Unlocated", the text JudoShiai has for it but never shows | fault | 2026-12-31 |
 | D-48 | Main program | The words on the sheets have a language of their own | The language of the screen, with the same words | several devices | 2026-12-31 |
 | D-49 | Main program | Says that three are equal in a window on the computer | On every screen that has the main program open, with the category | several devices | 2026-12-31 |
 | D-50 | Main program | The place after the last name is shown first when somebody has opened the sheet of the category, and stays when a result is corrected | As soon as the category is finished, and always as on the sheet | fault | 2026-12-31 |
 | D-51 | Main program | The place is part of the last name | A column of its own that can be sorted | toggle: Placing in a column of its own | 2026-12-31 |
+| D-52 | Main program | A draw is improved for one second, so a slow computer may keep a worse one | Until no better one is found | fault | 2026-12-31 |
+| D-53 | Main program | Both tables of matches in a double pool have the heading of pool A | The second one has that of pool B | fault | 2026-12-31 |
+| D-54 | Main program | When both are out in a match, the one in white is written as the winner on the sheet | Nobody is | fault | 2026-12-31 |
+| D-55 | Main program | Long names go outside the list of results on the sheet of a knockout | The list is wider | fault | 2026-12-31 |
 
 ## Changes
 
@@ -75,6 +79,8 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-52 to D-55 new, with the third part of the main program: knockouts, double and quadruple pools. D-44 and D-46 are
+  for their sheets too.
 - D-51 new, an extra function: the place in a column of its own.
 - D-50 new: the place after the last name in the list of competitors.
 - D-43 to D-49 new, with the second part of the main program: mats, draw, sheets and matches of pools.

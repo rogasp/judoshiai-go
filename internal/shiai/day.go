@@ -23,6 +23,13 @@ type Day struct {
 	Categories []DayCat `json:"cats"` // by mat, group and number
 	Mats       []DayMat `json:"mats"`
 	Delayed    []NextUp `json:"delayed"`
+	Told       []Told   `json:"told"` // the last things to say in a window of their own
+}
+
+// Told is said once on each screen. Number grows.
+type Told struct {
+	Number int64  `json:"n"`
+	Text   string `json:"t"`
 }
 
 // DayCat is a category with its matches.
@@ -136,7 +143,7 @@ func (c *Contest) Day() Day {
 	defer c.mu.Unlock()
 	b := c.book()
 	d := Day{Now: c.now().Unix(), Name: b.info(b.draw, "Competition"), Date: written(b.info(b.draw, "Date"), b.info(b.draw, "DateFormat")), Place: b.info(b.draw, "Place"),
-		WhiteFirst: b.is("WhiteFirst"), Categories: []DayCat{}, Mats: []DayMat{}, Delayed: []NextUp{}}
+		WhiteFirst: b.is("WhiteFirst"), Categories: []DayCat{}, Mats: []DayMat{}, Delayed: []NextUp{}, Told: append([]Told{}, c.told...)}
 	by := map[int32][]fight{}
 	for _, f := range b.fights {
 		if f.deleted&Deleted == 0 {

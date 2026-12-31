@@ -25,8 +25,8 @@ built.
 | [The scale](docs/scale.md) | `/weight` | Ready to try |
 | [The info board](docs/info-board.md) | `/info` | Ready to try |
 | [The clock](docs/timer.md) | `/timer` | Ready to try |
-| [Competitors, categories and pools](docs/main.md) | `/main` | Ready to try |
-| Knockout and more | | Being built |
+| [Competitors, draw and sheets](docs/main.md) | `/main` | Ready to try |
+| Results by hand, printing and more | | Being built |
 
 Change one screen at a time: start with the scale, keep the rest.
 

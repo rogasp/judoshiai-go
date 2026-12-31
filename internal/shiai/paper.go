@@ -40,7 +40,7 @@ type PaperText struct {
 	Text string  `json:"t"`
 }
 
-// PaperName is an athlete. One with a number has the club too, the others only the last name.
+// PaperName is an athlete: the last name, or all of it with the club.
 type PaperName struct {
 	X     float64 `json:"x"`
 	Y     float64 `json:"y"`
@@ -48,7 +48,8 @@ type PaperName struct {
 	Width float64 `json:"w"` // that there is room for
 	Who   int32   `json:"who"`
 	N     int     `json:"n"`
-	Bold  bool    `json:"b"` // has won
+	Full  bool    `json:"full"` // first name and club too
+	Bold  bool    `json:"b"`    // has won
 }
 
 // PaperTable has a line of titles and rows of the same height.
@@ -202,7 +203,7 @@ func (s *sheeter) match(at int, blue, white float64, n int, how manner, numberBl
 		}
 		name := PaperName{X: x + textOffset, Y: [2]float64{blue, white}[side] - lineAbove, Size: s.size, Width: room, Who: who, Bold: f.winner() == side+1}
 		if !only {
-			name.N = [2]int{numberBlue, numberWhite}[side]
+			name.N, name.Full = [2]int{numberBlue, numberWhite}[side], true
 		}
 		s.p.Names = append(s.p.Names, name)
 	}
@@ -377,6 +378,10 @@ func (s *sheeter) knockout() {
 		s.letters(size, page, height[first], height[last]-height[first])
 	}
 	end, atEdge := y-paperHeight*0.01, false // atEdge: the last match of all is, and so is its winner
+	none := false                            // both were out in the final: then no winner at all is written
+	for _, f := range s.m[1:len(t.from)] {
+		none = none || f.bothOut() && s.k.round(f.number)&roundTypes == roundFinal
+	}
 	for n := after; n < len(t.from); n++ {
 		if len(t.pages) > 0 && int(t.pages[n]) != page {
 			continue
@@ -425,13 +430,9 @@ func (s *sheeter) knockout() {
 			how.repechage = true
 		}
 		height[n] = s.match(at[n], blue, white, n, how, 0, 0)
-		if u.kind == stops {
+		if u.kind == stops && !none {
 			s.winner(at[n]+1, height[n], n, u.how)
 		}
-	}
-	none := false // both were out in the final
-	for _, f := range s.m[1:len(t.from)] {
-		none = none || f.bothOut() && s.k.round(f.number)&roundTypes == roundFinal
 	}
 	write := func(n int, how manner) {
 		if !none && n > 0 {
@@ -615,6 +616,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 	people.Widths = append(people.Widths, w(0.04, 0.04, 0.04)...)
 	people.Heads = append(people.Heads, "Wins", "Pts", "Pos")
 	won := map[[2]int]string{}
+	// deviation D-53: the matches of the second pool have a B
 	matches := PaperTable{X: paperLeft, Y: y + float64(of.n+3)*high, Height: high, Title: "Matches" + name, Widths: w(0.06, 0.27, 0.03, 0.027, 0.3, 0.1, 0.07),
 		Heads: []string{"Match", "Blue", "", "", "White", "Result", "Time"}}
 	if s.is("WhiteFirst") {

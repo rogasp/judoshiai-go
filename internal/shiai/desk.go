@@ -4,6 +4,7 @@
 package shiai
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strconv"
@@ -46,7 +47,8 @@ type desk struct {
 	kinds  map[int32]Category // changed
 	mats   map[int32]bool     // worked out anew. True: the boards hear of it too.
 	tales  []tale
-	still  bool // Automatic Match Delay is off
+	told   []string // for a window on the screen
+	still  bool     // Automatic Match Delay is off
 }
 
 type tale struct {
@@ -93,6 +95,9 @@ func (c *Contest) finish(k *desk, n Change) error {
 	c.last, c.order, c.won = k.last, k.order, k.won
 	for _, s := range k.tales {
 		c.log(s.class, s.mat, s.text)
+	}
+	for _, s := range k.told {
+		c.told = append(c.told[max(0, len(c.told)-19):], Told{c.now().UnixMicro() + int64(len(c.told)), s})
 	}
 	for _, mat := range sorted(k.mats) {
 		c.tellMat(mat, k.mats[mat])
@@ -207,7 +212,13 @@ func (k *desk) arrange(mat int32) {
 			list = append(list, next{fight: *f, group: c.Group, round: c.round(f.number)})
 		}
 	}
-	slices.SortStableFunc(list, func(a, b next) int { return int(a.number - b.number) })
+	pooled := func(n next) int { // those of the knockouts come first
+		if index[n.category&0xffff].System >= knockout && index[n.category&0xffff].System <= knockout+5 {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(list, func(a, b next) int { return cmp.Or(pooled(a)-pooled(b), int(a.number-b.number)) })
 	var q []next
 	for _, m := range list {
 		q = k.place(q, m)

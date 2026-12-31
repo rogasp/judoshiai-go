@@ -113,7 +113,7 @@ func (c *Contest) resting(f fight, rest int32) (until int64, blue bool) {
 
 func (c *Contest) tellBoards(mat int32) {
 	b, q, w := c.book(), c.order[mat], c.won[mat]
-	list := []wire.Match{{Tatami: mat, Category: w.category, Number: w.number, Blue: w.who}}
+	list := []wire.Match{{Tatami: mat, Category: w.category, Number: w.number, Blue: w.who, Flags: b.decides(fight{category: w.category, number: w.number})}}
 	for at := int32(1); at <= infoMatches; at++ {
 		m := wire.Match{Tatami: mat, Position: at, Number: noMatch}
 		if int(at) <= len(q) {

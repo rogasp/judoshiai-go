@@ -397,7 +397,7 @@ func (k *knock) send(to, side int, who int32) {
 }
 
 // warn tells that a match was changed by the result of another one.
-func (k *desk) warn(match, what string) { k.say(2, 0, match+" "+what+"!") }
+func (k *desk) warn(match, what string) { k.told = append(k.told, match+" "+what+"!") }
 
 // chain sends those who lost to the winner of a match, and to whoever that one beat, to their matches: the last
 // first. Each is a match and a side.
