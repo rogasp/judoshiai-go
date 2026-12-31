@@ -526,10 +526,7 @@ func (b book) judge(category string, r *Ended) (blue, white int32, ok bool) {
 	if r.BlueVote && r.WhiteVote {
 		return pointsDraw, pointsDraw, true
 	}
-	most := int32(4)
-	if b.isFor("Rules2017", category) || b.isFor("Rules2018", category) || b.isFor("Rules2025", category) {
-		most = 3
-	}
+	most := b.mostShido(category)
 	const ippon, whole, scores = 0x10000, 0xffff, 0xffff0
 	if r.BlueHansoku || r.BlueScore&15 >= most {
 		r.BlueScore &= whole

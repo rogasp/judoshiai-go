@@ -5,6 +5,7 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -73,7 +74,7 @@ func TestMainNeedsPassword(t *testing.T) {
 	for _, p := range paths {
 		tablet.want(401, "GET", "/main/"+p, "")
 	}
-	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category general") {
+	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category general comment drop freeze rounds points again score time hand draft") {
 		tablet.want(401, "POST", "/main/"+p, "{}")
 	}
 	tablet.want(403, "POST", "/main/password", `{"password":"mine now"}`)
@@ -151,6 +152,83 @@ func TestMainWork(t *testing.T) {
 	hall.page.ServeHTTP(w, r)
 	if w.Code != 415 {
 		t.Error(w.Code)
+	}
+}
+
+func TestDayByHand(t *testing.T) {
+	hall, _, _ := mainPage(t, false)
+	hall.want(422, "POST", "/main/points", `{"cat":10001,"n":1,"blue":true,"points":10}`) // nothing is open
+	hall.want(200, "POST", "/main/upload?name=a.shi", string(shiai.Example))
+	hall.want(200, "POST", "/main/open", `{"name":"a.shi"}`)
+	day := func() (d shiai.Day) {
+		t.Helper()
+		if err := json.Unmarshal([]byte(hall.want(200, "GET", "/main/day", "")), &d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	// One category is drawn by hand, the others by the program.
+	k := day().Categories[0].Index
+	step := func(path string, body map[string]any) (d shiai.Draft) {
+		b, _ := json.Marshal(body)
+		if err := json.Unmarshal([]byte(hall.want(200, "POST", "/main/"+path, string(b))), &d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	d := step("hand", map[string]any{"index": k})
+	step("draft", map[string]any{"id": d.ID, "what": "rest"})
+	if d = step("draft", map[string]any{"id": d.ID, "what": "save"}); d.Better != nil {
+		d = step("draft", map[string]any{"id": d.ID, "what": "asis"})
+	}
+	if !d.Done {
+		t.Errorf("not saved: %+v", d)
+	}
+	hall.want(200, "POST", "/main/draw", `{}`)
+	hall.want(200, "POST", "/main/place", `{"mats":2}`)
+
+	n := day().Mats[0].Next
+	body := func(i int, more string) string {
+		return fmt.Sprintf(`{"cat":%d,"n":%d,%s}`, n[i].Category, n[i].Number, more)
+	}
+	hall.want(200, "POST", "/main/drop", body(3, `"mat":1,"place":1`))
+	if now := day().Mats[0].Next[0]; now.Category != n[3].Category || now.Number != n[3].Number || !now.Ordered {
+		t.Errorf("%+v was not dropped first", now)
+	}
+	hall.want(200, "POST", "/main/freeze", body(3, `"what":"this","mat":1`))
+	hall.want(200, "POST", "/main/comment", body(1, `"comment":3`))
+	if late := day().Delayed; len(late) != 1 || late[0].Who != n[1].Who {
+		t.Errorf("%+v waits", late)
+	}
+	hall.want(200, "POST", "/main/comment", body(1, `"comment":0,"whole":true`))
+	hall.want(200, "POST", "/main/points", body(0, `"blue":true,"points":10`))
+	if w := day().Mats[0].Won; w == nil || w.Index != n[0].Category || w.Who != n[0].Who[0] {
+		t.Errorf("%+v won", w)
+	}
+	hall.want(200, "POST", "/main/again", body(0, `"mat":1`))
+	hall.want(200, "POST", "/main/score", body(0, `"blue":false,"score":{"wazaari":1,"shido":1,"golden":true,"legend":2}`))
+	hall.want(200, "POST", "/main/time", body(0, `"seconds":75`))
+	match := func() shiai.DayMatch {
+		for _, c := range day().Categories {
+			for _, m := range c.Matches {
+				if c.Index == n[0].Category && m.Number == n[0].Number {
+					return m
+				}
+			}
+		}
+		t.Fatal("no match")
+		return shiai.DayMatch{}
+	}
+	if m := match(); m.Won != 2 || m.Raw != [2]int32{0, 0x1001} || m.Legend != 0x102 || m.Seconds != 75 {
+		t.Errorf("%+v", m)
+	}
+	hall.want(200, "POST", "/main/score", body(0, `"clear":true`))
+	if m := match(); m.Won != 0 || m.Raw != [2]int32{} || m.Legend != 0 {
+		t.Errorf("%+v", m)
+	}
+	hall.want(200, "POST", "/main/rounds", fmt.Sprintf(`{"index":%d,"list":[{"round":%d,"mat":2}]}`, n[0].Category, match().Round))
+	if m := match(); m.Mat != 2 {
+		t.Errorf("%+v is not on mat 2", m)
 	}
 }
 

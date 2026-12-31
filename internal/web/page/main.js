@@ -485,7 +485,7 @@ async function password() {
 }
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["rest", "Rest time in Matches", "The time that is left of the rest is counted down at the next match on each mat."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;
@@ -526,11 +526,11 @@ const rowMenu = (c, before) => [
   item("Expand All", () => { open = new Set(list.cats.map((c) => c.name)); draw(); }), item("Collapse All", () => { open.clear(); draw(); }), null,
   [dots("Move Competitors to Category"), () => move()],
   ...(!drawn(c) ? [item("Move Competitors Here", async () => { if (before.length) many(await ask("move", { list: before.map((p) => p.i), to: c.name }), "moved to"); }), not("Compose Unofficial Category"), null,
-    item("Draw Selected", () => drawing(chosenCats(c))), not("Draw and Print Selected"), not("Draw Manually"), null]
-    : begun(c) ? [] : [null, item("Remove Drawing", () => says("undraw", { index: c.i })), not("Edit Drawing"), null]),
+    item("Draw Selected", () => drawing(chosenCats(c))), not("Draw and Print Selected"), item("Draw Manually", () => day.drawByHand(c.i, false)), null]
+    : begun(c) ? [] : [null, item("Remove Drawing", () => says("undraw", { index: c.i })), item("Edit Drawing", () => day.drawByHand(c.i, true)), null]),
   not("Copy Competitors"), ...(drawn(c) ? [] : [item("Remove Competitors", async () => many(await ask("remove", { list: people().map((p) => p.i) }), "removed. They can be restored.")), null]),
   item("Show Sheet", () => day.showSheet(c.i)), ...["Print Selected Sheets (Printer)", "Print Selected Sheets (PDF)", "Print Selected Weigh-in Sheets", "Print Selected Medal Sheets", "Print Selected Accreditation Cards"].map(not), null,
-  [dots("Move Matches"), later("Move Matches")], null, not("Random Weigh-In..."), null, not("Color..."),
+  [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, not("Color..."),
 ];
 setMenus({
   tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), not("Tournament Backup"), not("Validate Database"), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
@@ -576,7 +576,7 @@ function entry() {
     if (r.ok) location.reload(); else { wrong.textContent = tell(r.error); word.select(); }
   } }, make("div", { className: "go" }, word, make("button", { textContent: _("Log in") })), wrong);
 }
-day.start({ draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, later: () => toast(_("Not built yet.")), tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
+day.start({ draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
 await state();
 speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });
 small.onchange = draw;
