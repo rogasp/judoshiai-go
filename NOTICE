@@ -21,6 +21,12 @@ internal/web/page/flags come from JudoShiai.
 These are copies, and are written beside the web pages with the results: internal/results/static, with style.css,
 coach.html, coach.js and the pictures from JudoShiai. coach.js has been changed, its first lines say how.
 
+CompDesk
+--------
+The results on the web, internal/online and internal/web/page/online.js, follow CompDesk's program for the hall:
+https://github.com/rogasp/compdesk-hall, Copyright 2026 Roger Aspelin, GPL, version 3 or (at your option) any later
+version. The first lines of a file say which.
+
 Others
 ------
 The flags of the countries, internal/web/page/flag: flag-icons, Copyright 2013 Panayiotis Lipiridis,

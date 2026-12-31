@@ -54,6 +54,7 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 
 	o.print(get, set, pageFile(files, "print.html"))
 	o.site(get, set)
+	o.online(get, set)
 	get("events", func(w http.ResponseWriter, r *http.Request) {
 		changed, stop := o.Main.Watch()
 		defer stop()

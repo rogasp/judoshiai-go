@@ -100,6 +100,7 @@ Off from the start: *Preferences, Extra functions...*
     The moves are erased together with the athlete.
   - The scale needs no password for this. It can only decide about the one it has just weighed, once.
   - A real JudoWeight cannot ask: the athlete stays, and the list shows it.
+- **Show the results on the web.** The competition at an address, while it goes on: [results](results.md#on-the-web).
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
 up to the organiser.

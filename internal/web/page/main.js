@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -493,16 +493,19 @@ async function password() {
   });
   word.focus();
 }
+const extraOnline = (all) => all.find(([k]) => k === "online")[3].checked;
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["rest", "Rest time in Matches", "The time that is left of the rest is counted down at the next match on each mat."], ["site", "New page with the results", "The web pages get a new page with results, medals and next matches, made for phones too. The link Mobile leads to it."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["rest", "Rest time in Matches", "The time that is left of the rest is counted down at the next match on each mat."], ["site", "New page with the results", "The web pages get a new page with results, medals and next matches, made for phones too. The link Mobile leads to it."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."],
+    ["online", "Show the results on the web", "The competition is shown at an address at CompDesk while it goes on. Nothing is sent before you have chosen what is shown and pressed Publish."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;
   tellIt();
   dialog(_("Extra functions"), [say, ...all.map(([, t, s, e]) => make("label", { className: "sw" }, e, make("b", { textContent: _(t) }), make("small", { textContent: _(s) })))], async () => {
-    const r = await ask("extras", Object.fromEntries(all.map(([k, , , e]) => [k, e.checked])));
+    const web = extra().online, r = await ask("extras", Object.fromEntries(all.map(([k, , , e]) => [k, e.checked])));
     if (!r.ok) return tell(r.error);
+    if (web !== extraOnline(all)) after = web ? online.turnedOff : online.turnedOn;
     await load();
     if (!extra().bar) { only = { q: "", unweighed: false }; $("q").value = ""; $("unweighed").checked = false; }
     draw();
@@ -558,7 +561,7 @@ setMenus({
     not("Init Colors"), not("Show Colors"), null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => classes())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
   drawing: () => [item("Draw All Categories", need(() => drawing([])))],
-  results: () => [item("Print All (Web And PDF)", need(() => results.site())), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), item("GDPR", need(() => results.limits()))],
+  results: () => [item("Print All (Web And PDF)", need(() => results.site())), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), item("GDPR", need(() => results.limits())), ...(extra().online ? [[dots("Show on the web"), need(() => online.open())]] : [])],
   pref: () => [not("Communication"), item("Language Selection", () => $("lang").click()), not("Club Text Selection"), not("Name Format"), not("Sheet Layout"), item("Show", columns), null,
     [_("Automatic Sheet Update"), () => store(localStorage, "main-sheet", sheetFollows() ? "" : "1"), sheetFollows()], not("Mirror Tatami Order"), not("Alpha tatami (eg. A, B, etc.)"),
     [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), not("Scale Serial Interface"), not("Move Medal Matches"), null,
@@ -593,6 +596,7 @@ function entry() {
   } }, make("div", { className: "go" }, word, make("button", { textContent: _("Log in") })), wrong);
 }
 day.start({ print: (c) => results.sheets("sheets", [c]), draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
+online.start({ dialog, form, select, input, ask, tell });
 results.start({ dialog, form, select, input, ask, toast, drawing, belts: () => !hidden.has("belt") });
 await state();
 speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });

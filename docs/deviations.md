@@ -95,6 +95,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-76 | Results | Touching a name on a sheet does not work the first time the pages are written, nor on the second page of a sheet, and without statistics *Matches* under a sheet leads nowhere | It works on every page of a sheet, and the link is there when its page is | fault | 2026-12-31 |
 | D-77 | Results | Anything can be written as an extra link | Only web addresses: a script in a link would run for whoever presses it | fault | 2026-12-31 |
 | D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
+| D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 
 ## Changes
 
@@ -102,6 +103,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-79 new, with the results on the web.
 - D-71 to D-77 new, with the web pages with the results. D-70 is for them too.
 - D-78 new: it was so already, and was found when the sheets were compared on paper.
 - D-65 to D-70 new, with printing. D-44 is for paper too. The row for D-42 says all that the fault does: it was seen

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
@@ -36,6 +37,7 @@ type Options struct {
 	Timer   *timer.Host
 	Main    *shiai.Host
 	Results *results.Keeper // the web pages with the results, nil without them
+	Online  *online.Keeper  // nil: not in the trial
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.

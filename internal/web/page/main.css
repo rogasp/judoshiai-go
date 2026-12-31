@@ -114,3 +114,12 @@ body:has(.drag){cursor:grabbing}
 .links > * { min-width: 0; overflow-wrap: anywhere; }
 .links input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; vertical-align: middle; }
 @media (max-width: 640px) { .links { grid-template-columns: 1fr 1fr; } .links label { min-height: 40px; display: flex; align-items: center; gap: 6px; } }
+/* deviation D-79: the results on the web */
+.web{width:min(560px,92vw);text-align:start}.web .f{grid-template-columns:max-content minmax(0,1fr)}.web .f label{text-align:start}.web p{margin:0 0 6px}.web .sw.one input{flex:none;width:18px;height:18px;min-height:0;margin:0}.web .hint{color:#5e5c64}.web .hint button,.web .f+p button{min-height:max(28px,calc(var(--h) - 8px))}
+.steps{display:flex;gap:4px;margin:0 0 12px;padding:0;list-style:none}.steps li{flex:1;border-top:4px solid #cdc7c2;padding-top:4px;color:#5e5c64}.steps .on{border-color:#1c71d8;color:#000;font-weight:700}
+.grp{border:1px solid #cdc7c2;border-radius:6px;background:#fff;padding:9px 12px;margin:0 0 10px}.grp h2{margin:0 0 6px;font-size:1em}.grp ul{margin:0 0 6px;padding-inline-start:20px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick label{border:2px solid #cdc7c2;border-radius:7px;padding:8px;cursor:pointer;display:grid;gap:5px;background:#fff;align-content:start}.pick label:has(:checked){border-color:#1c71d8}.pick .off{cursor:default;opacity:.55}#box .pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.pick label:focus-within{outline:3px solid #99c1f1}.pick svg{width:100%;height:auto;border:1px solid #ddd}.pick small{color:#5e5c64;font-size:inherit}
+.st{display:flex;gap:9px;align-items:center}.dot{width:15px;height:15px;border-radius:50%;background:#2ec27e;flex:none}.dot.y{background:#e5a50a}.dot.r{background:#77767b}
+.adr{display:flex;gap:8px;margin:5px 0;flex-wrap:wrap}.adr output{flex:1;min-width:13em;background:#f6f5f4;border:1px solid #cdc7c2;border-radius:5px;padding:6px 8px;overflow-wrap:anywhere}
+.web :is(.adr,p)>button{min-height:max(32px,calc(var(--h) - 4px));padding:0 14px;border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}
+dialog:has(.web){max-width:min(96vw,600px)}
