@@ -240,6 +240,7 @@ func (s *sheeter) winner(at int, y float64, n int, how manner) {
 	}
 	if x+nameWidth > paperWidth*0.95 || how.back {
 		// The name comes before the ring instead, and the score below it.
+		// An unfought match has no score here either, where JudoShiai writes 000 - 000. (deviation D-78)
 		if i, ok := s.scores[n]; ok {
 			s.p.Texts[i].X = x - nameWidth - 2*digitHeight*s.size + 8
 			s.p.Texts[i].Y = y + digitHeight*s.size + 1

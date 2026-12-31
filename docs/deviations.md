@@ -94,6 +94,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-75 | Results | *Automatic Web Page Update* renews the sheets, the next matches and the files for the coaches. The lists of results, competitors and medals are as they were until *Print All* is chosen again | All of it is renewed, about a second after a change. Only files that have changed are written, and each one is replaced whole. It stops when another competition is opened | fault | 2026-12-31 |
 | D-76 | Results | Touching a name on a sheet does not work the first time the pages are written, nor on the second page of a sheet, and without statistics *Matches* under a sheet leads nowhere | It works on every page of a sheet, and the link is there when its page is | fault | 2026-12-31 |
 | D-77 | Results | Anything can be written as an extra link | Only web addresses: a script in a link would run for whoever presses it | fault | 2026-12-31 |
+| D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
 
 ## Changes
 
@@ -102,6 +103,7 @@ The newest first. A number is never used again.
 ### 2026-12-31
 
 - D-71 to D-77 new, with the web pages with the results. D-70 is for them too.
+- D-78 new: it was so already, and was found when the sheets were compared on paper.
 - D-65 to D-70 new, with printing. D-44 is for paper too. The row for D-42 says all that the fault does: it was seen
   when the sheets of the original were laid beside ours.
 - D-64 new, with the fifth part of the main program: results and printing.
