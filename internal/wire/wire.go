@@ -30,6 +30,7 @@ const (
 	AppShiai  = 1
 	AppInfo   = 3
 	AppWeight = 4
+	AppJudogi = 5
 )
 
 // What an EditCompetitor message asks for or tells.

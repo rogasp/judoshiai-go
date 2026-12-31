@@ -264,7 +264,7 @@ func TestKilled(t *testing.T) {
 	if path := os.Getenv("SHIAI_KILLED"); path != "" {
 		s, err := OpenFile(path)
 		ok(t, err)
-		c, err := open("k", s, 2, func() {}, func(int, string) {})
+		c, err := open("k", s, 2, func() {}, func(int, int32, string) {})
 		ok(t, err)
 		people := c.List().People
 		for n := 1; ; n++ {

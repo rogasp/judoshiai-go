@@ -22,6 +22,7 @@ const (
 	mostPrograms = 32 // as JudoShiai
 	mostWaiting  = 64 // messages, for one that does not read
 	writeLimit   = 5 * time.Second
+	remindEvery  = 4 * time.Second
 )
 
 // server is what the scales, boards and clocks talk to: ours, and those that come with JudoShiai.
@@ -32,6 +33,7 @@ type server struct {
 
 	mu     sync.Mutex
 	closed bool
+	done   chan struct{}
 	conns  map[*program]bool
 }
 
@@ -42,7 +44,7 @@ type program struct {
 }
 
 func newServer(h *Host, l net.Listener) *server {
-	return &server{host: h, listener: l, sender: rand.Int32() | 1, conns: map[*program]bool{}}
+	return &server{host: h, listener: l, sender: rand.Int32() | 1, done: make(chan struct{}), conns: map[*program]bool{}}
 }
 
 func (s *server) address() string {
@@ -76,6 +78,9 @@ func (s *server) serve() {
 func (s *server) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.closed {
+		close(s.done)
+	}
 	s.closed = true
 	s.listener.Close()
 	for p := range s.conns {
@@ -136,6 +141,34 @@ func (s *server) send(b []byte, to func(*program) bool) {
 	}
 }
 
+// tell sends what a program of that kind listens for. One that has not said what it is hears it all.
+func (s *server) tell(m wire.Message) {
+	m.Sender = s.sender
+	to := int32(wire.AppInfo)
+	if m.Type == wire.TypeNextMatch || m.Type == wire.TypeAck {
+		to = wire.AppTimer
+	}
+	s.send(wire.Encode(m), func(p *program) bool {
+		return p.app == to || p.app == 0 || to == wire.AppInfo && p.app == wire.AppJudogi
+	})
+}
+
+// remind tells the clocks what is next every four seconds, as JudoShiai does.
+func (s *server) remind() {
+	t := time.NewTicker(remindEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.done:
+			return
+		case <-t.C:
+			if c := s.host.Contest(); c != nil {
+				c.again()
+			}
+		}
+	}
+}
+
 // Every scale hears the answers, not only the one that asked: it knows its own.
 func scales(p *program) bool { return p.app == wire.AppWeight }
 
@@ -152,6 +185,17 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 		if n := c.nameOf(m.Name.Index); n != nil {
 			s.send(wire.Encode(wire.Message{Type: wire.TypeNameInfo, Sender: s.sender, Name: n}), only)
 		}
+	case m.Type == wire.TypeAllReq:
+		c.all()
+	case m.Result != nil:
+		s.tell(wire.Message{Type: wire.TypeAck, Mat: m.Result.Tatami})
+		if err := c.Result(ended(*m.Result)); err != nil {
+			s.host.sayOf(1, m.Result.Tatami, fmt.Sprintf("Result not saved|%d:%d: %v", m.Result.Category, m.Result.Number, err))
+		}
+	case m.Cancel != nil:
+		if err := c.NoRest(m.Cancel.Category, m.Cancel.Number, m.Cancel.Blue != 0, m.Cancel.White != 0); err != nil {
+			s.host.say(1, err.Error())
+		}
 	case m.Lookup != nil:
 		s.send(wire.EncodeAnswer(s.sender, wire.Lookup{Name: m.Lookup.Name, Hits: c.lookup(m.Lookup.Name)}), scales)
 	case m.Edit != nil && m.Edit.Operation == wire.OpGetByID:
@@ -167,6 +211,11 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 		out.Operation = wire.OpConfirm
 		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scales)
 	}
+}
+
+func ended(r wire.Result) Ended {
+	return Ended{Category: r.Category, Number: r.Number, Seconds: r.Seconds, BlueScore: r.BlueScore, WhiteScore: r.WhiteScore,
+		BlueVote: r.BlueVote != 0, WhiteVote: r.WhiteVote != 0, BlueHansoku: r.BlueHansoku != 0, WhiteHansoku: r.WhiteHansoku != 0, Legend: r.Legend}
 }
 
 /* what they ask for */

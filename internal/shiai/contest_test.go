@@ -29,7 +29,7 @@ func created(t *testing.T) (*Contest, string) {
 
 func opened(t *testing.T, path string, s Store) *Contest {
 	t.Helper()
-	c, err := open(filepath.Base(path), s, drawSwedish, func() {}, func(int, string) {})
+	c, err := open(filepath.Base(path), s, drawSwedish, func() {}, func(int, int32, string) {})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -396,7 +396,7 @@ func TestMovesOff(t *testing.T) {
 func TestQuestion(t *testing.T) {
 	c, path := example(t)
 	said := ""
-	c.extra, c.log = func() Extras { return Extras{Weigh: true} }, func(_ int, s string) { said = s }
+	c.extra, c.log = func() Extras { return Extras{Weigh: true} }, func(_ int, _ int32, s string) { said = s }
 	weigh := func(id string, grams int32) (string, bool, *Question) {
 		t.Helper()
 		_, err := c.weighed(find(t, c, id).Index, grams, 0)

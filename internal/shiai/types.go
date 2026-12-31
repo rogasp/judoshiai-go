@@ -27,6 +27,7 @@ const (
 	firstCategory = 10000
 	lastCategory  = 0xffff
 	realPerson    = 9 // from here on someone who can fight
+	bye           = 1
 )
 
 // Unplaced is the category of those who have none yet.
@@ -62,10 +63,41 @@ type Class struct {
 	Flags      int32 // 1 men, 2 women
 	Weight     int32
 	WeightText string
+	times
 }
 
-// fight is what this part needs to know of a match.
-type fight struct{ category, blue, white, bluePoints, whitePoints, deleted, comment int32 }
+// times of an age group, in seconds.
+type times struct {
+	match, golden, repechage, rest int32
+	koka, yuko, wazaari, ippon     int32 // of holding
+	layout                         string
+}
+
+// fight is one match. Blue is the one named first, whatever the colour of the judogi.
+type fight struct {
+	category, number        int32 // the category has more bits in a team event
+	blue, white             int32 // 0 not known yet, bye nobody
+	blueScore, whiteScore   int32 // ippon<<16 | wazaari<<12 | yuko<<8 | hansoku-make 8 | shido
+	bluePoints, whitePoints int32 // of 10, 7, 5, 2 and 1, or both 11 for a draw
+	seconds                 int32
+	comment                 int32 // isNext, isPreparing or isWaiting
+	deleted                 int32
+	mat, order              int32 // not zero: moved to that mat, and frozen in this order
+	date, legend            int32
+}
+
+type fightID struct{ category, number int32 }
+
+func (f fight) id() fightID   { return fightID{f.category, f.number} }
+func (f fight) fought() bool  { return f.bluePoints != 0 || f.whitePoints != 0 }
+func (f fight) blueWon() bool { return f.bluePoints > f.whitePoints }
+
+// What a match is waiting for.
+const (
+	isNext      = 1
+	isPreparing = 2
+	isWaiting   = 3
+)
 
 // Data is a whole competition.
 type Data struct {
@@ -96,7 +128,8 @@ type Change struct {
 	Erase             []int32 // athletes, for good
 	AddCat, UpdateCat []Category
 	DropCat           []int32 // with their matches
-	MovedCat          []int32 // to another mat: their matches are no longer the next ones
+	Undrawn           []int32 // categories whose matches go, before Fights come
+	Fights            []fight // new ones and changed ones
 	Info              map[string]string
 	Classes           [][]any // all the ages and weights, instead of those there are
 	Moves             []Moved

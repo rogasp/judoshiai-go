@@ -22,6 +22,7 @@ type ageGroup struct {
 	age, flags int32
 	name       string
 	weights    []weightClass
+	times
 }
 
 // rules are the age groups and weights of a competition.
@@ -35,12 +36,12 @@ next:
 		}
 		for i := range r {
 			if g := &r[i]; g.name == c.Name && g.flags&3 == c.Flags&3 {
-				g.age, g.flags = c.Age, c.Flags
+				g.age, g.flags, g.times = c.Age, c.Flags, c.times // the last one counts
 				g.weights = append(g.weights, weightClass{c.Weight, c.WeightText})
 				continue next
 			}
 		}
-		r = append(r, ageGroup{c.Age, c.Flags, c.Name, []weightClass{{c.Weight, c.WeightText}}})
+		r = append(r, ageGroup{c.Age, c.Flags, c.Name, []weightClass{{c.Weight, c.WeightText}}, c.times})
 	}
 	return r
 }

@@ -120,6 +120,6 @@ func (c *Contest) Answer(q Question, to string) error {
 	if err := c.save(n); err != nil {
 		return err
 	}
-	c.log(3, said)
+	c.log(3, 0, said)
 	return nil
 }
