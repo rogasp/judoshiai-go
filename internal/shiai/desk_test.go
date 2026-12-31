@@ -18,13 +18,15 @@ import (
 // What JudoShiai 4.4.2 did with the same file and the same results: what it told the clocks, and what the
 // rows of its matches were, after each match.
 type recorded struct {
-	Sent *struct{ T, Cat, Match, Sec, Blue, White int32 }
+	At   float64 // seconds from the start
+	Sent *struct{ T, Cat, Match, Sec, Blue, White, BV, WV, BH, WH, Leg int32 }
 	Next map[int32]struct {
 		Cat, Match, Minutes, MT, GS, Rep, Rest int32
 		Pins, Flags                            []int32
 		C1, B1, W1, C2, B2, W2                 string
 	}
-	DB [][]int32
+	Boards map[int32][][9]int32
+	DB     [][]int32
 }
 
 func copied(t *testing.T, name string) *Contest {
@@ -39,28 +41,39 @@ func copied(t *testing.T, name string) *Contest {
 }
 
 func TestAsRecorded(t *testing.T) {
-	for _, name := range []string{"two-groups", "one-group"} {
+	for _, name := range []string{"two-groups", "one-group", "edge"} {
 		t.Run(name, func(t *testing.T) {
 			b, err := os.ReadFile(filepath.Join("testdata", name+".json"))
 			ok(t, err)
 			var steps []recorded
 			ok(t, json.Unmarshal(b, &steps))
-			c := copied(t, "pools.shi")
+			file := "pools.shi"
+			if name == "edge" {
+				file = "edge.shi"
+			}
+			c := copied(t, file)
 			if name == "one-group" {
 				ok(t, c.EditCategory(10012, CategoryEdit{Group: num(1)}))
 			}
-			told := map[int32]wire.NextMatch{}
+			told, boards := map[int32]wire.NextMatch{}, map[int32][]wire.Match{}
 			c.tell = func(m wire.Message) {
 				if m.Next != nil {
 					told[m.Next.Tatami] = *m.Next
+				}
+				if m.Matches != nil {
+					boards[m.Matches[0].Tatami] = m.Matches
 				}
 			}
 			ok(t, c.reorder())
 			start := c.now()
 			for at, r := range steps {
 				c.now = func() time.Time { return start.Add(time.Duration(at) * 1100 * time.Millisecond) }
+				if name == "edge" {
+					c.now = func() time.Time { return start.Add(time.Duration(r.At * float64(time.Second))) }
+				}
 				if s := r.Sent; s != nil {
-					ok(t, c.Result(Ended{Category: s.Cat, Number: s.Match, Seconds: s.Sec, BlueScore: s.Blue, WhiteScore: s.White}))
+					ok(t, c.Result(Ended{Category: s.Cat, Number: s.Match, Seconds: s.Sec, BlueScore: s.Blue, WhiteScore: s.White,
+						BlueVote: s.BV != 0, WhiteVote: s.WV != 0, BlueHansoku: s.BH != 0, WhiteHansoku: s.WH != 0, Legend: s.Leg}))
 				}
 				for mat, w := range r.Next {
 					n, ours := told[mat], [4]string{}
@@ -77,6 +90,14 @@ func TestAsRecorded(t *testing.T) {
 						t.Fatalf("step %d, mat %d:\n got %s\nwant %s", at, mat, got, want)
 					}
 				}
+				for mat, w := range r.Boards {
+					for i, m := range boards[mat] {
+						got := [9]int32{m.Tatami, m.Position, m.Category, m.Number, m.Blue, m.White, m.Flags, min(m.Rest, 1), m.Round}
+						if w[i][7] = min(w[i][7], 1); got != w[i] {
+							t.Fatalf("step %d, board %d row %d:\n got %v\nwant %v", at, mat, i, got, w[i])
+						}
+					}
+				}
 				if r.DB == nil {
 					continue
 				}
@@ -89,6 +110,9 @@ func TestAsRecorded(t *testing.T) {
 						t.Fatalf("step %d, row %d:\n got %v\nwant %v", at, i, got, w)
 					}
 				}
+			}
+			if name == "edge" {
+				return
 			}
 			places := map[string]string{"U11F-32": "Exempelmäki Låtsasdahl Påhittsson Testgren Fiktivdahl"}
 			if name == "one-group" {
@@ -109,3 +133,36 @@ func TestAsRecorded(t *testing.T) {
 	}
 }
 
+// How the pools of the recording with every kind of ending came out on JudoShiai's own sheets: wins, points and places.
+func TestPlacesAsJudoShiai(t *testing.T) {
+	c := copied(t, "ended.shi")
+	b := c.book()
+	for name, want := range map[string]string{
+		"U11-30":    "U11-301 0 0",
+		"U11-34":    "U11-342 2 200, U11-341 0 0",
+		"U13-42":    "U13-422 2 101, U13-421 1 10",
+		"U13-46":    "U13-466 4 201, U13-461 3 111, U13-463 3 100, U13-465 2 200, U13-462 2 1, U13-464 1 0",
+		"U15-55":    "U15-552 1 100, U15-551 1 100, U15-553 1 100",
+		"U18-66":    "U18-663 5 2, U18-664 4 100, U18-661 3 101, U18-667 3 0, U18-666 2 100, U18-665 2 1, U18-662 1 0",
+		"U15F-52":   "U15F-521 1 100, U15F-522 1 100, U15F-523 1 100",
+		"U18F-57":   "U18F-573 2 101, U18F-574 1 1, U18F-571 0 0, U18F-572 0 0",
+		"Kort-50":   "Kort-504 2 110, Dubbel 2 0, Kort-502 1 0, Kort-503 1 0",
+		"U13F-44":   "U13F-441 1 100, U13F-443 1 100, Dubbel 1 10",
+		"U11F-32":   "U11F-325 3 300, U11F-324 2 101, U11F-321 2 101, U13-462 1 10, U11F-322 1 0",
+		"Senior-73": "Senior-732 1 100, Senior-733 1 100, Senior-731 1 100",
+	} {
+		k := *c.category(name)
+		p := b.standing(k, c.data.fights)
+		var got []string
+		for i := 1; i <= int(p.n); i++ {
+			w := p.place[i]
+			got = append(got, fmt.Sprint(p.who[w].Last, " ", p.wins[w], " ", sumText(p.points[w])))
+		}
+		if s := strings.Join(got, ", "); s != want {
+			t.Errorf("%s:\n got %s\nwant %s", name, s, want)
+		}
+		if tie := name == "Senior-73"; p.tie[0] != tie || cat(c, name).Is != map[bool]string{true: "tie", false: "done"}[tie] {
+			t.Errorf("%s: %s", name, cat(c, name).Is)
+		}
+	}
+}
