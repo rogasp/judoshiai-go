@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -113,9 +113,9 @@ function catRow(c, wide) {
   const name = [make("span", { className: "tri", textContent: isOpen(c) ? "⌄" : "›" }), make("span", { className: "n", textContent: (c.short ? "! " : "") + (c.name || " ") })];
   let e;
   if (wide) {
-    const at = { last: name, first: [c.system], year: [`[${c.all.length}]`], belt: [mat(c)], club: extra().count ? [weighed(c)] : [], weight: [`${_("Group")} ${c.group}`] };
+    const at = { last: name, first: [c.system], year: [`[${c.all.length}]${c.paper ? "P" : ""}`], belt: [mat(c)], club: extra().count ? [weighed(c)] : [], weight: [`${_("Group")} ${c.group}`] };
     e = rowOf("tr", `c${c.name}`, catClass(c), ...shownColumns().map(([k, , , m]) => make("td", { className: `${m ?? ""}${k === "year" && c.all.length < 3 ? " few" : ""}` }, ...(at[k] ?? []))));
-  } else e = rowOf("div", `c${c.name}`, catClass(c), make("span", {}, ...name), make("small", {}, extra().count ? weighed(c) : `[${c.all.length}]`, ` ${mat(c)}`));
+  } else e = rowOf("div", `c${c.name}`, catClass(c), make("span", {}, ...name), make("small", {}, extra().count ? weighed(c) : `[${c.all.length}]${c.paper ? "P" : ""}`, ` ${mat(c)}`));
   if (c.is) e.dataset.is = c.is;
   e.setAttribute("aria-expanded", String(!!isOpen(c)));
   return e;
@@ -277,9 +277,17 @@ $("body").addEventListener("keydown", (e) => {
 });
 
 /* dialogs */
+let after = null; // Print in a window saves first, as in JudoShiai
+const saveAnd = (act) => () => { after = act; $("box-ok").click(); };
 function dialog(title, body, ok, ...buttons) {
   for (const b of document.querySelectorAll(".act .more")) b.remove();
-  box(title, body, ok);
+  after = null;
+  box(title, body, ok && (async () => {
+    const wrong = await ok(), then = after;
+    after = null;
+    if (!wrong && then) setTimeout(then, 50);
+    return wrong;
+  }));
   $("box-cancel").after(...buttons.map(([t, act]) => make("button", { type: "button", className: "more", textContent: t, onclick: act })));
   $("box-body").scrollTop = 0;
 }
@@ -310,6 +318,7 @@ function editPerson(p, inCategory = "?") {
     regCategory: input(p.reg), category: select([...new Set(["?", ...list.cats.map((c) => c.name)])].map((c) => [c, c]), p.cat), weight: input(kg(p.weight), { inputMode: "decimal" }),
     seeding: select([[0, _("No seeding")], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, n])], p.seeding), clubSeeding: input(p.clubSeeding, num), id: input(p.id), coachID: input(p.coach),
     gender: select([[0, "?"], [1, _("Male")], [2, _("Female")]], p.gender), control: select([[0, "?"], [1, _("OK")], [2, _("NOK")]], p.control), hansokuMake: check(p.out), hide: check(p.hide) };
+  let who = p.i;
   const comment = p.comment.map((c) => input(c)), numbers = new Set(["birthYear", "belt", "seeding", "clubSeeding", "gender", "control"]);
   const value = (k) => numbers.has(k) ? whole(f[k]) : f[k].type === "checkbox" ? f[k].checked : f[k].value.trim();
   const before = Object.fromEntries(Object.keys(f).map((k) => [k, value(k)])), said = comment.map((c) => c.value).join("\n");
@@ -332,8 +341,9 @@ function editPerson(p, inCategory = "?") {
       $("body").querySelector(".on")?.scrollIntoView({ block: "nearest" });
       toast(`${now.first} ${now.last} ${_("saved")}`.trim());
     }
+    who = r.index;
     return "";
-  }, [_("Print"), () => note(_("Not built yet."))]);
+  }, [_("Print"), saveAnd(() => results.cards([who]))]);
   if (isNew) f.last.focus();
   else if (!touch.matches) { f.weight.focus(); f.weight.select(); }
 }
@@ -349,7 +359,7 @@ function editCategory(c) {
     if (c && body.name && open.has(c.name)) open.add(name.value.trim());
     const r = await ask("category", body);
     return r.ok ? "" : tell(r.error);
-  }, [_("Print"), () => note(_("Not built yet."))], [_("Edit"), () => note(_("Not built yet."))]);
+  }, [_("Print"), saveAnd(() => { const k = list.cats.find((k) => k.name === name.value.trim()); if (k?.i) results.sheets("sheets", [k]); })], [_("Edit"), () => note(_("Not built yet."))]);
   if (!touch.matches || !c) name.focus();
 }
 function search() {
@@ -519,17 +529,23 @@ async function drawing(list) {
   toast((r.n ? `${r.n} ${_("categories drawn")}` : _("Nothing to draw")) + (r.not?.length ? `. ${_("Cannot be drawn by this program yet")}: ${r.not.slice(0, 5).join(", ")}${r.not.length > 5 ? "..." : ""}` : ""));
 }
 const says = async (path, body) => { const r = await ask(path, body); if (!r.ok) toast(tell(r.error)); };
-const chosenCats = (c) => { const all = list.cats.filter((k) => k.i && chosen.has(`c${k.name}`)).map((k) => k.i); return all.length ? all : [c.i]; };
+const chosenRows = (c) => { const all = list.cats.filter((k) => k.i && chosen.has(`c${k.name}`)); return all.length ? all : [c]; };
+const chosenCats = (c) => chosenRows(c).map((k) => k.i);
 const drawn = (c) => !!day.day?.cats.find((k) => k.i === c.i)?.n;
 const begun = (c) => !!day.day?.cats.find((k) => k.i === c.i)?.all.done;
 const rowMenu = (c, before) => [
   item("Expand All", () => { open = new Set(list.cats.map((c) => c.name)); draw(); }), item("Collapse All", () => { open.clear(); draw(); }), null,
   [dots("Move Competitors to Category"), () => move()],
   ...(!drawn(c) ? [item("Move Competitors Here", async () => { if (before.length) many(await ask("move", { list: before.map((p) => p.i), to: c.name }), "moved to"); }), not("Compose Unofficial Category"), null,
-    item("Draw Selected", () => drawing(chosenCats(c))), not("Draw and Print Selected"), item("Draw Manually", () => day.drawByHand(c.i, false)), null]
+    item("Draw Selected", () => drawing(chosenCats(c))), item("Draw and Print Selected", () => results.drawAndPrint(chosenRows(c))), item("Draw Manually", () => day.drawByHand(c.i, false)), null]
     : begun(c) ? [] : [null, item("Remove Drawing", () => says("undraw", { index: c.i })), item("Edit Drawing", () => day.drawByHand(c.i, true)), null]),
   not("Copy Competitors"), ...(drawn(c) ? [] : [item("Remove Competitors", async () => many(await ask("remove", { list: people().map((p) => p.i) }), "removed. They can be restored.")), null]),
-  item("Show Sheet", () => day.showSheet(c.i)), ...["Print Selected Sheets (Printer)", "Print Selected Sheets (PDF)", "Print Selected Weigh-in Sheets", "Print Selected Medal Sheets", "Print Selected Accreditation Cards"].map(not), null,
+  item("Show Sheet", () => day.showSheet(c.i)), ...(c.i ? [item("Print Selected Sheets (Printer)", () => results.sheets("sheets", chosenRows(c))), item("Print Selected Sheets (PDF)", () => results.sheets("sheets", chosenRows(c), true)),
+    item("Print Selected Weigh-in Sheets", () => results.sheets("weigh", chosenRows(c))), item("Print Selected Medal Sheets", () => results.sheets("medal", chosenRows(c)))] : []),
+  item("Print Selected Accreditation Cards", () => { // in the order of the list
+    const shown = groups().flatMap((k) => k.people), some = shown.filter((p) => chosen.has(`p${p.i}`) || chosen.has(`c${p.cat}`));
+    results.cards((some.length ? some : shown.filter((p) => p.cat === c.name)).map((p) => p.i));
+  }), null,
   [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, not("Color..."),
 ];
 setMenus({
@@ -537,12 +553,12 @@ setMenus({
   competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
-    item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, not("Print Accreditation Cards")],
+    item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, item("Print Accreditation Cards", need(() => results.cards([])))],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
-    not("Init Colors"), not("Show Colors"), null, not("Print All"), not("Print All (PDF)"), not("Print Matches (CSV)"), null, item("Properties", need(() => classes())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
+    not("Init Colors"), not("Show Colors"), null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => classes())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
   drawing: () => [item("Draw All Categories", need(() => drawing([])))],
-  results: () => ["Print All (Web And PDF)", "Print Schedule", "Copy to Server", "Run Script", "GDPR"].map(not),
+  results: () => [not("Print All (Web And PDF)"), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), not("GDPR")],
   pref: () => [not("Communication"), item("Language Selection", () => $("lang").click()), not("Club Text Selection"), not("Name Format"), not("Sheet Layout"), item("Show", columns), null,
     [_("Automatic Sheet Update"), () => store(localStorage, "main-sheet", sheetFollows() ? "" : "1"), sheetFollows()], not("Mirror Tatami Order"), not("Alpha tatami (eg. A, B, etc.)"),
     [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), not("Scale Serial Interface"), not("Move Medal Matches"), null,
@@ -576,7 +592,8 @@ function entry() {
     if (r.ok) location.reload(); else { wrong.textContent = tell(r.error); word.select(); }
   } }, make("div", { className: "go" }, word, make("button", { textContent: _("Log in") })), wrong);
 }
-day.start({ draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
+day.start({ print: (c) => results.sheets("sheets", [c]), draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
+results.start({ dialog, form, select, input, ask, toast, drawing, belts: () => !hidden.has("belt") });
 await state();
 speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });
 small.onchange = draw;

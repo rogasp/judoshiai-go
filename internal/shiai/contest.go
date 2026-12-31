@@ -42,6 +42,7 @@ type Contest struct {
 	told   []Told           // the last ones
 	faults bool             // deviations D-58 and D-63: on only where it is compared with JudoShiai
 	drafts map[int64]*draft // draws by hand that are not saved yet
+	prints map[int32]bool   // categories whose sheets are printed, until something in them changes. Not in the file, as in JudoShiai.
 	still  atomic.Bool      // the preference Automatic Match Delay is off
 }
 
@@ -52,7 +53,7 @@ func (p Problem) Error() string { return p.Text + "|" + p.About }
 
 func open(name string, s Store, draw int, changed func(), log func(int, int32, string)) (*Contest, error) {
 	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} },
-		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, calls: map[int32]call{}, named: map[int32]wire.Name{}}
+		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, prints: map[int32]bool{}, calls: map[int32]call{}, named: map[int32]wire.Name{}}
 	if err := c.load(); err != nil {
 		return nil, err
 	}
@@ -214,6 +215,12 @@ func (c *Contest) save(n Change) error {
 	}
 	d.Categories = append(d.Categories, n.AddCat...)
 	d.Categories = slices.DeleteFunc(d.Categories, func(k Category) bool { return slices.Contains(n.DropCat, k.Index) })
+	for _, f := range n.Fights {
+		delete(c.prints, f.category&0xffff)
+	}
+	for _, i := range slices.Concat(n.DropCat, n.Undrawn) {
+		delete(c.prints, i)
+	}
 	d.fights = slices.DeleteFunc(d.fights, func(f fight) bool { return slices.Contains(n.DropCat, f.category&0xffff) })
 	for k, v := range n.Info {
 		d.Info[k] = v
@@ -866,6 +873,7 @@ type CatRow struct {
 	Known  bool   `json:"known"` // the weights and ages of the competition have it
 	Team   bool   `json:"team"`
 	Short  bool   `json:"short,omitempty"` // drawn before all of its competitors came
+	Paper  bool   `json:"paper,omitempty"` // its sheet is printed
 }
 
 // ManyRow is an athlete in the list.
@@ -987,7 +995,7 @@ func (c *Contest) List() List {
 		s, n := is[k.Index], count[k.Name]
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
 			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0,
-			Short: k.System != 0 && k.Count < n}
+			Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index]}
 		switch {
 		case k.Deleted&poolTie != 0 || c.tie(k):
 			r.Is = "tie"

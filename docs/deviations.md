@@ -58,9 +58,9 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-39 | Main program | Cuts long names of clubs when an athlete is saved, at about 30 bytes | Saves the whole name | fault | 2026-12-30 |
 | D-40 | Main program | Search in a window of its own | Also a bar that searches name, club, country and category while you type, and shows only those without a weight | toggle: Search bar and filter | 2026-12-30 |
 | D-41 | Main program | The number of competitors in a category | How many of them are weighed | toggle: Count the weighed | 2026-12-30 |
-| D-42 | Main program | In a new competition a hold never gives yuko, though the rules are those of 2025, until the ages and weights are reset | Yuko after 5 seconds from the start | fault | 2026-12-31 |
+| D-42 | Main program | The first time a file without its own rules is open, the rules of 2018 count though those of 2025 are chosen: a hold never gives yuko, Y is grey in *Set score*, an ippon is 10 points instead of 100, and those of the one who loses are not shown. It lasts until the file is opened again | The rules of 2025 from the start, as the original has them after the file is opened again | fault | 2026-12-31 |
 | D-43 | Main program | On Sheets the names of the categories lie on top of each other above the next matches | They stand after *Match* and *Next* | fault | 2026-12-31 |
-| D-44 | Main program | A long name, a number over 99 or a long title is written over what is beside it, on Sheets and Matches | It is written a little smaller, and cut if that is not enough | fault | 2026-12-31 |
+| D-44 | Main program | A long name, a number over 99 or a long title is written over what is beside it, on Sheets and Matches, and on paper | It is written a little smaller, and cut if that is not enough | fault | 2026-12-31 |
 | D-45 | Main program | A category is moved to another mat by dragging it | With a mouse the same. A finger held on it opens the menu, where the mat and the group are chosen | touch | 2026-12-31 |
 | D-46 | Main program | All the mats beside each other | On a phone one at a time, and the sheet, trees too, keeps a size that can be read and is wider than the screen | touch | 2026-12-31 |
 | D-47 | Main program | The column for categories without a mat is headed "Tatami 0" | "Unlocated", the text JudoShiai has for it but never shows | fault | 2026-12-31 |
@@ -81,6 +81,12 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-62 | Main program | *X*, when the next match on the mat has not got both its athletes: another match than the next one may lose or get the comment *Preparing* | The next one is to be prepared, as otherwise | fault | 2026-12-31 |
 | D-63 | Main program | With equal scores the one with fewer shido wins, whatever rules are chosen, though the clock knows better | Not with the rules of 2018 and 2025: nobody has won until there is a score, hansoku-make or *Hantei* | fault | 2026-12-31 |
 | D-64 | Results | Any letter the computer has | In the files (PDF and PNG) the letters of Liberation Sans: Latin, Greek, Cyrillic and Hebrew. Arabic letters in a name become question marks, and with Persian chosen the words on the sheets are English. What is printed from the browser has every letter the browser has | needed | 2026-12-31 |
+| D-65 | Results | The medal sheet does not say which category it is for, and is empty after four pools | The category stands in the empty row at the top, and the sheet is filled in for every system | fault | 2026-12-31 |
+| D-66 | Results | On the weigh-in sheets and medal sheets the names begin at different places, and a long one is written over the next column | They begin at the same edge. A long one is a little smaller, or cut | fault | 2026-12-31 |
+| D-67 | Results | In the schedule the grey fields for every other hour are drawn over the text, and lines go through it | The text is on the grey, between the lines | fault | 2026-12-31 |
+| D-68 | Results | The program prints itself, also straight *To Default Printer* | *Printer* opens a page and the browser's own window, where the printer is chosen. A web page cannot print without it, so *To Default Printer* is not there. A PDF is among the files the browser has fetched | browser | 2026-12-31 |
+| D-69 | Results | On the accreditation cards the club is written over the category when its name is longer than a few letters | The club begins after the category, and is cut if there is no room | fault | 2026-12-31 |
+| D-70 | Results | A quote in a name breaks the line in the file of the matches | It is written twice, as spreadsheets want it | fault | 2026-12-31 |
 
 ## Changes
 
@@ -88,6 +94,8 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-65 to D-70 new, with printing. D-44 is for paper too. The row for D-42 says all that the fault does: it was seen
+  when the sheets of the original were laid beside ours.
 - D-64 new, with the fifth part of the main program: results and printing.
 - D-63 new, found by Roger when a score was set by hand.
 - D-62 new, found when JudoShiai was run in random order.

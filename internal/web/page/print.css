@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+@page{size:A4 portrait;margin:0}
+body{margin:0;background:#8b929c}
+div{position:relative;width:210mm;height:297mm;margin:4mm auto;overflow:hidden;background:#fff}
+svg{display:block;width:100%;height:100%}
+.turned svg{position:absolute;left:0;top:297mm;width:297mm;height:210mm;transform:rotate(-90deg);transform-origin:0 0}
+@page card{size:auto;margin:0}
+div.card{page:card;width:max-content;height:auto}.card svg{width:auto;height:auto}
+@media screen and (max-width:230mm){div:not(.card){width:100vw;height:141.4vw;margin:2vw 0}.turned svg{top:141.4vw;width:141.4vw;height:100vw}}
+@media print{body{background:none}div{margin:0!important;break-after:page}div:not(.card){width:210mm;height:296.9mm}div:last-of-type{break-after:auto}.turned svg{top:297mm;width:297mm;height:210mm}}
