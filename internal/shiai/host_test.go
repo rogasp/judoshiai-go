@@ -338,7 +338,7 @@ func TestRoom(t *testing.T) {
 	if _, err := h.Upload("large", bytes.NewReader(make([]byte, 5<<20))); err == nil || !strings.Contains(err.Error(), "full") {
 		t.Error("a file larger than the room:", err)
 	}
-	if left := h.left(); left != h.Room {
+	if left := h.Left(); left != h.Room {
 		t.Error("the refused file is still there:", left)
 	}
 	for i := range 100 {
@@ -346,8 +346,8 @@ func TestRoom(t *testing.T) {
 			break
 		}
 	}
-	if err == nil || h.left() == 0 {
-		t.Error("no end to new competitions:", err, h.left())
+	if err == nil || h.Left() == 0 {
+		t.Error("no end to new competitions:", err, h.Left())
 	}
 	_ = h.Close()
 }

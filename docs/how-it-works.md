@@ -16,6 +16,8 @@ it said last. What a page does goes back as small POST requests.
 | `internal/wire` | JudoShiai's messages, to and from bytes |
 | `internal/link` | One connection to JudoShiai: finds it, comes back after a break, keeps what is not sent |
 | `internal/shiai` | The main program: the competition, its rules, the file and those who connect |
+| `internal/paper` | Pages as PDF, PNG and SVG |
+| `internal/results` | The folder with the web pages, and when they are written again |
 | `internal/weigh` | The scale, and the settings all parts share |
 | `internal/info` | The info board |
 | `internal/timer` | The clock's side in the hall: who runs which mat, results, and those who listen to a JudoTimer |

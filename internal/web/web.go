@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/weigh"
@@ -34,6 +35,7 @@ type Options struct {
 	Board   *info.Board
 	Timer   *timer.Host
 	Main    *shiai.Host
+	Results *results.Keeper // the web pages with the results, nil without them
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -80,7 +82,7 @@ func Handler(o Options) http.Handler {
 	})
 	o.board(m)
 	o.timer(m)
-	o.main(m)
+	o.main(m, files)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
 		s, err := o.station(r.Station)
@@ -209,7 +211,7 @@ func pageFile(files fs.FS, name string) []byte {
 
 var mainLink = regexp.MustCompile(`<a href="main">.*</a>\n`)
 
-var ownFile = regexp.MustCompile(`"([a-z]+\.(?:js|css))"`)
+var ownFile = regexp.MustCompile(`"((?:\.\./)?[a-z]+\.(?:js|css))"`)
 
 // guard keeps other web sites from using the page through someone's browser.
 func (o Options) guard(next http.Handler) http.Handler {

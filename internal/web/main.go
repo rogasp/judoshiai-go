@@ -5,6 +5,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net/http"
 	"strconv"
 
@@ -36,7 +37,7 @@ func reply(w http.ResponseWriter, v any) {
 }
 
 // main adds what the main program needs.
-func (o Options) main(m *http.ServeMux) {
+func (o Options) main(m *http.ServeMux, files fs.FS) {
 	if o.Main == nil {
 		return
 	}
@@ -51,6 +52,8 @@ func (o Options) main(m *http.ServeMux) {
 	get := func(path string, do http.HandlerFunc) { m.HandleFunc("GET /main/"+path, a.only(do)) }
 	set := func(path string, do http.HandlerFunc) { m.HandleFunc("POST /main/"+path, a.only(do)) }
 
+	o.print(get, set, pageFile(files, "print.html"))
+	o.site(get, set)
 	get("events", func(w http.ResponseWriter, r *http.Request) {
 		changed, stop := o.Main.Watch()
 		defer stop()
@@ -118,7 +121,14 @@ func (o Options) main(m *http.ServeMux) {
 	})
 	set("extras", post(func(r shiai.Extras) (any, error) {
 		defer o.Main.Again()
-		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Extra = r; return nil })
+		if err := o.Host.Change(func(s *weigh.Settings) error { s.Main.Extra = r; return nil }); err != nil {
+			return nil, err
+		}
+		if o.Results != nil { // the new page with the results comes or goes
+			_, err := o.Results.Again()
+			return nil, err
+		}
+		return nil, nil
 	}))
 
 	type person struct {

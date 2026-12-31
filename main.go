@@ -23,6 +23,7 @@ import (
 	"judoshiaigo/internal/demo"
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/web"
@@ -74,6 +75,7 @@ func run() error {
 	}
 	folder, listen := filepath.Join(dir, "competitions"), func() (net.Listener, error) { return shiai.Listen(at, wire.Port) }
 	var main *shiai.Host
+	var pages *results.Keeper
 	shown := host.Address // what the boards and clocks follow
 	if *trial {
 		listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
@@ -122,8 +124,10 @@ func run() error {
 		}
 		main.Still = func() bool { return host.Settings().Main.Still }
 		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
+		pages = &results.Keeper{Host: main, Dir: filepath.Join(dir, "results"), Saved: func() shiai.Settings { return host.Settings().Main }}
 		if *trial {
 			main.Room = 16 << 20
+			pages.Dir, pages.Room = filepath.Join(folder, "results"), main.Left
 			err = example(main)
 		} else {
 			reopen(host, main)
@@ -131,6 +135,10 @@ func run() error {
 		if err != nil {
 			return err
 		}
+	}
+
+	if pages != nil {
+		go pages.Run(ctx)
 	}
 
 	board := info.New(shown)
@@ -156,16 +164,16 @@ func run() error {
 		shiai.Timed = clocks.Owned
 		go shiai.Serve(l)
 		go shiai.Play(ctx, 20*time.Second)
-		pages, err := net.Listen("tcp", "127.0.0.1:0")
+		sheets, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			return err
 		}
-		go func() { _ = http.Serve(pages, shiai.Web()) }()
+		go func() { _ = http.Serve(sheets, shiai.Web()) }()
 		board.Web = func() string {
 			if shown() != *node {
 				return ""
 			}
-			return "http://" + pages.Addr().String()
+			return "http://" + sheets.Addr().String()
 		}
 		*node = l.Addr().String()
 	case *node == "":
@@ -202,7 +210,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Main: main, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Main: main, Results: pages, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {

@@ -152,6 +152,9 @@ type Settings struct {
 	Password string `json:"password"`         // for other devices, not as it was typed
 	Extra    Extras `json:"extra"`
 	Still    bool   `json:"still"` // Automatic Match Delay is off
+	// For the web pages with the results.
+	Links  []ExtraLink `json:"links,omitempty"`
+	Limits AgeLimits   `json:"limits"`
 }
 
 // Extras are what JudoShiai does not have. All of it is off until someone turns it on.
@@ -160,5 +163,6 @@ type Extras struct {
 	Count bool `json:"count"` // how many of a category are weighed (deviation D-41)
 	Place bool `json:"place"` // the place has a column of its own (deviation D-51)
 	Rest  bool `json:"rest"`  // the rest is counted down on the tab Matches (deviation D-61)
+	Site  bool `json:"site"`  // a new page with the results, for phones too (deviation D-73)
 	Weigh bool `json:"weigh"` // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

@@ -133,13 +133,16 @@ function coming(m, t) {
   }
   return section;
 }
+const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg>';
 export function sheets() {
   const c = category(sheet);
   const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { turnTo(k.i); main.draw(); } }));
   const next = div("nxt", ...day.mats.map((m, i) => coming(m, i + 1)));
   const is = c?.sheet || c?.pages, leaf = c?.sheet ? paper(c) : c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
-  if (small.matches) return div("sg", div("pt", ...list), is ? div("wide", leaf) : leaf, next);
-  return div("sg", leaf, div("sc", ...list), next);
+  const print = make("button", { type: "button", className: "prn", title: _("Print"), aria: { "aria-label": _("Print") }, onclick: () => main.print(c), innerHTML: PRINTER });
+  if (!c) print.hidden = true;
+  if (small.matches) return div("sg", div("pt", ...list), is ? div("wide", print, leaf) : leaf, next);
+  return div("sg", print, leaf, div("sc", ...list), next);
 }
 
 /* the categories by mat: a box is as high as its matches are many */

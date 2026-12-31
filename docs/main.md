@@ -3,8 +3,8 @@
 Where the competition itself is run: `/main`. It is being built in parts. The first was the competitors,
 the categories and the weigh-in. The second is a competition in pools, from the draw to the places. The third is
 knockouts with every kind of repechage, and double and quadruple pools. The fourth is what is done by hand during the
-day: results, the order of the matches and the draw. Teams and systems of your own
-still need JudoShiai.
+day: results, the order of the matches and the draw. The fifth is [results and printing](results.md). Teams and systems of
+your own still need JudoShiai.
 
 The competition is a `.shi` file, the same as in JudoShiai 4.4.2, so it can be opened there at any time.
 **Only one program at a time may have the file open.** Close it here first: *Tournament, Quit*.
@@ -40,6 +40,8 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Categories*, menu: *Move Matches* moves whole rounds to another mat. They are there in a paler colour.
 - *Tatami 1, 2...:* all the matches of a mat, by group and category, with results. Right button on the points or the
   score: *Set score* for that side. On the time: *Set time*. Elsewhere: the comment. With a finger all of it is in the menu.
+- *Print* in the row menus, *Print All*, *Print Schedule*, *Print Accreditation Cards*, the matches as CSV and the web pages
+  with the results: [results.md](results.md).
 - *Preferences:* which columns to show, *Automatic Sheet Update* (off, for each screen: the sheet follows the
   results), *Automatic Match Delay* (on: spreads the matches so that everyone can rest), the password, extra functions.
 
@@ -53,7 +55,7 @@ weight is saved in the competition at once. With no competition open, the progra
 before. If JudoShiai runs on the same computer a competition cannot be opened: the port is taken.
 
 Clocks get the next match and send the result back; boards get the matches to come. That goes for our own and
-for real JudoTimer and JudoInfo. Brackets are not sent yet, and the web pages of JudoShiai (port 8088) are not
+for real JudoTimer and JudoInfo. Brackets are not sent yet, and the web server of JudoShiai (port 8088) is not
 here. A program that sends a whole new athlete over the protocol (`EDIT_OP_SET`) is not listened to.
 
 ## Who may use it
