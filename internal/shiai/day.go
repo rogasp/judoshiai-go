@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows sheets.c, category-graph.c, match-graph.c, match-data.c and matches.c in JudoShiai, see NOTICE.
+// Follows sheets.c, category-graph.c, match-table.c, match-data.c and matches.c in JudoShiai, see NOTICE.
 
 package shiai
 

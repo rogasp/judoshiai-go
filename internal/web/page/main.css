@@ -94,6 +94,7 @@ body:has(.drag){cursor:grabbing}
 .sh.wide .hd{font-size:.8em}
 /* the day by hand */
 .mb[data-match],.lm [data-row]{cursor:pointer}.lm [data-row],.tl [data-row]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mb[data-match]{min-height:calc(5.2em + 1px);align-content:start}#box:has(.score){width:max-content;max-width:96vw}
 .mb.to-a{box-shadow:0 -4px 0 #00f}.mb.to-b{box-shadow:0 4px 0 #00f;position:relative}.mb.lift{background:#808080}
 .score{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:end;margin:0 0 6px}.score label{display:grid;gap:2px;justify-items:center}.score label>select{width:auto}.score input[type=checkbox]{height:calc(var(--h) - 4px)}
 .num{display:flex}#box .num input{width:52px;height:calc(var(--h) - 4px);border-radius:5px 0 0 5px;text-align:center;appearance:textfield}.num input::-webkit-inner-spin-button{appearance:none}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows sheets.c, category-graph.c, match-graph.c, matches.c and popup-menu.c in judoshiai/, see NOTICE.
+// Follows sheets.c, category-graph.c, match-table.c, matches.c, popup-menu.c and drawing.c in judoshiai/, see NOTICE.
 // The tabs Sheets, Categories, Matches and one for each mat. The program works everything out: this shows it.
 const VERSION = new URL(import.meta.url).search;
 const { $, make, _, sheetText, showMenu, settings } = await import("./common.js" + VERSION);
@@ -226,11 +226,12 @@ function lift(e) {
   drag(e, m, (at, y) => {
     for (const o of document.querySelectorAll(".to-a,.to-b")) o.classList.remove("to-a", "to-b");
     b.classList.add("lift");
-    const over = at?.closest?.("[data-match]");
-    if (!over || over === b) return [null, name];
+    const over = at?.closest?.("[data-match]"), column = !at?.closest?.("h4,.w") && at?.closest?.("[data-column]");
+    if (over === b || !over && !column) return [null, name];
+    if (!over) return [{ mat: +column.dataset.column, place: column.querySelectorAll("[data-match]").length + 1, after: false }, name];
     const r = over.getBoundingClientRect(), after = r.bottom - y < y - r.top;
     over.classList.add(after ? "to-b" : "to-a");
-    return [{ mat: +over.dataset.col, place: +over.dataset.place, after }, `${name} (${over.dataset.place})`];
+    return [{ mat: +over.dataset.col, place: +over.dataset.place, after }, name];
   }, (to) => does("drop", { ...m, ...to }));
 }
 async function does(path, body) {
@@ -380,7 +381,7 @@ export function matches() {
     return div(`q ${m.why[side]}`, ...(p ? [span(p.first), make("b", { textContent: p.last }), span(p.club)] : []));
   };
   const box = (m, k, t) => {
-    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${c?.mat ?? 0}${round ? `:${round}` : ""}` : round : `T${m.mat || c?.mat || 0}${round ? `:${round}` : ""}`;
+    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${c?.mat ?? 0}${round ? `:${round}` : ""}` : round : `T${c?.mat ?? 0}`;
     const at = t && k === 0 && settings.main?.rest ? day.mats[t - 1] : null, // deviation D-61
        wait = at ? at.until - now() : 0;
     const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
@@ -393,9 +394,10 @@ export function matches() {
     e.onclick = () => { if (w) seen[t] = key; main.draw(); };
     return e;
   };
-  const [tabs, all] = columns(_("Delayed"), (t) => t
+  const column = (t, e) => { e.dataset.column = t; return e; };
+  const [tabs, all] = columns(_("Delayed"), (t) => column(t, t
     ? div("", make("h4", { textContent: tatami(t) }), winner(t), ...(day.mats[t - 1].not ? [make("p", { textContent: _("Not built yet.") })] : []), ...day.mats[t - 1].next.map((m, k) => box(m, k, t)))
-    : div("", make("h4", { textContent: _("Delayed") }), ...day.delayed.map((m, k) => box(m, k, 0))));
+    : div("", make("h4", { textContent: _("Delayed") }), ...day.delayed.map((m, k) => box(m, k, 0)))));
   const e = div("mg", ...all);
   e.addEventListener("pointerdown", lift);
   return tabs ? make("div", {}, tabs, e) : e;
@@ -447,7 +449,7 @@ export function menuAt(e, finger) {
     const c = category(+at("match")), m = { cat: +at("match"), n: +at("n") }, col = +at("col"), mat = col || day.delayed.find((o) => o.cat === m.cat && o.n === m.n)?.mat || c?.mat;
     const freeze = (text, what) => item(text, () => does("freeze", { what, mat, ...m }));
     items = [...(finger ? [[`${_("Move to")}...`, () => moveTo({ ...m, col }, `${c?.name} #${m.n}`)], null] : []), ...comments(m, "Remove delay", false), null, freeze("Freeze match order", "freeze"), freeze("Unfreeze exported", "exported"), freeze("Unfreeze imported", "imported"), freeze("Unfreeze this", "this"),
-      ...(c ? [null, item("Show Sheet", () => showSheet(c.i))] : [])];
+      ...(c ? [item("Show Sheet", () => showSheet(c.i))] : [])];
   } else if (tab.startsWith("Tatami") && at("row")) {
     const c = category(+at("in")), m = c?.matches.find((o) => o.n === +at("row")), what = at("sets");
     if (!m) return false;
