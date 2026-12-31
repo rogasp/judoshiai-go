@@ -16,13 +16,24 @@ const (
 	seededMates = 100000 // drawn before those with ordinary club mates
 )
 
-// drawn is an athlete while the draw is made. Athletes and places are counted from 1.
-type drawing struct {
-	who    []drawnOne // [0] is nobody
-	places []int      // who is there, 0 for nobody
-	last   int        // drawn last, seeded ones not counted
-	dice   func(int) int
+// options are the choices of a category that the draw depends on.
+type options struct {
+	system int32
+	draw   int  // the national drawing system
 	noByes bool // seeded athletes count as others once they are placed
+	fixed  bool // the places of seeded athletes are given
+	first  bool // the last numbers are left empty
+}
+
+// drawing is a draw while it is made. Athletes and places are counted from 1.
+type drawing struct {
+	options
+	who     []drawnOne // [0] is nobody
+	places  []int      // who is there, 0 for nobody
+	last    int        // drawn last, seeded ones not counted
+	count   int        // how many have been drawn
+	firstAt int        // where the first one is, if seeded
+	dice    func(int) int
 }
 
 type drawnOne struct {
@@ -42,11 +53,15 @@ func (d *drawing) mates(a, b int) (same int) {
 	return same
 }
 
-// drawPool puts the athletes of a pool in their places: seeded ones so that they meet in the last match, and
-// those from the same club or country so that they meet early.
-func drawPool(list []Person, noByes bool, dice func(int) int) []int32 {
+// drawPlaces puts the athletes in their places: in a pool so that the seeded ones meet in the last match and
+// those from the same club or country early, in a knockout so that all of them meet late.
+func drawPlaces(list []Person, o options, dice func(int) int) []int32 {
 	n := len(list)
-	d := &drawing{who: make([]drawnOne, n+1), places: make([]int, n+1), dice: dice, noByes: noByes}
+	size := n
+	if o.system >= knockout && o.system < knockout+5 {
+		size = 8 << (o.system - knockout)
+	}
+	d := &drawing{options: o, who: make([]drawnOne, n+1), places: make([]int, size+1), dice: dice}
 	for i, p := range list {
 		d.who[i+1].Person = p
 	}
@@ -73,10 +88,20 @@ func drawPool(list []Person, noByes bool, dice func(int) int) []int32 {
 		i := d.next()
 		at := d.placeFor(i)
 		d.places[at], d.who[i].placed = i, true
+		if d.count++; d.count == 1 && d.who[i].Seeding != 0 {
+			d.firstAt = at
+		}
 	}
-	out := make([]int32, n+1)
+	d.next() // JudoShiai looks for one more
+	if d.tree() {
+		d.improve()
+	}
+	out := make([]int32, size+1)
 	for at, i := range d.places[1:] {
-		out[at+1] = d.who[i].Index
+		out[at+1] = bye
+		if i != 0 {
+			out[at+1] = d.who[i].Index
+		}
 	}
 	return out
 }
@@ -156,23 +181,105 @@ func (d *drawing) free(mask int) int {
 	return 0
 }
 
+func (d *drawing) tree() bool {
+	return len(d.places) > 8 && d.system >= knockout && d.system < knockout+5
+}
+
 func (d *drawing) placeFor(i int) int {
-	n, at := len(d.places)-1, 0
+	if d.tree() {
+		return d.inTree(i)
+	}
+	n, at, all := len(d.places)-1, 0, 0xfff
+	if d.system == systemFourPools {
+		all = 0xfffff
+	}
 	if d.who[i].Seeding != 0 {
-		taken, good := 0, [mostInPool + 1]int{0, 0, 0x3, 0x6, 0x6, 0x12, 0x22, 0x50}[n]
+		taken, most := 0, int32(4)
+		if d.system == systemFourPools {
+			most = seeds
+		}
 		for p, w := range d.places {
-			if s := d.who[w].Seeding; w != 0 && s >= 1 && s <= 4 {
+			if s := d.who[w].Seeding; w != 0 && s >= 1 && s <= most {
 				taken |= 1 << (p - 1)
 			}
 		}
-		at = d.free(good &^ taken)
+		at = d.free(d.seeded(n) &^ taken)
 	} else {
-		at = d.free(d.good(i))
+		switch d.system {
+		case systemPool, systemBestOf3:
+			at = d.free(d.good(i))
+		case systemFourPools:
+			at = d.free(d.oneOfFour(i))
+		default:
+			at = d.free(d.oneOfTwo(i))
+		}
 	}
 	if at == 0 {
-		at = d.free(0xfff)
+		at = d.free(all)
 	}
 	return at
+}
+
+// seeded are the places for seeded athletes in pools of all kinds.
+func (d *drawing) seeded(n int) int {
+	switch d.system {
+	case systemPool, systemBestOf3:
+		return [mostInPool + 1]int{0, 0, 0x3, 0x6, 0x6, 0x12, 0x22, 0x50}[n]
+	case systemFourPools:
+		return [21]int{8: 0xff, 0x1fe, 0x3f6, 0x7b6, 0xdb6, 0x1b66, 0x3666, 0x6666, 0x6666, 0xccd2, 0x19a52, 0x34a52, 0x94a52}[n]
+	}
+	// The second and third one come to the other pool than the first.
+	where := [13][3]int{6: {0x30, 0x06, 0x36}, 7: {0x60, 0x06, 0x66}, 8: {0x60, 0x06, 0x66}, 9: {0xc0, 0x12, 0xd2},
+		10: {0x240, 0x12, 0x252}, 11: {0x480, 0x22, 0x4a2}, 12: {0x880, 0x22, 0x8a2}}[n]
+	switch {
+	case d.count != 1 && d.count != 2:
+		return where[2]
+	case d.firstAt <= (n+1)/2:
+		return where[0]
+	}
+	return where[1]
+}
+
+// near counts those of the same club, and those of the same club or country, from one place to another.
+func (d *drawing) near(i, from, to int) (club, any int) {
+	for _, w := range d.places[from : to+1] {
+		if w == 0 {
+			continue
+		}
+		if same := d.mates(w, i); same != 0 {
+			any++
+			club += same & sameClub
+		}
+	}
+	return club, any
+}
+
+// oneOfTwo is the pool with fewer from the same club, or else from the same country.
+func (d *drawing) oneOfTwo(i int) int {
+	n := len(d.places) - 1
+	half := (n + 1) / 2
+	a := 1<<half - 1
+	b := (1<<n - 1) &^ a
+	clubA, anyA := d.near(i, 1, half)
+	clubB, anyB := d.near(i, half+1, n)
+	switch by := cmp.Or(clubA-clubB, anyA-anyB); {
+	case by < 0:
+		return a
+	case by > 0:
+		return b
+	}
+	return a | b
+}
+
+// oneOfFour is the first pool with the fewest from the same club or country.
+func (d *drawing) oneOfFour(i int) (mask int) {
+	fewest := len(d.places)
+	for _, of := range (&pool{n: int32(len(d.places) - 1)}).parts(4) { //nolint:gosec // at most 20
+		if _, n := d.near(i, of.from, of.from+of.n-1); n < fewest {
+			fewest, mask = n, (1<<of.n-1)<<(of.from-1)
+		}
+	}
+	return mask
 }
 
 // good are the places for someone who is not seeded.
@@ -230,27 +337,29 @@ func (d *drawing) good(i int) int {
 func (k *desk) drawn(c Category, dice func(int) int) bool {
 	list := k.members(c.Name)
 	n := int32(len(list)) //nolint:gosec // at most the numbers there are
-	c.System, c.Table = k.systemFor(k.rules, k.draw, c, n)
+	c.System, c.Table, c.Wanted = k.systemFor(k.rules, k.draw, c, n)
 	c.Count = n
 	if !c.ours() {
 		return false
 	}
-	places := drawPool(list, k.is("SeededDontGetAutomaticByes"), dice)
+	places := drawPlaces(list, options{system: c.System, draw: k.draw, noByes: k.is("SeededDontGetAutomaticByes"),
+		fixed: k.isFor("SeededToFixedPlaces", c.Name), first: k.isFor("UseFirstPlacesOnly", c.Name)}, dice)
 	k.erase(c.Index)
-	for i, pair := range k.pairs(n)[:k.matches(c.System, n)] {
-		k.fights = append(k.fights, fight{category: c.Index, number: int32(i) + 1, blue: places[pair[0]], white: places[pair[1]]}) //nolint:gosec // at most 21
+	var pairs [][2]int
+	if c.tree() != nil { // the first round
+		for at := 1; at < len(places); at += 2 {
+			pairs = append(pairs, [2]int{at, at + 1})
+		}
+	} else {
+		pairs = k.pairs(c.System, n)[:k.matches(c.System, n)]
 	}
-	if c.Wanted = wantedFor(c.System); c.Wanted == 0 {
-		return false
+	for i, pair := range pairs {
+		k.fights = append(k.fights, fight{category: c.Index, number: int32(i) + 1, blue: places[pair[0]], white: places[pair[1]]}) //nolint:gosec // at most 64
 	}
 	k.change(c)
 	k.update(c.Index, 0)
+	k.update(c.Index, 0) // JudoShiai does it twice, which shows when a pair in a knockout is empty
 	return true
-}
-
-// wantedFor is the choice that gives a system: it is written back, as JudoShiai does.
-func wantedFor(system int32) int32 {
-	return map[int32]int32{systemPool: 1, systemBestOf3: 18}[system]
 }
 
 func (k *desk) erase(category int32) {

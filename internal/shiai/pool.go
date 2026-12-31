@@ -12,10 +12,13 @@ import (
 // The systems a category can be drawn with. Those that are not here yet have a number all the same.
 const (
 	systemPool       = 1
+	systemTwoPools   = 2
+	systemFourPools  = 9
+	systemTwoPools2  = 10 // the first two of each pool meet in a pool of four
 	systemBestOf3    = 11
+	systemTwoPools3  = 12 // the first ones meet for gold and the second ones for bronze
+	systemCustom     = 13
 	mostInPool       = 7
-	roundRobin       = 1 << 8
-	roundTypes       = 0xf00
 	mostCompetitors  = 128
 	mostNext         = 40
 	pointsDraw       = 11
@@ -45,7 +48,7 @@ func (b book) number(item string) int32 { return number(strings.TrimSpace(b.info
 func (b book) is(item string) bool      { return b.number(item) != 0 }
 
 // Rules that can be set for one age group, and their numbers in JudoShiai's CatOpts.
-var forGroup = map[string]int{"three_matches_for_two": 7, "GoldenScoreWinGives1Point": 12, "Rules2017": 13, "Rules2018": 14,
+var forGroup = map[string]int{"three_matches_for_two": 7, "SeededToFixedPlaces": 9, "UseFirstPlacesOnly": 11, "GoldenScoreWinGives1Point": 12, "Rules2017": 13, "Rules2018": 14,
 	"Rules2025": 15, "DPool2CarriedForwardPoints": 22, "TwoPoolBronzes": 23, "UseConf2": 32}
 
 // isFor tells whether a rule applies to a category.
@@ -172,15 +175,21 @@ func (b book) scoreText(score int32, category string) string {
 	return s
 }
 
-// pairs is who meets whom in a pool of n.
-func (b book) pairs(n int32) [][2]int {
+// pairs is who meets whom in the pools of a system with n athletes.
+func (b book) pairs(system, n int32) [][2]int {
+	switch system {
+	case systemTwoPools, systemTwoPools2, systemTwoPools3:
+		return poolsTwo[n]
+	case systemFourPools:
+		return poolsFour[n]
+	}
 	if n == 2 && b.is("SwitchGis") {
 		return [][2]int{{1, 2}, {2, 1}, {1, 2}}
 	}
 	return pools[n]
 }
 
-// matches is how many a pool of n has.
+// matches is how many there are in the pools.
 func (b book) matches(system, n int32) int32 {
 	switch {
 	case n == 2 && b.is("three_matches_for_two"), system == systemBestOf3:
@@ -188,12 +197,49 @@ func (b book) matches(system, n int32) int32 {
 	case system == systemPool && n >= 2 && n <= mostInPool:
 		return map[bool]int32{true: 1, false: n * (n - 1) / 2}[n == 2]
 	}
+	return inPools(system, n)
+}
+
+// inPools is how many matches there are in two or four pools, before those that decide.
+func inPools(system, n int32) int32 {
+	switch system {
+	case systemTwoPools, systemTwoPools2, systemTwoPools3:
+		if n >= 6 && n <= 12 {
+			return int32(len(poolsTwo[n])) //nolint:gosec // at most 30
+		}
+	case systemFourPools:
+		if n >= 8 && n <= 20 {
+			return int32(len(poolsFour[n])) //nolint:gosec // at most 40
+		}
+	}
 	return 0
 }
 
-// ours tells whether a drawn category is of a kind that this program can run so far.
+// pools is how many there are.
+func (k Category) pools() int {
+	switch k.System {
+	case systemPool, systemBestOf3:
+		return 1
+	case systemTwoPools, systemTwoPools2, systemTwoPools3:
+		return 2
+	case systemFourPools:
+		return 4
+	}
+	return 0
+}
+
+// ours tells whether a drawn category is of a kind that this program can run so far: not those with a system
+// of their own making, and not teams.
 func (k Category) ours() bool {
-	return (k.System == systemPool || k.System == systemBestOf3) && k.Count >= 1 && k.Count <= mostInPool && k.Deleted&(Team|TeamEvent) == 0
+	switch {
+	case k.Deleted&(Team|TeamEvent) != 0 || k.Count < 1:
+		return false
+	case k.pools() == 1:
+		return k.Count <= mostInPool
+	case k.pools() > 1:
+		return inPools(k.System, k.Count) > 0
+	}
+	return k.tree() != nil && k.Count <= 8<<(k.System-knockout)
 }
 
 const poolRows = 21
@@ -209,7 +255,7 @@ type pool struct {
 	seconds    [poolRows]int32
 	beat       [poolRows][poolRows]bool
 	place      [poolRows]int // who is first, second and so on
-	fights     [32]fight
+	fights     [48]fight     // those that decide too
 	finished   bool
 	tie        [poolRows]bool // by who; [0] when there is one
 }
@@ -231,7 +277,7 @@ func (b book) standing(k Category, fights []fight) *pool {
 		}
 		return p
 	}
-	pairs := b.pairs(p.n)[:p.matches]
+	pairs := b.pairs(k.System, p.n)[:p.matches]
 	for i, pair := range pairs {
 		f := p.fights[i+1]
 		for side, at := range pair {
@@ -286,10 +332,56 @@ func (b book) standing(k Category, fights []fight) *pool {
 	if p.n == 2 && p.matches == 3 && b.twoIsEnough(p) {
 		p.finished = true
 	}
-	if p.finished {
-		b.rank(p)
+	if p.finished && k.pools() == 1 {
+		p.place, p.tie = b.rank(p, &p.yes, int(p.n))
 	}
 	return p
+}
+
+// part is one of the pools of a category: where it starts, and how many it has.
+type part struct{ from, n int }
+
+func (p *pool) parts(pools int) (list []part) {
+	n, from := int(p.n), 1
+	for i := range pools {
+		size := n / pools
+		if i < n%pools {
+			size++
+		}
+		list = append(list, part{from, size})
+		from += size
+	}
+	return list
+}
+
+// inPart ranks one of the pools. Done: all in it is fought, but for those who are out.
+func (b book) inPart(p *pool, of part, pairs [][2]int) (place [poolRows]int, tie, done bool) {
+	var yes [poolRows]bool
+	for i := of.from; i < of.from+of.n; i++ {
+		yes[i] = true
+	}
+	place, ties := b.rank(p, &yes, of.n)
+	done = true
+	for i, pair := range pairs {
+		x, y := p.who[pair[0]], p.who[pair[1]]
+		if yes[pair[0]] && yes[pair[1]] && x != nil && y != nil && (x.Deleted|y.Deleted)&HansokuMake == 0 && !p.fights[i+1].fought() {
+			done = false
+		}
+	}
+	return place, ties[0], done
+}
+
+// lastPool is the pool of the four who are left, with the last matches of the category.
+func (b book) lastPool(k Category, fights []fight) *pool {
+	n, last := inPools(k.System, k.Count), []fight{}
+	for _, f := range fights {
+		if f.category == k.Index && f.number > n {
+			f.number -= n
+			last = append(last, f)
+		}
+	}
+	k.System, k.Count = systemPool, 4
+	return b.standing(k, last)
 }
 
 // twoIsEnough tells whether the same athlete won the first two of three.
@@ -319,46 +411,49 @@ func orScore(points, score int32) int32 {
 
 // rank puts the athletes in order: wins, points, their own match. Three who beat each other in a ring are
 // set apart by what the competition has chosen: points, time and weight.
-func (b book) rank(p *pool) {
-	c := &p.place
-	for i := 1; i <= int(p.n); i++ {
-		if p.who[i] == nil {
-			return
+func (b book) rank(p *pool, yes *[poolRows]bool, n int) (place [poolRows]int, tie [poolRows]bool) {
+	c := &place
+	for i := range c {
+		c[i] = i
+	}
+	for i := range p.who {
+		if p.who[i] == nil && (yes[i] || i >= 1 && i <= n) {
+			return place, tie
 		}
 	}
 	for i := 1; i < poolRows-1; i++ {
 		for j := i + 1; j < poolRows; j++ {
 			x, y := c[i], c[j]
-			if !p.yes[y] {
+			if !yes[y] {
 				continue
 			}
 			wins, points := p.wins[y]-p.wins[x], p.points[y]%1000-p.points[x]%1000
-			if !p.yes[x] || p.who[x].Deleted&HansokuMake != 0 && !p.all[x] ||
+			if !yes[x] || p.who[x].Deleted&HansokuMake != 0 && !p.all[x] ||
 				wins > 0 || wins == 0 && points > 0 || wins == 0 && points == 0 && p.beat[y][x] {
 				c[i], c[j] = y, x
 			}
 		}
 	}
 	counts := func(i int) bool { return p.who[c[i]].Deleted&HansokuMake == 0 || p.all[c[i]] }
-	for i := 1; i < int(p.n)-1; i++ {
+	for i := 1; i < n-1; i++ {
 		x, y, z := c[i], c[i+1], c[i+2]
 		if p.wins[x] != p.wins[y] || p.wins[y] != p.wins[z] || p.beat[x][y] != p.beat[y][z] || p.beat[y][z] != p.beat[z][x] ||
 			!counts(i) || !counts(i+1) || !counts(i+2) {
 			continue
 		}
-		if b.is("Resolve3WayTiesByScoreType") && p.apart(i, func(who int) int32 { return -p.points[who] }) ||
-			b.is("Resolve3WayTiesByTime") && p.apart(i, func(who int) int32 { return p.seconds[who] }) ||
-			b.is("Resolve3WayTiesByWeights") && p.apart(i, func(who int) int32 { return p.who[who].Weight }) {
+		if b.is("Resolve3WayTiesByScoreType") && p.apart(c, i, func(who int) int32 { return -p.points[who] }) ||
+			b.is("Resolve3WayTiesByTime") && p.apart(c, i, func(who int) int32 { return p.seconds[who] }) ||
+			b.is("Resolve3WayTiesByWeights") && p.apart(c, i, func(who int) int32 { return p.who[who].Weight }) {
 			continue
 		}
-		p.tie[0], p.tie[c[i]], p.tie[c[i+1]], p.tie[c[i+2]] = true, true, true, true
-		return
+		tie[0], tie[c[i]], tie[c[i+1]], tie[c[i+2]] = true, true, true, true
+		break
 	}
+	return place, tie
 }
 
 // apart puts three in order, the lowest first, and tells whether they are not all alike.
-func (p *pool) apart(i int, by func(who int) int32) bool {
-	c := &p.place
+func (p *pool) apart(c *[poolRows]int, i int, by func(who int) int32) bool {
 	swap := func(a, b int, if_ bool) {
 		if if_ {
 			c[a], c[b] = c[b], c[a]

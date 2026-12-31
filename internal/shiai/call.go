@@ -59,6 +59,9 @@ func (c *Contest) next(mat int32) call {
 	}
 	m := q[0]
 	n.Category, n.Number, n.Flags, n.Round, n.Cat1 = m.category, m.number, m.deleted, m.round, b.name(m.category)
+	if k := b.cat(m.category); k != nil && k.repechage(m.number) {
+		n.Flags |= flagRepechage
+	}
 	var x, y bool
 	n.Blue1, x = b.four(m.blue)
 	n.White1, y = b.four(m.white)
@@ -119,7 +122,7 @@ func (c *Contest) tellBoards(mat int32) {
 				c.tellName(who)
 			}
 			m.Category, m.Number, m.Blue, m.White, m.Round = f.category, f.number, f.blue, f.white, f.round
-			m.Flags = f.deleted & controlFlags
+			m.Flags = f.deleted&controlFlags | b.decides(f.fight)
 			if g := b.rules.group(b.name(f.category)); g >= 0 {
 				if until, blue := c.resting(f.fight, b.rules[g].rest); until > 0 {
 					m.Rest = int32(until - c.now().Unix()) //nolint:gosec // a few minutes

@@ -40,7 +40,8 @@ type DayCat struct {
 	Going   bool        `json:"going"`           // a match of it is the first on a mat, so it stays where it is
 	Tie     string      `json:"tie,omitempty"`   // three are equal: what to say about it
 	Matches []DayMatch  `json:"matches"`
-	Sheet   *Sheet      `json:"sheet,omitempty"` // nil when it is not drawn, or in a way that is not here yet
+	Sheet   *Sheet      `json:"sheet,omitempty"` // of a single pool
+	Pages   int         `json:"pages,omitempty"` // of the others, that are asked for one by one
 }
 
 // Part is how far something has come. Left is estimated before the draw.
@@ -250,13 +251,15 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 	if !real && k.System == 0 {
 		r.Part.Left = b.estimate(k, n)
 	}
-	if k.ours() {
-		var tie bool
-		if r.Sheet, tie = b.sheet(k); tie {
-			r.Tie = "Three-way tie detected!"
-			if b.is("TieBreakerDetected") {
-				r.Tie = "Tie-breaker draw is Golden Score!"
-			}
+	if k.ours() && k.pools() == 1 {
+		r.Sheet, _ = b.sheet(k)
+	} else if k.ours() {
+		r.Pages = k.Pages()
+	}
+	if b.tied(k) {
+		r.Tie = "Three-way tie detected!"
+		if b.is("TieBreakerDetected") {
+			r.Tie = "Tie-breaker draw is Golden Score!"
 		}
 	}
 	return r
@@ -293,45 +296,53 @@ func (b book) boardText(score int32, category string) string {
 	return s
 }
 
-// How many matches the systems have: by table for the knockouts, with 8, 16, 32, 64 and 128 places, and
-// by the number of athletes for two and four pools.
-var (
-	knockouts = [][5]int32{{11, 23, 43, 79, 147}, {11, 23, 43, 79}, {11, 27, 59, 123}, {11, 27, 59, 123}, {7, 15, 31, 63}, {11, 19, 37, 71},
-		{13, 29, 43, 79}, {11, 19, 35, 67, 131}, {11, 19, 35, 67}, {13, 29, 61, 125}, {12, 24, 44, 80}, {13, 29, 61, 125}, {11, 27, 59, 123},
-		{11, 27, 59, 123}, {12, 28, 60, 124}, {11, 27, 59, 123}, {11, 27, 59, 123}}
-	twoPools  = map[int32]int32{6: 6, 7: 9, 8: 12, 9: 16, 10: 20, 11: 25, 12: 30}
-	fourPools = map[int32]int32{8: 4, 9: 6, 10: 8, 11: 10, 12: 12, 13: 15, 14: 18, 15: 21, 16: 24, 17: 28, 18: 32, 19: 36, 20: 40}
-)
-
 // estimate is how many matches a category will have when it is drawn.
 func (b book) estimate(k Category, n int32) int32 {
 	if n == 0 {
 		return 0
 	}
-	system, table := b.systemFor(b.rules, b.draw, k, n)
+	system, table, _ := b.systemFor(b.rules, b.draw, k, n)
 	switch system {
 	case systemPool, systemBestOf3:
 		return b.matches(system, n)
-	case 2:
-		return twoPools[n] + 3
-	case 9:
-		return fourPools[n] + 7
-	case 10:
-		return twoPools[n] + 6
-	case 12:
-		return twoPools[n] + 2
-	case 13:
+	case systemTwoPools:
+		return inPools(system, n) + 3
+	case systemFourPools:
+		return inPools(system, n) + 7
+	case systemTwoPools2:
+		return inPools(system, n) + 6
+	case systemTwoPools3:
+		return inPools(system, n) + 2
+	case systemCustom:
 		return 20
 	}
-	size := system - knockout
-	if size < 0 || size > 4 || table < 0 || int(table) >= len(knockouts) {
+	count := func(system int32) int32 {
+		if t := (Category{System: system, Table: table}).tree(); t != nil {
+			return int32(len(t.from) - 1) //nolint:gosec // at most 147
+		}
 		return 0
 	}
-	high, upper, lower := int32(8)<<size, knockouts[table][size], int32(0)
-	if size > 0 {
-		lower = knockouts[table][size-1]
+	high, upper, lower := int32(8)<<(system-knockout), count(system), count(system-1)
+	if upper == 0 {
+		return 0
 	}
 	return upper - (high-n)*(upper-lower)*2/high
+}
+
+// inOrder is who comes where in a pool, nobody until it is finished.
+func (b book) inOrder(p *pool, category string) []SheetEnd {
+	list := []SheetEnd{}
+	for i := 1; i <= int(p.n); i++ {
+		e := SheetEnd{Place: i}
+		if i == 4 && b.isFor("TwoPoolBronzes", category) {
+			e.Place = 3
+		}
+		if w := p.who[p.place[i]]; p.finished && w != nil {
+			e.Who = w.Index
+		}
+		list = append(list, e)
+	}
+	return list
 }
 
 func (b book) sheet(k Category) (*Sheet, bool) {
@@ -374,25 +385,17 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 		}
 		s.Rows = append(s.Rows, r)
 	}
-	place := func(i int) int {
-		if i == 4 && b.isFor("TwoPoolBronzes", k.Name) {
-			return 3
+	s.Order = b.inOrder(p, k.Name)
+	if p.finished {
+		for i, e := range s.Order {
+			s.Rows[p.place[i+1]-1].Place = strconv.Itoa(e.Place)
 		}
-		return i
-	}
-	for i := 1; i <= int(p.n); i++ {
-		e := SheetEnd{Place: place(i)}
-		if p.finished {
-			e.Who = index(p.place[i])
-			s.Rows[p.place[i]-1].Place = strconv.Itoa(place(i))
-		}
-		s.Order = append(s.Order, e)
 	}
 	if p.n < 2 {
 		return s, false
 	}
 	keep := b.is("KeepLosersPoints")
-	for i, pair := range b.pairs(p.n)[:p.matches] {
+	for i, pair := range b.pairs(k.System, p.n)[:p.matches] {
 		f, blue, white := p.fights[i+1], pair[0], pair[1]
 		l := SheetLine{At: pair}
 		if p.who[blue] == nil || p.who[white] == nil {

@@ -33,7 +33,7 @@ func TestDrawsAsJudoShiai(t *testing.T) {
 		}
 		for range many {
 			s := ""
-			for place, who := range drawPool(list, false, dice)[1:] {
+			for place, who := range drawPlaces(list, options{system: systemPool}, dice)[1:] {
 				s += string(rune('a' + who))
 				at[who][place]++
 			}

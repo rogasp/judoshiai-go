@@ -33,7 +33,7 @@ func copied(t *testing.T, name string) *Contest {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", name))
 	ok(t, err)
-	path := filepath.Join(t.TempDir(), name)
+	path := filepath.Join(t.TempDir(), filepath.Base(name))
 	ok(t, os.WriteFile(path, b, 0o600))
 	s, err := OpenFile(path)
 	ok(t, err)

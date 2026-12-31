@@ -97,7 +97,7 @@ func TestFromMatsToResult(t *testing.T) {
 	before := fmt.Sprint(dayCat(t, c, "U11F-32").Matches)
 	n, not, err = c.DrawCategories(nil)
 	ok(t, err)
-	if n != 2 || len(not) != 10 {
+	if n != 12 || len(not) != 0 {
 		t.Errorf("drew %d, not %v", n, not)
 	}
 	if fmt.Sprint(dayCat(t, c, "U11F-32").Matches) != before {
