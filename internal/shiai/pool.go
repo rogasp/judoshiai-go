@@ -40,8 +40,9 @@ var pools = [mostInPool + 1][][2]int{
 // book is what the rules need to know to run the matches: the competition with its drawing system.
 type book struct {
 	*Data
-	rules rules
-	draw  int
+	rules  rules
+	draw   int
+	faults bool // as in Contest
 }
 
 func (b book) number(item string) int32 { return number(strings.TrimSpace(b.info(b.draw, item))) }

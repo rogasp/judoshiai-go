@@ -165,6 +165,34 @@ func TestShidoIsLowered(t *testing.T) {
 	}
 }
 
+// Fewer shido win only with the rules from before 2018. The file has those of 2025.
+func TestShidoDecides(t *testing.T) {
+	for _, rules := range []string{"2025", "2018", "2017", ""} {
+		old := rules == "2017" || rules == ""
+		c := copied(t, "day0.shi")
+		c.data.Info["Rules2025"] = "0"
+		if rules != "" {
+			c.data.Info["Rules"+rules] = "1"
+		}
+		n := c.order[1][0]
+		row := func() fight { return *c.desk().fight(n.category, n.number) }
+		ok(t, c.SetScore(n.category, n.number, false, Score{Shido: 2}))
+		if f := row(); f.fought() != old || f.whiteScore != 2 {
+			t.Errorf("by hand, rules %q: %+v", rules, f)
+		}
+		ok(t, c.ClearScore(n.category, n.number))
+		ok(t, c.Result(Ended{Category: n.category, Number: n.number, Seconds: 180, WhiteScore: 1}))
+		if f := row(); f.fought() != old {
+			t.Errorf("from the clock, rules %q: %+v", rules, f)
+		}
+		ok(t, c.ClearScore(n.category, n.number))
+		ok(t, c.Result(Ended{Category: n.category, Number: n.number, Seconds: 180, BlueScore: 1, BlueVote: true}))
+		if f := row(); f.bluePoints != 1 {
+			t.Errorf("hantei, rules %q: %+v", rules, f)
+		}
+	}
+}
+
 func TestWonByVote(t *testing.T) {
 	c := copied(t, "day0.shi")
 	n := c.order[1][0]

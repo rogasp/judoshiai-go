@@ -435,6 +435,12 @@ func (b book) mostShido(category string) int32 {
 	return 4
 }
 
+// shidoDecides is whether the one with fewer shido wins when the scores are equal. Not with the rules of 2018
+// and 2025. JudoTimer knows that, but JudoShiai does it with every set of rules (deviation D-63).
+func (b book) shidoDecides(category string) bool {
+	return b.faults || !b.isFor("Rules2018", category) && !b.isFor("Rules2025", category)
+}
+
 // scored makes points of the scores.
 func (k *desk) scored(f *fight, category string, golden bool) {
 	const ippon, whole, scores = 0x10000, 0xffff, 0xffff0
@@ -463,7 +469,7 @@ func (k *desk) scored(f *fight, category string, golden bool) {
 		if golden && k.isFor("GoldenScoreWinGives1Point", category) {
 			points = pointsGolden
 		}
-	} else if f.blueScore&7 != f.whiteScore&7 {
+	} else if f.blueScore&7 != f.whiteScore&7 && k.shidoDecides(category) {
 		points, blue = 1, f.blueScore&15 < f.whiteScore&15
 	}
 	f.bluePoints, f.whitePoints = 0, points

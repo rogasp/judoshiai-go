@@ -79,6 +79,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-60 | Main program | Only one computer can draw by hand | Several can. If the category was changed on another screen meanwhile, the draw is not saved and the window says so | several devices | 2026-12-31 |
 | D-61 | Main program | The rest is not shown on the tab *Matches* | It is counted down at the next match of each mat | toggle: Rest time in Matches | 2026-12-31 |
 | D-62 | Main program | *X*, when the next match on the mat has not got both its athletes: another match than the next one may lose or get the comment *Preparing* | The next one is to be prepared, as otherwise | fault | 2026-12-31 |
+| D-63 | Main program | With equal scores the one with fewer shido wins, whatever rules are chosen, though the clock knows better | Not with the rules of 2018 and 2025: nobody has won until there is a score, hansoku-make or *Hantei* | fault | 2026-12-31 |
 
 ## Changes
 
@@ -86,6 +87,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-63 new, found by Roger when a score was set by hand.
 - D-62 new, found when JudoShiai was run in random order.
 - D-57 to D-61 new, with the fourth part of the main program: results, order and draw by hand. D-61 was in the program
   before without a toggle, and is now off from the start. Matches that are delayed have their names, as in the original.

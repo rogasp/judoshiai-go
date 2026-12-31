@@ -40,7 +40,7 @@ type Contest struct {
 	calls  map[int32]call   // what the clocks were told
 	named  map[int32]wire.Name
 	told   []Told           // the last ones
-	faults bool             // deviation D-58: on only where it is compared with JudoShiai
+	faults bool             // deviations D-58 and D-63: on only where it is compared with JudoShiai
 	drafts map[int64]*draft // draws by hand that are not saved yet
 	still  atomic.Bool      // the preference Automatic Match Delay is off
 }
