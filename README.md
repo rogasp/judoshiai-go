@@ -25,7 +25,8 @@ built.
 | [The scale](docs/scale.md) | `/weight` | Ready to try |
 | [The info board](docs/info-board.md) | `/info` | Ready to try |
 | [The clock](docs/timer.md) | `/timer` | Ready to try |
-| Competitors, draw, matches, results | | Being built |
+| [Competitors and categories](docs/main.md) | `/main` | Ready to try |
+| Draw, matches, results | | Being built |
 
 Change one screen at a time: start with the scale, keep the rest.
 
@@ -59,7 +60,7 @@ In the hall:
 ./judoshiai-go --lan                        # tablets and phones can open the pages too
 ```
 
-`--lan` has no sign-in. Use it on the organiser's own network, never on the
+`--lan` has no sign-in, except for the main program, which asks for a password. Use it on the organiser's own network, never on the
 one for the audience. [docs/network.md](docs/network.md) has every port.
 
 ## Help us
@@ -67,6 +68,7 @@ one for the audience. [docs/network.md](docs/network.md) has every port.
 Run it at a training and [say what happened](../../issues/new/choose), also when all went
 well. [CONTRIBUTING.md](CONTRIBUTING.md) says how to change the code, and
 [docs/how-it-works.md](docs/how-it-works.md) where things are.
+[docs/deviations.md](docs/deviations.md) lists every way it differs from JudoShiai.
 
 ## Licence
 

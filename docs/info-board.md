@@ -11,13 +11,7 @@ chosen mats it shows the ones that have matches, as JudoInfo does.
 
 ## Different from JudoInfo, on purpose
 
-| JudoInfo | Here | Why |
-|---|---|---|
-| All mats beside each other | On a phone one mat at a time, with tabs | Too narrow |
-| Ctrl+M hides the menu | Also a press on the name of a mat | No keyboard on a tablet |
-| Nothing shows that the connection is lost when the menu is hidden | The lamp comes back when it is not green | Old matches look like new ones |
-| Writes a file on its own computer | The same lines at an address that is always up to date | The screen can be any device |
-| Fetches the bracket on each screen | Once for each match | Many screens, one busy JudoShiai |
+Every difference, with its reason and number, is in [deviations.md](deviations.md).
 
 ## The same, also where it could be better
 

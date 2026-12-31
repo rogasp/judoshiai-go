@@ -107,7 +107,7 @@ func (l *Link) Run(ctx context.Context) {
 	}
 }
 
-// talk runs until the connection breaks or the address is changed.
+// talk runs until the connection breaks or the address is changed. (deviation D-04)
 func (l *Link) talk(ctx context.Context, conn net.Conn, addr string, up func()) {
 	defer conn.Close()
 	write := func(b []byte) bool {

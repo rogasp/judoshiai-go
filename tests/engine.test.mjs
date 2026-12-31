@@ -205,3 +205,15 @@ test("the state survives being written down", () => {
   t.do(9);
   assert.deepEqual(back.s, t.e.s);
 });
+
+test("several golden scores: the last one's time as JudoTimer, or all of them (deviation D-22)", () => {
+  const seconds = (all) => {
+    const t = start({ stopIppon: true });
+    t.do("space", 121, "0"); t.e.golden(60, all);
+    t.do("space", 61, "0"); t.e.golden(0, all);
+    t.do("space", 10, "p11", "space", "0"); t.e.answer(true, 0);
+    return Math.round(t.results()[0].seconds);
+  };
+  assert.equal(seconds(false), 70);
+  assert.equal(seconds(true), 190);
+});

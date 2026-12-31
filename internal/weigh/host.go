@@ -13,6 +13,7 @@ import (
 
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/wire"
 )
@@ -24,16 +25,26 @@ type Settings struct {
 	NoManual   bool       `json:"noManual"`
 	Password   uint32     `json:"password"`
 
-	// Everything JudoShiai does not have is off until the organiser turns it on.
+	// Everything JudoShiai does not have is off until the organiser turns it on. (deviation D-01)
 	Search bool `json:"search"`
 	// Info is what the screens with the info board may choose from.
 	Info info.Extras `json:"info"`
 	// Timer is what the screens with the clocks have.
 	Timer timer.Extras `json:"timer"`
+	// Main is for the main program.
+	Main shiai.Settings `json:"main"`
 }
 
 // Host holds the stations and what they share.
 type Host struct {
+	// Own is the address of a competition that is open in this program. It goes before any other.
+	Own func() string
+	// Placed and Decide are for the question about a wrong category (deviation D-09), and only for a
+	// competition that is open in this program. Placed tells where an athlete is, whether that is red,
+	// and what to ask, nil for nothing. It is not ok when the extra function is off.
+	Placed func(index int32) (in string, red bool, ask any, ok bool)
+	Decide func(ask any, to string) error
+
 	dir   string
 	start time.Time
 
@@ -54,7 +65,8 @@ const keepStation = 10 * time.Minute
 
 // NewHost reads the settings in dir. With an empty dir nothing is saved.
 func NewHost(dir string) (*Host, error) {
-	h := &Host{dir: dir, start: time.Now(), stations: map[string]*Station{}}
+	h := &Host{Own: func() string { return "" }, Placed: func(int32) (string, bool, any, bool) { return "", false, nil, false },
+		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{}}
 	if dir == "" {
 		return h, nil
 	}
@@ -116,12 +128,18 @@ func (h *Host) Correct(grams int) int { return h.Settings().Correction.Correct(g
 
 // Found tells where JudoShiai answered on the network.
 func (h *Host) Found(ip string) {
+	if h.Own() != "" { // most likely we heard ourselves
+		return
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.found = ip
 }
 
 func (h *Host) address() string {
+	if own := h.Own(); own != "" {
+		return own
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.settings.Node != "" {

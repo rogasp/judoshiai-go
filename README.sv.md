@@ -24,7 +24,8 @@ till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 | [Vågen](docs/scale.md) | `/weight` | Går att prova |
 | [Infotavlan](docs/info-board.md) | `/info` | Går att prova |
 | [Klockan](docs/timer.md) | `/timer` | Går att prova |
-| Tävlande, lottning, matcher, resultat | | Byggs |
+| [Tävlande och klasser](docs/main.md) | `/main` | Går att prova |
+| Lottning, matcher, resultat | | Byggs |
 
 Byt en skärm i taget: börja med vågen och behåll resten.
 
@@ -54,7 +55,7 @@ I hallen:
 ./judoshiai-go --lan                        # plattor och mobiler kan också öppna sidorna
 ```
 
-`--lan` har ingen inloggning. Använd det på arrangörens eget nät, aldrig på
+`--lan` har ingen inloggning, utom i huvudprogrammet, som kräver lösenord. Använd det på arrangörens eget nät, aldrig på
 publikens. Alla portar står i [docs/network.md](docs/network.md).
 
 ## Hjälp till

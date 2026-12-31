@@ -23,5 +23,9 @@ Others
 The flags of the countries, internal/web/page/flag: flag-icons, Copyright 2013 Panayiotis Lipiridis,
 MIT, see internal/web/page/flag/LICENSE.
 
+The program is built with modernc.org/sqlite, libc, mathutil and memory, github.com/google/uuid,
+github.com/remyoudompheng/bigfft and golang.org/x/sys, BSD, and github.com/dustin/go-humanize, MIT. SQLite
+itself is in the public domain. The licences come with the source of each.
+
 The website, site: three.js, Copyright 2010-2023 Three.js Authors, MIT. The typeface Archivo, SIL Open Font
 License, see site/LICENSE-archivo.

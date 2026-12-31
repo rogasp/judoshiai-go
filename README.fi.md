@@ -24,7 +24,8 @@ Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä [JudoShiain](https://judoshia
 | [Vaaka](docs/scale.md) | `/weight` | Kokeiltavissa |
 | [Infotaulu](docs/info-board.md) | `/info` | Kokeiltavissa |
 | [Kello](docs/timer.md) | `/timer` | Kokeiltavissa |
-| Kilpailijat, arvonta, ottelut, tulokset | | Rakenteilla |
+| [Kilpailijat ja sarjat](docs/main.md) | `/main` | Kokeiltavissa |
+| Arvonta, ottelut, tulokset | | Rakenteilla |
 
 Voit vaihtaa yhden näytön kerrallaan. Uudet toiminnot ovat **aluksi pois päältä**.
 
@@ -42,7 +43,7 @@ tools/go.sh build -o judoshiai-go .
 ./judoshiai-go --lan                        # myös tabletit ja puhelimet voivat avata sivut
 ```
 
-Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista. Käytä sitä
+Avaa <http://localhost:4390>. Valinnassa `--lan` ei ole kirjautumista, paitsi pääohjelmassa, joka vaatii salasanan. Käytä sitä
 vain järjestäjän omassa verkossa. Portit: [docs/network.md](docs/network.md). Muut ohjeet ovat englanniksi.
 
 ## Lisenssi

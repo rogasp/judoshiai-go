@@ -43,6 +43,7 @@ export function round(r) {
 const put = (e, text) => { if (e && e.textContent !== String(text)) e.textContent = text; };
 const css = (e, k, v) => { if (e && e.dataset[`s${k}`] !== v) { e.dataset[`s${k}`] = v; e.style[k] = v; } };
 const act = (e, a) => { if (a) e.dataset.a = a; return e; };
+// deviation D-28
 const flagOf = (p, flags) => (flags?.[p.country] ? make("img", { className: "f", src: `flag/${flags[p.country]}.svg`, alt: p.country }) : "");
 
 /* as JudoTimer: [left, top, width, height] in parts of the board */
@@ -77,6 +78,7 @@ const LEFT = ["f", "n", "a", "b", "a2", "b2", "cat", "cat2", "rnd"];
 const DOES = { n: "next", a2: "next", b2: "next", cat2: "next", cat: "menu", txt: "big", c0: "clock", c1: "clock", c2: "clock", c3: "clock", o0: "hold", o1: "hold", w0: "first", w1: "second", l0: "big", l1: "big", l2: "big", l3: "big" };
 const size = (id) => (id[0] === "l" ? 0.6 : id === "p13" || id === "p23" ? 0.6 : id === "w0" || id === "w1" ? 0.5 : 0.8);
 
+// deviation D-20
 export function original(into, v, { layout, format, red, font }) {
   // JudoTimer writes by the height alone. On a screen that stands up, the digits would run into each other.
   const h = Math.min(into.clientHeight, into.clientWidth / 1.05), e = {}, place = POS[layout] ?? POS[6], { cur, opt, switched } = v.s, colour = red ? "#f00" : "#00f";
@@ -153,6 +155,7 @@ const people = (s) => {
 const nextText = ({ blue2, white2 }) => (blue2 || white2 ? `${_("Next:")} ${person(blue2).last} ${_("against")} ${person(white2).last}` : "");
 const DOWN = ["Ippon", "Waza-ari", "Yuko", "Shido"];
 
+// deviation D-26
 /* the new board, an extra function */
 export function modern(into, v, { red, format }) {
   const { cur } = v.s, e = {}, board = make("div", { className: "new" }), pair = people(v.s);
@@ -204,6 +207,7 @@ export function modern(into, v, { red, format }) {
   };
 }
 
+// deviation D-25
 /* the panel for a finger, an extra function */
 export function panel(into, v, { red }, undo) {
   const wide = into.clientWidth > into.clientHeight, { cur } = v.s, e = {}, pair = people(v.s);

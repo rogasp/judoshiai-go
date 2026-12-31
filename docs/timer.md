@@ -32,19 +32,12 @@ their pictures have the points on the wrong side until the match is over. The re
 
 ## Different from JudoTimer, on purpose
 
-| JudoTimer | Here | Why |
-|---|---|---|
-| The right button takes a point away | Also a press that lasts half a second | Tablets and phones |
-| Ctrl+N and Ctrl+W | 0, and the menu | The browser keeps them for itself |
-| Letters by the height of the window alone | Smaller on a screen that stands up | The digits would run into each other |
-| Without the question about a new match, a result gets the technique chosen last | No technique | It belongs to another match |
-| Several golden scores: the last one's time counts | The times are added | It is the length of the match |
-| Sends its board again every four seconds | Only what is new | One who connects gets it all |
-| No sign that the connection is lost when the menu is hidden | The lamp comes back | Someone must know |
+Every difference, with its reason and number, is in [deviations.md](deviations.md).
 
 ## Extra functions, off until the organiser turns them on
 
-Control panel (large buttons on tablets and phones), new board, undo, flags. They hold for all the clocks.
+Control panel (large buttons on tablets and phones), new board, undo, flags, and adding up the times of several golden scores.
+They hold for all the clocks.
 
 ## Good to know
 

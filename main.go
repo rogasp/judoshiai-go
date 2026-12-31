@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// JudoShiaiGO: weigh athletes, show the matches to come and run the clocks for JudoShiai, on any screen
-// on the network.
+// JudoShiaiGO: run the competition file, weigh athletes, show the matches to come and run the clocks, with
+// JudoShiai or without it, on any screen on the network.
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"flag"
@@ -16,14 +17,17 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"judoshiaigo/internal/demo"
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/web"
 	"judoshiaigo/internal/weigh"
+	"judoshiaigo/internal/wire"
 )
 
 var version = "0.1.0-dev"
@@ -44,7 +48,7 @@ func run() error {
 	trial := flag.Bool("demo", false, "try it with made-up athletes, without JudoShiai. Nothing is saved.")
 	flag.Parse()
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	dir := *data
@@ -64,23 +68,75 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("the settings in %s cannot be read: %w", dir, err)
 	}
-	board := info.New(host.Address)
-	board.Revision = host.Revision
-	board.Allowed = func() info.Extras { return host.Settings().Info }
-	board.Web = func() string {
-		ip, _, err := net.SplitHostPort(host.Address())
-		if err != nil {
-			return ""
-		}
-		return "http://" + net.JoinHostPort(ip, "8088")
-	}
-	clocks := timer.New(ctx, host.Address)
-	clocks.Revision = host.Revision
-	clocks.Allowed = func() timer.Extras { return host.Settings().Timer }
 	at := "127.0.0.1"
 	if *lan {
 		at = ""
 	}
+	folder, listen := filepath.Join(dir, "competitions"), func() (net.Listener, error) { return shiai.Listen(at, wire.Port) }
+	shown := host.Address // what the boards and clocks follow
+	if *trial {
+		listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
+		shown = func() string { return *node }
+		// In a container without room for files the main program is left out.
+		if folder, err = os.MkdirTemp("", "judoshiai-go-"); err != nil {
+			folder = ""
+			log.Printf("no main program: %v", err)
+		} else {
+			defer os.RemoveAll(folder)
+		}
+	}
+	var main *shiai.Host
+	own := func() string { return "" }
+	if folder != "" {
+		if main, err = shiai.NewHost(ctx, folder, listen); err != nil {
+			return err
+		}
+		defer func() { _ = main.Stop() }()
+		own = main.Address
+		host.Own = own
+		host.Placed = func(index int32) (in string, red bool, ask any, ok bool) {
+			c := main.Contest()
+			if c == nil {
+				return
+			}
+			in, red, q, ok := c.Placed(index)
+			if q != nil { // a nil Question in an any is not nil
+				ask = *q
+			}
+			return in, red, ask, ok
+		}
+		host.Decide = func(ask any, to string) error {
+			c, q := main.Contest(), ask.(shiai.Question)
+			if c == nil {
+				return shiai.Problem{Text: "No competition is open"}
+			}
+			return c.Answer(q, to)
+		}
+		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
+		if *trial {
+			main.Room = 16 << 20
+			err = example(main)
+		} else {
+			reopen(host, main)
+		}
+		if err != nil {
+			return err
+		}
+	}
+
+	board := info.New(shown)
+	board.Revision = host.Revision
+	board.Allowed = func() info.Extras { return host.Settings().Info }
+	board.Web = func() string {
+		ip, _, err := net.SplitHostPort(host.Address())
+		if err != nil || own() != "" { // our own has no sheets yet
+			return ""
+		}
+		return "http://" + net.JoinHostPort(ip, "8088")
+	}
+	clocks := timer.New(ctx, shown)
+	clocks.Revision = host.Revision
+	clocks.Allowed = func() timer.Extras { return host.Settings().Timer }
 	switch {
 	case *trial:
 		l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -112,7 +168,13 @@ func run() error {
 	if !*trial { // programs that can listen to a JudoTimer can listen to our clocks
 		clocks.Open = timer.Ports(at)
 		if *lan { // without it nobody else can reach them
-			link.Announce(ctx, clocks.Announce)
+			link.Announce(ctx, func() []string {
+				all := clocks.Announce()
+				if own() != "" {
+					all = append(all, "JudoShiai/4.4.2")
+				}
+				return all
+			})
 		}
 	}
 
@@ -126,7 +188,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Main: main, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {
@@ -140,4 +202,37 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+func example(main *shiai.Host) error {
+	const name, swedish = "Hundramannaslaget.shi", 2
+	if _, err := main.Upload(name, bytes.NewReader(shiai.Example)); err != nil {
+		return err
+	}
+	return main.Open(name, swedish)
+}
+
+// reopen opens the competition that was open when the program stopped, and remembers from now on.
+func reopen(host *weigh.Host, main *shiai.Host) {
+	was, system := host.Settings().Main, 0
+	if was.System != nil {
+		system = *was.System
+	}
+	main.Opened = func(file string, system int) {
+		if err := host.Change(func(s *weigh.Settings) error {
+			s.Main.File = file
+			if file != "" {
+				s.Main.System = &system
+			}
+			return nil
+		}); err != nil {
+			log.Printf("the settings are not saved: %v", err)
+		}
+	}
+	if was.File == "" {
+		return
+	}
+	if err := main.Open(was.File, system); err != nil {
+		log.Printf("%s is not open: %v", was.File, err)
+	}
 }

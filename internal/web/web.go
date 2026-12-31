@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/weigh"
 )
@@ -32,6 +33,7 @@ type Options struct {
 	Host    *weigh.Host
 	Board   *info.Board
 	Timer   *timer.Host
+	Main    *shiai.Host
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -49,8 +51,14 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html"} {
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html", "/main": "main.html"} {
+		if o.Main == nil && path == "/main" {
+			continue
+		}
 		p := pageFile(files, name)
+		if o.Main == nil {
+			p = mainLink.ReplaceAll(p, nil)
+		}
 		m.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(p)
@@ -72,6 +80,7 @@ func Handler(o Options) http.Handler {
 	})
 	o.board(m)
 	o.timer(m)
+	o.main(m)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
 		s, err := o.station(r.Station)
@@ -89,6 +98,13 @@ func Handler(o Options) http.Handler {
 			return nil, err
 		}
 		return map[string]bool{"sent": s.OK(r.Weight, r.Control)}, nil
+	}))
+	m.HandleFunc("POST /decide", post(func(r struct{ Station, To string }) (any, error) { // deviation D-09
+		s, err := o.station(r.Station)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.Decide(r.To)
 	}))
 	m.HandleFunc("POST /search", post(func(r struct{ Station, Name string }) (any, error) {
 		s, err := o.station(r.Station)
@@ -191,6 +207,8 @@ func pageFile(files fs.FS, name string) []byte {
 	return ownFile.ReplaceAll(b, fmt.Appendf(nil, `"$1?v=%x"`, sum.Sum(nil)[:6]))
 }
 
+var mainLink = regexp.MustCompile(`<a href="main">.*</a>\n`)
+
 var ownFile = regexp.MustCompile(`"([a-z]+\.(?:js|css))"`)
 
 // guard keeps other web sites from using the page through someone's browser.
@@ -290,7 +308,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "info": s.Info, "timer": s.Timer})
+		"search": s.Search, "info": s.Info, "timer": s.Timer, "main": s.Main.Extra})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

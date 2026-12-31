@@ -130,7 +130,7 @@ func (h *Host) serve(n int, o *labels) {
 	}
 }
 
-// changed gives what is new since the last time, and remembers it.
+// changed gives what is new since the last time, and remembers it. (deviation D-23)
 func (o *labels) changed(now []wire.Label) []wire.Label {
 	var out []wire.Label
 	is := map[int32]bool{}

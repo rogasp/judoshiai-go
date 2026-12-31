@@ -52,7 +52,7 @@ func TestNewVersionNewAddresses(t *testing.T) {
 	files, _ := fs.Sub(page, "page")
 	for html, names := range map[string][]string{"index.html": {"start.js", "start.css", "common.css"},
 		"weight.html": {"weight.js", "weight.css", "common.css"}, "info.html": {"info.js", "info.css", "common.css"},
-		"timer.html": {"timer.js", "timer.css", "common.css"}} {
+		"timer.html": {"timer.js", "timer.css", "common.css"}, "main.html": {"main.js", "main.css", "common.css"}} {
 		got := string(pageFile(files, html))
 		for _, name := range names {
 			if !strings.Contains(got, `"`+name+`?v=`) || strings.Contains(got, `"`+name+`"`) {

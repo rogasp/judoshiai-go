@@ -6,13 +6,7 @@ its own connection, as each JudoWeight has. JudoShiai takes 32 programs; we use 
 
 ## Different from JudoWeight, on purpose
 
-| JudoWeight | Here | Why |
-|---|---|---|
-| Keeps the previous athlete until the next answer comes | Forgets at once | A quick OK gave the person before the weight 0 |
-| Takes answers to questions from other scales | Only its own | Another scale's unknown ID emptied the screen |
-| Lamp green or red | Yellow too: looking, or an answer is more than 3 s late | |
-| A message being sent when the connection breaks is lost | Sent again | Setting the same weight twice does no harm |
-| Lamp knows only JudoShiai | Red also when the page has lost the program | A tablet that has slept |
+Every difference, with its reason and number, is in [deviations.md](deviations.md).
 
 The same, also where it could be better: an ID that does not exist gives an empty name, a weight outside
 every category gives an empty category, a missing translation is shown in English, and an empty row in the
