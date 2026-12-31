@@ -170,6 +170,14 @@ test("rest: the clock runs down by itself, and starting early says so", () => {
   assert.deepEqual([t.e.s.rest, t.e.s.run, t.e.seconds], [false, false, 120]);
 });
 
+test("when a rest is over the clock has the time of the match (deviation D-56)", () => {
+  const t = start({}, { restTime: 2, minutes: (1 << 20) | 8 });
+  t.do(3);
+  assert.deepEqual([t.e.s.rest, t.e.s.run, t.e.seconds], [false, false, t.e.s.cur.matchTime]);
+  t.do("space", 5);
+  assert.deepEqual([t.e.s.run, t.e.seconds], [true, t.e.s.cur.matchTime - 5]);
+});
+
 test("setting the clocks", () => {
   const t = start();
   t.e.setClocks(30, 12);

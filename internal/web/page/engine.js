@@ -71,6 +71,7 @@ export class Engine {
           s.rest = false;
           s.el = 0;
           s.hel = 0;
+          this.#timeOf(s.cur); // deviation D-56
         } else over = true;
       }
     }
@@ -406,6 +407,14 @@ export class Engine {
     this.#restart("9", null, 0);
   }
 
+  #timeOf(msg) {
+    const s = this.s;
+    if (msg.flags & REPECHAGE && msg.repTime) {
+      s.total = msg.repTime;
+      s.gs = true;
+    } else s.total = s.gs ? msg.gsTime : msg.matchTime;
+  }
+
   #match() { return `${this.s.cur.category}:${this.s.cur.number}`; }
 
   #restart(key, msg, legend) {
@@ -428,10 +437,7 @@ export class Engine {
     const { rules } = s.opt, old = rules === 2017 || rules === 2018;
     if (!s.gs) s.pins = old ? [0, 0, 10, 20] : rules === 2025 ? [0, 5, 10, 20] : [0, 10, 15, 20]; // golden score keeps the pin times of U11
     if (msg) {
-      if (msg.flags & REPECHAGE && msg.repTime) {
-        s.total = msg.repTime;
-        s.gs = true;
-      } else s.total = s.gs ? msg.gsTime : msg.matchTime;
+      this.#timeOf(msg);
       s.pins = [0, msg.yuko, msg.wazaari, msg.ippon];
       const missing = JUDOGI.findIndex((ok) => !(msg.flags & ok));
       if (s.opt.judogi && missing >= 0) this.#show("CONTROL", missing ? msg.white1 : msg.blue1, 2);

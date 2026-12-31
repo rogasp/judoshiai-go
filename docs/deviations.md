@@ -72,6 +72,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-53 | Main program | Both tables of matches in a double pool have the heading of pool A | The second one has that of pool B | fault | 2026-12-31 |
 | D-54 | Main program | When both are out in a match, the one in white is written as the winner on the sheet | Nobody is | fault | 2026-12-31 |
 | D-55 | Main program | Long names go outside the list of results on the sheet of a knockout, one without a club has a comma after the name, and the number of the page is at the edge of the paper | The list is wider, no comma, the number is beside the title | fault | 2026-12-31 |
+| D-56 | Clock | When a rest is over the clock has the last seconds of the rest, until it hears of the match again. Started then, the match is a second or two long | It has the time of the match at once | fault | 2026-12-31 |
 
 ## Changes
 
@@ -79,6 +80,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-56 new: the time after a rest, found by trying a whole day on one mat.
 - D-52 to D-55 new, with the third part of the main program: knockouts, double and quadruple pools. D-44 and D-46 are
   for their sheets too, and D-49 for matches that are undone.
 - D-51 new, an extra function: the place in a column of its own.
