@@ -7,7 +7,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;color-scheme:light;background:var(--blue);color:#fff;font:500 17px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-h1,h2{font-weight:900;line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance}h1{font-size:clamp(40px,6.2vw,88px)}h2{font-size:clamp(32px,4.4vw,60px)}p{margin:0 0 14px;max-width:62ch}a{color:inherit}
+h1,h2{font-weight:900;line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance}h1{font-size:clamp(40px,5.1vw,88px)}h2{font-size:clamp(32px,4.4vw,60px)}p{margin:0 0 14px;max-width:62ch}a{color:inherit}
 :focus-visible{outline:3px solid var(--mat);outline-offset:3px}
 header{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:8px 22px;padding:12px var(--g);background:linear-gradient(#0c2a5ae6,#0c2a5a00)}
 header.solid{background:var(--deep)}header img{height:38px;width:auto;display:block}header nav{margin-inline-start:auto;display:flex;align-items:center;gap:6px}
