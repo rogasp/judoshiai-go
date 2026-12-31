@@ -17,6 +17,7 @@ const (
 	ControlNOK  = 0x40
 	Male        = 0x80
 	Female      = 0x100
+	poolTie     = 0x200 // one of three who are equal
 	HideName    = 0x400
 )
 
@@ -157,5 +158,6 @@ type Settings struct {
 type Extras struct {
 	Bar   bool `json:"bar"`   // search while typing, and only those without a weight (deviation D-40)
 	Count bool `json:"count"` // how many of a category are weighed (deviation D-41)
+	Place bool `json:"place"` // the place has a column of its own (deviation D-51)
 	Weigh bool `json:"weigh"` // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

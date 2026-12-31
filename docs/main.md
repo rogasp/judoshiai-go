@@ -71,6 +71,8 @@ Off from the start: *Preferences, Extra functions...*
 
 - **Search bar and filter.** Name, club, country and category while you type, and only those without a weight.
 - **Count the weighed.** Each category shows how many are weighed.
+- **Placing in a column of its own.** The place is in a column that can be sorted, not after the last name. Those
+  without a place come last. On a phone, where there are no columns, it stays after the name.
 - **Right category at the weigh-in.** JudoShiai saves the weight and leaves the athlete there; only *Create
   Categories* moves someone, and only out of "?". With this on, our own scale asks when a weight is not right for the
   category, too heavy or too light: move to the right one (chosen from the start), stay, or move to any other. A drawn

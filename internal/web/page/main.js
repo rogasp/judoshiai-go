@@ -34,14 +34,15 @@ async function ask(path, body = {}) {
 const many = (r, text) => toast(!r.ok ? tell(r.error) : `${r.n} ${_(text)}` + (r.not?.length ? `. ${_("Not changed")}: ${r.not.slice(0, 5).join(", ")}${r.not.length > 5 ? "..." : ""}` : ""));
 
 /* the list */
-const COLUMNS = [["last", "Last Name", (p) => p.last], ["first", "First Name", (p) => p.first], ["year", "Year of Birth", (p) => p.year, "m"], ["belt", "Grade", (p) => grade(p.belt)],
+const COLUMNS = [["last", "Last Name", (p) => p.last], ["first", "First Name", (p) => p.first], ["place", "Placing", (p) => p.place || "", "m"], ["year", "Year of Birth", (p) => p.year, "m"], ["belt", "Grade", (p) => grade(p.belt)],
   ["club", "Club", (p) => p.club], ["country", "Country", (p) => p.country], ["reg", "Reg. Category", (p) => p.reg, "m"], ["weight", "Weight", (p) => kg(p.weight)],
   ["status", "Status"], ["id", "Id", (p) => p.id], ["seeding", "Seeding", (p) => p.seeding || ""], ["clubSeeding", "Club Seeding", (p) => p.clubSeeding || ""]];
 const THEN = { club: ["last"], country: ["club"], reg: ["weight"], belt: ["weight"], last: ["first"], first: ["last"] };
 const text = new Intl.Collator(undefined, { numeric: true });
 const by = (key) => (a, b) => typeof a[key] === "number" ? a[key] - b[key] : text.compare(a[key], b[key]);
 const extra = () => settings.main ?? {};
-const columnsNow = () => COLUMNS.filter(([k]) => k !== "status" || extra().weigh);
+const ONLY = { status: "weigh", place: "place" }; // columns that an extra function brings
+const columnsNow = () => COLUMNS.filter(([k]) => !ONLY[k] || extra()[ONLY[k]]);
 
 /* the weigh-in at a glance (deviation D-09): a scale for everyone, an arrow for those who have moved or have to */
 const svg = (className, inside) => `<svg class="ic ${className}" viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;
@@ -89,7 +90,8 @@ function groups() {
     c.people.push(p);
   }
   const orders = [sort, ...(THEN[sort] ?? [])].map(by);
-  for (const c of all.values()) c.people.sort((a, b) => dir * (orders[0](a, b) || (orders[1]?.(a, b) ?? 0)));
+  const last = (p) => sort === "place" && !p.place; // without a place: at the end, whichever way it is sorted
+  for (const c of all.values()) c.people.sort((a, b) => last(a) - last(b) || dir * (orders[0](a, b) || (orders[1]?.(a, b) ?? 0)));
   return [...all.values()].filter((c) => !filtering() || c.people.length);
 }
 const isOpen = (c) => filtering() || open.has(c.name);
@@ -97,10 +99,10 @@ const weighed = (c) => {
   const n = c.all.filter((p) => p.weight).length;
   return make("span", { className: n < c.all.length ? "miss" : "done", textContent: `${n}/${c.all.length} ${_("weighed")}` });
 };
-const nameOf = (p) => make("span", { className: "n", textContent: p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") });
+const nameOf = (p, wide) => make("span", { className: "n", textContent: (p.tie ? "! " : "") + p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") + (p.place && !(wide && extra().place && !hidden.has("place")) ? ` [${p.place}]` : "") });
 const mat = (c) => `T ${c.mat}`;
 const catClass = (c) => `c${c.team ? " team" : ""}${c.name.startsWith("_") || c.team ? " grey" : c.known || c.name === "?" ? "" : " unknown"}`;
-const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " hid" : ""}${["", " ok", " nok"][p.control] ?? ""}`;
+const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " hid" : ""}${["", " ok", " nok"][p.control] || (p.late ? " late" : "")}`;
 
 function rowOf(tag, id, className, ...inside) {
   const e = make(tag, { className: className + (chosen.has(id) ? " on" : ""), aria: { "aria-selected": String(chosen.has(id)) } }, ...inside);
@@ -108,7 +110,7 @@ function rowOf(tag, id, className, ...inside) {
   return e;
 }
 function catRow(c, wide) {
-  const name = [make("span", { className: "tri", textContent: isOpen(c) ? "⌄" : "›" }), make("span", { className: "n", textContent: c.name || " " })];
+  const name = [make("span", { className: "tri", textContent: isOpen(c) ? "⌄" : "›" }), make("span", { className: "n", textContent: (c.short ? "! " : "") + (c.name || " ") })];
   let e;
   if (wide) {
     const at = { last: name, first: [c.system], year: [`[${c.all.length}]`], belt: [mat(c)], club: extra().count ? [weighed(c)] : [], weight: [`${_("Group")} ${c.group}`] };
@@ -120,7 +122,7 @@ function catRow(c, wide) {
 }
 const missing = (p) => extra().count && !p.weight ? " miss" : "";
 const personRow = (p, wide) => wide
-  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p)) : k === "status" ? make("td", {}, status(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: value(p) })))
+  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p, true)) : k === "status" ? make("td", {}, status(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: value(p) })))
   : rowOf("div", `p${p.i}`, personClass(p), make("span", {}, make("b", {}, nameOf(p)), ` ${p.first}`), make("span", {}, ...(extra().weigh ? [status(p), " "] : []), make("span", { className: missing(p), textContent: kg(p.weight) })),
     make("small", { textContent: [p.year || "", grade(p.belt), p.club, p.country].filter(Boolean).join(", ") }));
 const shownColumns = () => columnsNow().filter(([k]) => k === "last" || !hidden.has(k));
@@ -144,7 +146,7 @@ function competitors() {
 /* the window */
 function draw() {
   if (!access?.in || !settings.version || day.busy()) return;
-  if (sort === "status" && !extra().weigh) { sort = "last"; dir = 1; }
+  if (ONLY[sort] && !extra()[ONLY[sort]]) { sort = "last"; dir = 1; }
   document.title = file ? `JudoShiaiGO - ${file}` : "JudoShiaiGO";
   $("title").textContent = document.title;
   const mats = list?.mats ?? 0;
@@ -183,7 +185,7 @@ async function fetchList() {
   got = n;
   list = people;
   day.news(matches, list);
-  for (const p of list?.people ?? []) p.status = ORDER.indexOf(signs(p).join(" "));
+  for (const p of list?.people ?? []) { p.status = ORDER.indexOf(signs(p).join(" ")); p.place ??= 0; }
   file = list?.file ?? null;
   const there = new Set([...(list?.people ?? []).map((p) => `p${p.i}`), ...(list?.cats ?? []).map((c) => `c${c.name}`)]);
   chosen = new Set([...chosen].filter((id) => there.has(id)));
@@ -483,7 +485,7 @@ async function password() {
 }
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;

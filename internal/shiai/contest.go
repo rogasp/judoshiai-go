@@ -860,6 +860,7 @@ type CatRow struct {
 	Is     string `json:"is"`    // tie, short, done, some, drawn, or nothing
 	Known  bool   `json:"known"` // the weights and ages of the competition have it
 	Team   bool   `json:"team"`
+	Short  bool   `json:"short,omitempty"` // drawn before all of its competitors came
 }
 
 // ManyRow is an athlete in the list.
@@ -880,6 +881,9 @@ type ManyRow struct {
 	Gender      int       `json:"gender"`
 	Control     int       `json:"control"`
 	HansokuMake bool      `json:"out"`
+	Place       int32     `json:"place,omitempty"` // when the category is finished
+	Late        bool      `json:"late,omitempty"`  // the category has matches, but none for this one
+	Tie         bool      `json:"tie,omitempty"`   // marked as one of three who are equal
 	Hide        bool      `json:"hide"`
 	Comment     [3]string `json:"comment"`
 	CoachID     string    `json:"coach"`
@@ -913,6 +917,23 @@ func (c *Contest) grades() []string {
 	return g
 }
 
+// places gives the place of everyone in a finished pool. JudoShiai knows it first when the sheet has been shown, and
+// keeps it when a result is corrected; here it is worked out from the results each time: deviation D-50.
+func (c *Contest) places() map[int32]int32 {
+	b, place := c.book(), map[int32]int32{}
+	for _, k := range b.Categories {
+		if k.ours() {
+			s, _ := b.sheet(k)
+			for _, o := range s.Order {
+				if o.Who >= realPerson {
+					place[o.Who] = int32(o.Place)
+				}
+			}
+		}
+	}
+	return place
+}
+
 // List gives the competition as it is now, categories in order.
 func (c *Contest) List() List {
 	remember := c.extra().Weigh
@@ -920,6 +941,16 @@ func (c *Contest) List() List {
 	defer c.mu.Unlock()
 	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
 	count := map[string]int32{}
+	is := c.statuses()
+	place, drawn, real := c.places(), map[int32]bool{}, map[string]bool{}
+	for _, f := range c.data.fights {
+		if f.deleted&Deleted == 0 {
+			drawn[f.blue], drawn[f.white] = true, true
+		}
+	}
+	for _, k := range c.data.Categories {
+		real[k.Name] = is[k.Index].real
+	}
 	for _, p := range c.data.People {
 		if p.Visible == 0 {
 			continue
@@ -931,7 +962,8 @@ func (c *Contest) List() List {
 		count[p.Category]++
 		r := ManyRow{Index: p.Index, Last: p.Last, First: p.First, Year: p.BirthYear, Belt: p.Belt, Club: p.Club, Country: p.Country, Reg: p.RegCategory,
 			Weight: p.Weight, ID: p.ID, Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Category: p.Category, Gender: which(p.Deleted, Male, Female),
-			Control: which(p.Deleted, ControlOK, ControlNOK), HansokuMake: p.Deleted&HansokuMake != 0, Hide: p.Deleted&HideName != 0, CoachID: p.CoachID}
+			Control: which(p.Deleted, ControlOK, ControlNOK), HansokuMake: p.Deleted&HansokuMake != 0, Hide: p.Deleted&HideName != 0, CoachID: p.CoachID,
+			Place: place[p.Index], Late: real[p.Category] && !drawn[p.Index], Tie: p.Deleted&poolTie != 0}
 		copy(r.Comment[:], strings.SplitN(p.Comment, "#~", 3))
 		if remember {
 			r.Fit, r.Right = c.rules.fit(p)
@@ -947,15 +979,15 @@ func (c *Contest) List() List {
 		all = append(all, Category{})
 	}
 	slices.SortStableFunc(all, func(a, b Category) int { return c.rules.compare(a.Name, b.Name) })
-	is := c.statuses()
 	for _, k := range all {
 		s, n := is[k.Index], count[k.Name]
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
-			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0}
+			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0,
+			Short: k.System != 0 && k.Count < n}
 		switch {
-		case k.Deleted&0x200 != 0 || c.tie(k):
+		case k.Deleted&poolTie != 0 || c.tie(k):
 			r.Is = "tie"
-		case k.System != 0 && k.Count < n:
+		case r.Short:
 			r.Is = "short"
 		case r.Team: // has a colour of its own
 		case k.System != 0 && !s.left:

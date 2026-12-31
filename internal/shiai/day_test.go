@@ -188,3 +188,44 @@ func TestStillKeepsTheOrder(t *testing.T) {
 		t.Errorf("on %s\noff %s", order[false], order[true])
 	}
 }
+
+// The place stands after the last name when the category is finished, and someone who came after the draw is marked.
+func TestPlacesInTheList(t *testing.T) {
+	c := copied(t, "ended.shi")
+	person := func(index int32) ManyRow {
+		for _, p := range c.List().People {
+			if p.Index == index {
+				return p
+			}
+		}
+		t.Fatalf("nobody has number %d", index)
+		return ManyRow{}
+	}
+	n := 0
+	for _, k := range c.Day().Categories {
+		if k.Sheet == nil {
+			continue
+		}
+		for _, o := range k.Sheet.Order {
+			if o.Who > 0 {
+				n++
+				if p := person(o.Who); int(p.Place) != int(o.Place) || p.Late {
+					t.Errorf("%s has place %d in the list and %d on the sheet", p.Last, p.Place, o.Place)
+				}
+			}
+		}
+	}
+	if n < 30 {
+		t.Errorf("only %d have a place", n)
+	}
+	who := person(34)
+	c = copied(t, "pools.shi")
+	for _, p := range c.List().People {
+		if p.Place != 0 || p.Late {
+			t.Errorf("%s has place %d before the matches", p.Last, p.Place)
+		}
+	}
+	if who.Place == 0 {
+		t.Error("the finished category has no places")
+	}
+}
