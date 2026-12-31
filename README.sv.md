@@ -25,7 +25,8 @@ till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 | [Infotavlan](docs/info-board.md) | `/info` | Går att prova |
 | [Klockan](docs/timer.md) | `/timer` | Går att prova |
 | [Tävlande, lottning och blad](docs/main.md) | `/main` | Går att prova |
-| Utskrift, lag med mera | | Byggs |
+| [Utskrift och webbsidor med resultat](docs/results.md) | `/main` | Går att prova |
+| Lag med mera | | Byggs |
 
 Byt en skärm i taget: börja med vågen och behåll resten.
 

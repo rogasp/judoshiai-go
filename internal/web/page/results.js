@@ -78,3 +78,47 @@ export function matches(name) {
     return "";
   });
 }
+
+/* the web pages */
+
+const visit = () => open("main/results/index.html", "_blank", "noopener");
+const problem = (e) => { const [text, about] = String(e || "Not saved").split("|"); return _(text) + (about ? ` ${about}` : ""); };
+const later = (title, text) => setTimeout(() => main.dialog(title, [make("p", { textContent: text })], null, [_("Open"), visit]), 60);
+const where = (s) => s.made.split(/[\\/]/).slice(-2).join("/");
+
+export async function site() {
+  const now = await fetch("main/site").then((r) => r.json());
+  const title = _("Print All (Web And PDF)"), [stat, statRow] = tick("Create Statistics"), [auto, autoRow] = tick("Automatic Web Page Update", now.state.auto);
+  const folder = main.input(now.state.made || now.state.dir, { readOnly: !now.here }), links = [0, 1].map((i) => now.links[i] || { name: "", href: "", embed: false, window: false });
+  const cell = (text) => make("span", { textContent: text });
+  const rows = links.map((l, i) => {
+    const name = main.input(l.name, { ariaLabel: `${_("Name")} ${i + 1}` }), href = main.input(l.href, { ariaLabel: `${_("Link")} ${i + 1}`, inputMode: "url" });
+    const embed = make("input", { type: "checkbox", checked: l.embed }), wide = make("input", { type: "checkbox", checked: l.window });
+    return [() => ({ name: name.value.trim(), href: href.value.trim(), embed: embed.checked, window: wide.checked }),
+      [name, href, make("label", {}, embed, ` ${_("Embed")}`), make("label", {}, wide, ` ${_("New Window")}`)]];
+  });
+  const grid = make("div", { className: "links" }, cell(_("Name")), cell(_("Link")), cell(""), cell(""), cell(_("Current time")), cell("https://time.is/"), cell(`(${_("Example")})`), cell(""), ...rows.flatMap(([, e]) => e));
+  main.dialog(title, [main.form(["Folder:", folder]), ...(now.here ? [] : [make("p", { className: "hint", textContent: _("The folder is on the computer that runs the program, and can only be changed there.") })]), statRow, autoRow,
+    make("b", { textContent: _("Extra Links:") }), grid], async () => {
+    const moved = now.here && folder.value.trim() !== now.state.dir ? folder.value.trim() : "";
+    main.toast(_("Writing the pages..."));
+    const r = await main.ask("site", { statistics: stat.checked, auto: auto.checked, links: rows.map(([read]) => read()), dir: moved, lang: common.lang.code, grade: main.belts() });
+    if (r.error) return problem(r.error);
+    later(title, `${r.files} ${_("files are written to the folder")} ${now.here ? r.made : where(r)}.` + (r.auto ? ` ${_("They are written again when something changes.")}` : ""));
+    return "";
+  });
+}
+
+export async function limits() {
+  const now = await fetch("main/site").then((r) => r.json());
+  const age = (n) => main.input(n || "", { type: "number", min: 0, max: 120 });
+  const category = age(now.limits.category), name = age(now.limits.name);
+  main.dialog("General Data Protection Regulation", [main.form(["Hide category if age less than", category], ["Hide name if age less than", name])], async () => {
+    const r = await main.ask("limits", { category: parseInt(category.value, 10) || 0, name: parseInt(name.value, 10) || 0 });
+    if (r.error) return problem(r.error);
+    const text = `${r.categories} ${_("categories and")} ${r.names} ${_("more names are hidden on the web pages. Sheets printed on paper are not changed.")}`;
+    if (r.state.made) later("GDPR", text);
+    else setTimeout(() => main.dialog("GDPR", [make("p", { textContent: text })]), 60);
+    return "";
+  });
+}

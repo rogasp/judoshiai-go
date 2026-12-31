@@ -343,8 +343,14 @@ func (p *printer) sheet(k Category, s *Paper) *paper.Page {
 		size := max(n.Size*0.8, min(n.Size, n.Size*0.99*n.Width/paper.Width(name+rest+tail, n.Size, n.Bold))) // deviation D-44
 		p.athleteText(pg, a, n.X, n.Y, size, n.Bold, paper.Fit(name, rest, tail, n.Width, size, n.Bold), true)
 	}
+	lists := 0 // of matches
 	for _, t := range s.Tables {
-		p.table(pg, t)
+		if t.matches() {
+			lists++
+		}
+	}
+	for _, t := range s.Tables {
+		p.table(pg, t, lists == 1)
 	}
 	return pg
 }
@@ -360,7 +366,10 @@ func (p *printer) athleteText(pg *paper.Page, a *Person, x, y, size float64, bol
 	}
 }
 
-func (p *printer) table(pg *paper.Page, t PaperTable) {
+func (t PaperTable) matches() bool { return t.Heads[1] != "Name" }
+
+// table draws a table. linked: the names in a list of matches can be touched too, as in JudoShiai when there is only one pool.
+func (p *printer) table(pg *paper.Page, t PaperTable, linked bool) {
 	all, size := 0.0, min(pg.H*0.012, t.Height*0.8)
 	for _, w := range t.Widths {
 		all += w
@@ -403,12 +412,13 @@ func (p *printer) table(pg *paper.Page, t PaperTable) {
 					rest = ", " + a.Club
 				}
 				shown := *a
-				if t.Heads[1] != "Name" {
+				if t.matches() {
 					shown.Deleted = 0 // in the list of matches nobody is struck out
 				}
 				p.athleteText(pg, &shown, x+textOffset, base(i+1), size, c.Bold, paper.Fit(name, rest, "", w-9, size, c.Bold), false)
-				y := t.Y + t.Height*float64(i+1)
-				pg.Areas = append(pg.Areas, paper.Area{X1: x, Y1: y, X2: x + w, Y2: y + t.Height, Who: a.Index})
+				if y := t.Y + t.Height*float64(i+1); linked || !t.matches() {
+					pg.Areas = append(pg.Areas, paper.Area{X1: x, Y1: y, X2: x + w, Y2: y + t.Height, Who: a.Index})
+				}
 			}
 		}
 		x += w
@@ -488,7 +498,7 @@ func (p *printer) seven(k Category, s *Sheet) *paper.Page {
 	t := p.ending(s, pg.H*0.6)
 	t.X, t.Widths = left, []float64{pg.W * 0.05, pg.W * 0.40}
 	t.Height = high
-	p.table(pg, t)
+	p.table(pg, t, false)
 	return pg
 }
 

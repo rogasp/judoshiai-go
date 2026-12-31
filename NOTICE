@@ -14,9 +14,12 @@ JudoShiaiGO is a rewrite in Go and JavaScript, begun in December 2026, of the pr
     https://judoshiai.sourceforge.io
     GPL, version 3 or (at your option) any later version
 
-No file is a copy of an original, but many follow one closely. The first lines of a file say which.
-The translations in internal/web/page/texts.json and the language flags in internal/web/page/flags
-come from JudoShiai.
+Many files follow one of the originals closely. The first lines of a file say which.
+The translations in internal/web/page/texts.json, the words in internal/shiai/words.json and the language flags in
+internal/web/page/flags come from JudoShiai.
+
+These are copies, and are written beside the web pages with the results: internal/results/static, with style.css,
+coach.html, coach.js and the pictures from JudoShiai. coach.js has been changed, its first lines say how.
 
 Others
 ------
@@ -25,6 +28,10 @@ MIT, see internal/web/page/flag/LICENSE.
 
 The letters in the PDF and PNG files, internal/paper: Liberation Sans, Digitized data copyright 2010 Google Corporation,
 Copyright 2012 Red Hat, Inc., SIL Open Font License, see internal/paper/LICENSE-liberation.
+
+In internal/results/static, as they came with JudoShiai: jQuery 1.10.2, Copyright 2005, 2013 jQuery Foundation, Inc., MIT.
+The jQuery plugin tablesorter, Copyright Christian Bach, MIT and GPL. SIE-SVG (sie.js), http://sie.sourceforge.jp/,
+MPL 1.1, GPL 2.0 or LGPL 2.1, used here under the GPL; its first lines name the authors.
 
 The program is built with modernc.org/sqlite, libc, mathutil and memory, github.com/google/uuid,
 github.com/remyoudompheng/bigfft and golang.org/x/sys, BSD, and github.com/dustin/go-humanize, MIT. SQLite

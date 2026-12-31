@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/weigh"
@@ -34,6 +35,7 @@ type Options struct {
 	Board   *info.Board
 	Timer   *timer.Host
 	Main    *shiai.Host
+	Results *results.Keeper // the web pages with the results, nil without them
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.

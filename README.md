@@ -26,7 +26,8 @@ built.
 | [The info board](docs/info-board.md) | `/info` | Ready to try |
 | [The clock](docs/timer.md) | `/timer` | Ready to try |
 | [Competitors, draw and sheets](docs/main.md) | `/main` | Ready to try |
-| Printing, teams and more | | Being built |
+| [Printing and web pages with the results](docs/results.md) | `/main` | Ready to try |
+| Teams and more | | Being built |
 
 Change one screen at a time: start with the scale, keep the rest.
 

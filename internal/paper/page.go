@@ -4,6 +4,8 @@
 package paper
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -179,4 +181,11 @@ func Fit(name, rest, tail string, room, size float64, bold bool) string {
 		r = r[:len(r)-1]
 	}
 	return strings.TrimRight(string(r), " ") + "…" + tail
+}
+
+// Sum is a fingerprint: pages that look the same have the same.
+func (p *Page) Sum() [sha256.Size]byte {
+	h := sha256.New()
+	fmt.Fprintf(h, "%v %v %v %v", p.W, p.H, p.Turn, p.items)
+	return [sha256.Size]byte(h.Sum(nil))
 }

@@ -134,6 +134,9 @@ func (h *Host) changed() {
 // Again makes the pages look again: the settings have changed.
 func (h *Host) Again() { h.changed() }
 
+// Tell writes a line on the log page.
+func (h *Host) Tell(class int, text string) { h.say(class, text) }
+
 func (h *Host) say(class int, text string) { h.sayOf(class, 0, text) }
 
 func (h *Host) sayOf(class int, mat int32, text string) {
@@ -217,8 +220,8 @@ func (h *Host) Files() ([]Found, error) {
 
 var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)`)
 
-// fileName makes a name that is a name on every system and never leads to another folder.
-func fileName(name string) string {
+// FileName makes a name that is a name on every system and never leads to another folder.
+func FileName(name string) string {
 	if i := len(name) - len(ending); i >= 0 && strings.EqualFold(name[i:], ending) {
 		name = name[:i]
 	}
@@ -238,8 +241,8 @@ func fileName(name string) string {
 	return name
 }
 
-// left is how many bytes the folder may still grow by.
-func (h *Host) left() int64 {
+// Left is how many bytes the folder may still grow by.
+func (h *Host) Left() int64 {
 	if h.Room == 0 {
 		return math.MaxInt64
 	}
@@ -256,10 +259,10 @@ func (h *Host) left() int64 {
 }
 
 func (h *Host) free(name string) (string, error) {
-	if h.left() < 1<<20 { // a copy at each opening needs some too
+	if h.Left() < 1<<20 { // a copy at each opening needs some too
 		return "", Problem{"Not saved", "the trial is full"}
 	}
-	if name = fileName(name); name == "" {
+	if name = FileName(name); name == "" {
 		return "", Problem{"The name is missing", ""}
 	}
 	name += ending
@@ -413,7 +416,7 @@ func (h *Host) Upload(name string, from io.Reader) (string, error) {
 		return "", err
 	}
 	defer os.Remove(f.Name()) // gone already when all went well
-	room := h.left() / 2      // the other half for its copy
+	room := h.Left() / 2      // the other half for its copy
 	n, err := io.Copy(f, io.LimitReader(from, room))
 	if err == nil && h.Room > 0 && n == room {
 		err = errors.New("the trial is full")

@@ -19,7 +19,12 @@ export const make = (tag, props = {}, ...inside) => {
 const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)).json();
 export let lang = langs[0];
 // Our own texts, for what JudoShiai does not have.
-const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",
+const ours = { sv: { "Folder:": "Mapp:", "The folder is on the computer that runs the program, and can only be changed there.": "Mappen finns på datorn där programmet körs, och kan bara ändras där.",
+  "Writing the pages...": "Skriver sidorna...", "files are written to the folder": "filer är skrivna till mappen", "They are written again when something changes.": "De skrivs om när något ändras.", "Open": "Öppna",
+  "categories and": "kategorier och", "more names are hidden on the web pages. Sheets printed on paper are not changed.": "namn till döljs på webbsidorna. Blad som skrivs ut på papper ändras inte.",
+  "There are other files in the folder. Choose another one.": "Det finns andra filer i mappen. Välj en annan.", "The folder has to be written in full": "Mappen måste skrivas med hela sökvägen", "The folder can only be changed on the computer itself": "Mappen kan bara ändras på själva datorn", "The link has to begin with https://": "Länken måste börja med https://",
+  "The web pages could not be written": "Webbsidorna kunde inte skrivas", "New page with the results": "Ny resultatsida", "The web pages get a new page with results, medals and next matches, made for phones too. The link Mobile leads to it.": "Webbsidorna får en ny sida med resultat, medaljer och nästa matcher, gjord även för mobilen. Länken Mobile leder dit.",
+  "ID / Name:": "ID / Namn:", "Extra functions": "Extra funktioner", "Search by last name": "Sök på efternamn",
   "Type the start of the last name in the ID field and choose in the list.": "Skriv början av efternamnet i fältet ID och välj i listan.",
   "Nothing extra is on: just like JudoShiai.": "Inget extra är på: precis som JudoShiai.", "Extra functions are on.": "Extra funktioner är på.",
   "Turn all off": "Stäng av alla", "Nobody found": "Ingen hittades",
