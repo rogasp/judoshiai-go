@@ -158,6 +158,16 @@ func (r rules) correct(age, grams, gender int32, now string, best bool) string {
 	return g.name + g.weights[w].text
 }
 
+// official tells whether the category is one that the ages and weights make.
+func (r rules) official(category string) bool {
+	at := r.group(category)
+	if at < 0 {
+		return false
+	}
+	w := r[at].weightIn(category)
+	return w >= 0 && category == r[at].name+r[at].weights[w].text
+}
+
 // fit tells whether an athlete weighs right for the category, between the limit below and its own. The
 // scale is milder, as in JudoShiai: it lets a lighter one stay. Someone who is not placed yet is held against the category entered.
 func (r rules) fit(p Person) (int, string) {

@@ -64,6 +64,10 @@ Off from the start: *Preferences, Extra functions...*
 - **Colour on the weight.** Green when it is right for the category, red when it is too heavy or too
   light, with the right category beside it. The scale is milder, as in JudoShiai: it lets a lighter athlete stay
   in the category entered. No colour without a weight, or in a category whose limit is not in the properties.
+- **The weigh-in moves to the right category.** JudoShiai moves someone only with *Create Categories*, only out of
+  "?", and never to a lighter category. With this on the athlete is moved when the weight is saved, from a scale or
+  in the main window, heavier or lighter, and back again when a wrong weight is corrected. Not out of a drawing, not
+  into a drawn category, and not out of a category made by hand. The log tells who was moved.
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
 up to the organiser.

@@ -44,6 +44,8 @@ type Host struct {
 	listen func() (net.Listener, error)
 	// Opened is told what is open and with which drawing system, to remember it. No file when it is closed.
 	Opened func(file string, system int)
+	// Extra tells which extra functions are on. Set it before a competition is opened.
+	Extra func() Extras
 
 	mu     sync.Mutex // opening and closing
 	server *server
@@ -338,6 +340,9 @@ func (h *Host) rest() {
 
 func (h *Host) use(name string, s Store, system int) error {
 	c, err := open(name, s, system, h.changed, h.say)
+	if err == nil && h.Extra != nil {
+		c.extra = h.Extra
+	}
 	if err != nil {
 		s.Close()
 		h.rest()

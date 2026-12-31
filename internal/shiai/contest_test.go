@@ -5,6 +5,7 @@ package shiai
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -324,5 +325,67 @@ func TestFit(t *testing.T) {
 		if fit, right := r.fit(Person{Category: k.in, RegCategory: k.reg, Weight: k.weight}); fit != k.fit || right != k.right {
 			t.Errorf("%+v: %d %q", k, fit, right)
 		}
+	}
+}
+
+func TestWeighInMoves(t *testing.T) {
+	c, _ := example(t)
+	on, said := false, ""
+	c.extra, c.log = func() Extras { return Extras{Move: on} }, func(_ int, s string) { said = s }
+	who := func(id string) *Person {
+		i := slices.IndexFunc(c.data.People, func(p Person) bool { return p.ID == id })
+		return &c.data.People[i]
+	}
+	weigh := func(id string, grams int32, in, estimated string) {
+		t.Helper()
+		said = ""
+		was := who(id).Category
+		e, err := c.weighed(who(id).Index, grams, 0)
+		ok(t, err)
+		if p := who(id); p.Category != in || e.Category != in || e.EstimCategory != estimated || p.Weight != grams || (said != "") != (was != in) {
+			t.Errorf("%s %d: in %s, answered %s, estimated %s, said %q", id, grams, p.Category, e.Category, e.EstimCategory, said)
+		}
+	}
+	// off: as JudoShiai 4.4.2 did with the same four, 2026-12-31
+	_, _, err := c.Move([]int32{who("T-2").Index, who("T-36").Index}, Unplaced)
+	ok(t, err)
+	weigh("T-1", 31400, "U11-30", "U11-34")
+	weigh("T-2", 31400, "?", "U11-34")
+	weigh("T-35", 28900, "U11-34", "U11-34")
+	weigh("T-36", 28900, "?", "U11-34")
+	_, _, err = c.CreateCategories()
+	ok(t, err)
+	for id, in := range map[string]string{"T-1": "U11-30", "T-2": "U11-34", "T-35": "U11-34", "T-36": "U11-34"} {
+		if who(id).Category != in {
+			t.Error(id, who(id).Category)
+		}
+	}
+	on = true
+	weigh("T-1", 31400, "U11-34", "U11-34")
+	weigh("T-1", 0, "U11-34", "U11-30") // not weighed any more, and stays
+	weigh("T-1", 29000, "U11-30", "U11-30")
+	weigh("T-35", 28900, "U11-30", "U11-30")
+	if who("T-35").RegCategory != "U11-34" {
+		t.Error("the category entered was changed")
+	}
+	_, _, err = c.Move([]int32{who("T-36").Index}, Unplaced)
+	ok(t, err)
+	weigh("T-36", 32000, "U11-34", "U11-34")
+	ok(t, c.AddCategory(CategoryEdit{Name: text("U11-30 A")}))
+	_, _, err = c.Move([]int32{who("T-3").Index}, "U11-30 A")
+	ok(t, err)
+	weigh("T-3", 32000, "U11-30 A", "U11-34") // made by hand
+	ok(t, c.Edit(who("T-5").Index, Edit{Weight: text("33,1")}))
+	if who("T-5").Category != "U11-34" || !strings.HasPrefix(said, "Moved|") {
+		t.Error("changed in the window:", who("T-5").Category, said)
+	}
+	ok(t, c.Edit(who("T-5").Index, Edit{Weight: text("33,2"), Category: text("U11-30")}))
+	if who("T-5").Category != "U11-30" {
+		t.Error("the one who chose a category was not heard")
+	}
+	c.data.fights = append(c.data.fights, fight{blue: who("T-6").Index, white: who("T-7").Index})
+	said = ""
+	if _, err := c.weighed(who("T-6").Index, 33000, 0); err != nil || who("T-6").Category != "U11-30" || !strings.HasPrefix(said, "Cannot move|") {
+		t.Error("moved out of a match:", err, who("T-6").Category, said)
 	}
 }

@@ -94,6 +94,7 @@ func run() error {
 		defer func() { _ = main.Stop() }()
 		own = main.Address
 		host.Own = own
+		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
 		if *trial {
 			main.Room = 16 << 20
 			err = example(main)

@@ -26,6 +26,7 @@ type Contest struct {
 	now     func() time.Time
 	changed func()                    // somebody should look again
 	log     func(class int, s string) // for the log page
+	extra   func() Extras             // what is turned on. Ask before taking the lock.
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -34,7 +35,7 @@ type Problem struct{ Text, About string }
 func (p Problem) Error() string { return p.Text + "|" + p.About }
 
 func open(name string, s Store, draw int, changed func(), log func(int, string)) (*Contest, error) {
-	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log}
+	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} }}
 	if err := c.load(); err != nil {
 		return nil, err
 	}
@@ -207,6 +208,36 @@ func (c *Contest) drawn(name string) bool {
 
 func (p Person) name() string { return strings.TrimSpace(p.First + " " + p.Last) }
 
+// follow puts an athlete who has been weighed in the category the weight is right for, and gives what to say
+// about it. It is an extra function: JudoShiai leaves the athlete where he or she is.
+func (c *Contest) follow(p *Person) (class int, text string) {
+	in, to := p.Category, ""
+	switch {
+	case p.Weight <= 0:
+		return 0, ""
+	case in != "" && in != Unplaced:
+		if k := c.category(in); k == nil || k.Deleted&(Team|TeamEvent) != 0 || !c.rules.official(in) {
+			return 0, "" // somebody has made it by hand and knows why
+		}
+		_, to = c.rules.fit(*p)
+	case p.RegCategory == "":
+		to = c.rules.correct(c.year()-p.BirthYear, p.Weight, p.gender(), "", true)
+	default:
+		fit := 0
+		if fit, to = c.rules.fit(*p); fit == 1 {
+			to = p.RegCategory
+		}
+	}
+	if to == "" || to == in {
+		return 0, ""
+	}
+	if c.drawn(to) || c.inMatch(p.Index) {
+		return 2, "Cannot move|" + p.name() + ": " + in + " → " + to
+	}
+	p.Category = to
+	return 3, "Moved|" + p.name() + ": " + in + " → " + to
+}
+
 func (c *Contest) place(p *Person, to string) error {
 	if to == p.Category {
 		return nil
@@ -363,6 +394,7 @@ func (c *Contest) Add(e Edit) (int32, error) {
 
 // Edit changes an athlete.
 func (c *Contest) Edit(index int32, e Edit) error {
+	move := c.extra().Move
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.fresh(); err != nil {
@@ -382,10 +414,18 @@ func (c *Contest) Edit(index int32, e Edit) error {
 			return err
 		}
 	}
+	class, text := 0, ""
+	if move && p.Weight != old.Weight && p.Category == old.Category {
+		class, text = c.follow(&p)
+	}
 	if p == *old {
 		return nil
 	}
-	return c.save(Change{Update: []Person{p}})
+	err := c.save(Change{Update: []Person{p}})
+	if err == nil && class > 0 {
+		c.log(class, text)
+	}
+	return err
 }
 
 // each saves what do changes, and tells how many it was and who could not be changed.

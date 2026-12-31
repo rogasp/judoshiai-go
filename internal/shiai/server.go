@@ -209,11 +209,12 @@ func (c *Contest) byID(id string) wire.EditCompetitor {
 	return wire.EditCompetitor{}
 }
 
-const judogi = ControlOK | ControlNOK
+const checked = ControlOK | ControlNOK
 
-// weighed saves what a scale says. Of the bits only the control of the judogi is taken: the scale may
+// weighed saves what a scale says. Of the bits only the control is taken: the scale may
 // have fetched the athlete before someone changed the others here.
 func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, error) {
+	move := c.extra().Move
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.fresh(); err != nil {
@@ -227,13 +228,24 @@ func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, err
 		return wire.EditCompetitor{}, Problem{"The weight is not right", ""}
 	}
 	p := *old
-	p.Weight, p.Deleted = grams, p.Deleted&^judogi|control&judogi
+	p.Weight, p.Deleted = grams, p.Deleted&^checked|control&checked
+	class, text := 0, ""
+	if move {
+		class, text = c.follow(&p)
+	}
 	if p != *old {
 		if err := c.save(Change{Update: []Person{p}}); err != nil {
 			return wire.EditCompetitor{}, err
 		}
 	}
+	if class > 0 {
+		c.log(class, text)
+	}
 	e := c.edit(p)
+	if fit, _ := c.rules.fit(p); move && fit == 1 {
+		e.EstimCategory = p.Category // where the athlete is now: the scale shows it red when it is not the one entered
+		return e, nil
+	}
 	if p.RegCategory != "" {
 		e.EstimCategory = c.rules.correct(0, p.Weight, 0, p.RegCategory, false)
 	} else {
