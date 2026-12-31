@@ -190,7 +190,7 @@ func number(s string) int32 {
 	return int32(n) //nolint:gosec // read as 32 bits
 }
 
-// byID finds an athlete by ID, or else by number.
+// byID finds an athlete by ID, or else by number. (deviation D-32)
 func (c *Contest) byID(id string) wire.EditCompetitor {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -212,9 +212,8 @@ func (c *Contest) byID(id string) wire.EditCompetitor {
 const checked = ControlOK | ControlNOK
 
 // weighed saves what a scale says. Of the bits only the control is taken: the scale may
-// have fetched the athlete before someone changed the others here.
+// have fetched the athlete before someone changed the others here. (deviation D-30)
 func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, error) {
-	move := c.extra().Move
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.fresh(); err != nil {
@@ -229,23 +228,12 @@ func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, err
 	}
 	p := *old
 	p.Weight, p.Deleted = grams, p.Deleted&^checked|control&checked
-	class, text := 0, ""
-	if move {
-		class, text = c.follow(&p)
-	}
 	if p != *old {
 		if err := c.save(Change{Update: []Person{p}}); err != nil {
 			return wire.EditCompetitor{}, err
 		}
 	}
-	if class > 0 {
-		c.log(class, text)
-	}
 	e := c.edit(p)
-	if fit, _ := c.rules.fit(p); move && fit == 1 {
-		e.EstimCategory = p.Category // where the athlete is now: the scale shows it red when it is not the one entered
-		return e, nil
-	}
 	if p.RegCategory != "" {
 		e.EstimCategory = c.rules.correct(0, p.Weight, 0, p.RegCategory, false)
 	} else {

@@ -47,13 +47,7 @@ not the password of the scale.
 
 ## Different from JudoShiai, on purpose
 
-| JudoShiai | Here | Why |
-| --- | --- | --- |
-| A screen saves the whole athlete | Only what was changed | Two people can change the same athlete, and the scale does not undo it |
-| A weight also sets gender, hansoku-make and more to what the scale last heard | Only the weight and the control (OK or NOK) | The same |
-| The drawing system is chosen in the properties | Asked for with a new competition | It decides the weights and age groups the file starts with |
-| Coach IDs are found by the scale | Not | |
-| Ctrl+N for a new competitor | Insert too | A browser keeps Ctrl+N to itself |
+Every difference, with its reason and number, is in [deviations.md](deviations.md).
 
 ## Extra functions
 
@@ -61,13 +55,18 @@ Off from the start: *Preferences, Extra functions...*
 
 - **Search bar and filter.** Name, club, country and category while you type, and only those without a weight.
 - **Count the weighed.** Each category shows how many are weighed.
-- **Colour on the weight.** Green when it is right for the category, red when it is too heavy or too
-  light, with the right category beside it. The scale is milder, as in JudoShiai: it lets a lighter athlete stay
-  in the category entered. No colour without a weight, or in a category whose limit is not in the properties.
-- **The weigh-in moves to the right category.** JudoShiai moves someone only with *Create Categories*, only out of
-  "?", and never to a lighter category. With this on the athlete is moved when the weight is saved, from a scale or
-  in the main window, heavier or lighter, and back again when a wrong weight is corrected. Not out of a drawing, not
-  into a drawn category, and not out of a category made by hand. The log tells who was moved.
+- **Right category at the weigh-in.** JudoShiai saves the weight and leaves the athlete there; only *Create
+  Categories* moves someone, and only out of "?". With this on, our own scale asks when a weight is not right for the
+  category, too heavy or too light: move to the right one (chosen from the start), stay, or move to any other. A drawn
+  category cannot be chosen, and one who has a match cannot be moved. The weight is saved before the question.
+  - The list gets the column *Status*. The scale is always there: green is right, red is wrong, black is not weighed,
+    grey is weighed in a category whose limits are not in the properties. The arrow is there only for one
+    who has moved (green) or has to (red). Press them for the weight, the right category and every move.
+  - *Competitors, Moved competitors...* has all the moves, those made in this window too. They are kept in the
+    `.shi` file in a table of our own, made with the first move. JudoShiai 4.4.2 opens, changes and keeps such a file.
+    The moves are erased together with the athlete.
+  - The scale needs no password for this. It can only decide about the one it has just weighed, once.
+  - A real JudoWeight cannot ask: the athlete stays, and the list shows it.
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
 up to the organiser.

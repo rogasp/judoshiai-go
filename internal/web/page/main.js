@@ -36,11 +36,46 @@ const many = (r, text) => toast(!r.ok ? tell(r.error) : `${r.n} ${_(text)}` + (r
 /* the list */
 const COLUMNS = [["last", "Last Name", (p) => p.last], ["first", "First Name", (p) => p.first], ["year", "Year of Birth", (p) => p.year, "m"], ["belt", "Grade", (p) => grade(p.belt)],
   ["club", "Club", (p) => p.club], ["country", "Country", (p) => p.country], ["reg", "Reg. Category", (p) => p.reg, "m"], ["weight", "Weight", (p) => kg(p.weight)],
-  ["id", "Id", (p) => p.id], ["seeding", "Seeding", (p) => p.seeding || ""], ["clubSeeding", "Club Seeding", (p) => p.clubSeeding || ""]];
+  ["status", "Status"], ["id", "Id", (p) => p.id], ["seeding", "Seeding", (p) => p.seeding || ""], ["clubSeeding", "Club Seeding", (p) => p.clubSeeding || ""]];
 const THEN = { club: ["last"], country: ["club"], reg: ["weight"], belt: ["weight"], last: ["first"], first: ["last"] };
 const text = new Intl.Collator(undefined, { numeric: true });
 const by = (key) => (a, b) => typeof a[key] === "number" ? a[key] - b[key] : text.compare(a[key], b[key]);
 const extra = () => settings.main ?? {};
+const columnsNow = () => COLUMNS.filter(([k]) => k !== "status" || extra().weigh);
+
+/* the weigh-in at a glance (deviation D-09): a scale for everyone, an arrow for those who have moved or have to */
+const svg = (className, inside) => `<svg class="ic ${className}" viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;
+const scale = (className, needle, sign) => svg(className, `<rect class="f" x="1.5" y="1.5" width="21" height="21" rx="4.5"/><path class="d" d="M5 11a7 7 0 0 1 14 0z"/><path d="${needle}"/><path class="h" d="${sign}"/>`);
+const ARROW = 'd="M6.500 12h10.500m-4-4.500 4.500 4.500-4.500 4.500"';
+const SIGNS = {
+  right: ["Weighed, right category", scale("go", "M12 10.500V6", "m8.500 16.700 2.500 2.300 4.500-4.300")],
+  wrong: ["Wrong weight for the category", scale("no", "m12 10.500 4.300-3", "M12 14v3.200m0 2.600v.1")],
+  none: ["Not weighed", scale("un", "m12 10.500-4.300-3", "M8.500 17h7")],
+  unsure: ["Weighed, but the limits of the category are not known", scale("so", "M12 10.500V6", "M8.500 17h7")],
+  moved: ["Has been moved", svg("go", `<circle class="f" cx="12" cy="12" r="11"/><path class="h" ${ARROW}/>`)],
+  must: ["Has to be moved", svg("no", `<circle class="o" cx="12" cy="12" r="10"/><path ${ARROW}/>`)],
+};
+const hasMoved = (p) => { const first = p.moves?.find((m) => m.to); return !!first && first.from !== p.cat; };
+const signs = (p) => [!p.weight ? "none" : ["unsure", "right", "wrong"][p.fit], ...(p.fit === 2 && p.right ? ["must"] : hasMoved(p) ? ["moved"] : [])];
+const ORDER = ["wrong must", "wrong moved", "wrong", "none", "none moved", "unsure", "unsure moved", "right moved", "right"];
+function status(p) {
+  const all = signs(p), text = all.map((s) => _(SIGNS[s][0])).join(", ");
+  const e = make("button", { type: "button", className: "st", tabIndex: -1, title: text, aria: { "aria-label": `${p.last}: ${text}` } });
+  e.innerHTML = all.map((s) => SIGNS[s][1]).join("");
+  return e;
+}
+const when = (m) => new Date(m.at * 1000).toLocaleString(document.documentElement.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const moveTable = (rows, who) => make("div", { className: "moves" }, make("table", {}, make("tr", {}, ...[...(who ? ["Name"] : []), "When", "From", "To", "Where"].map((t) => make("th", { textContent: _(t) }))),
+  ...rows.map(([p, m]) => make("tr", {}, ...[...(who ? [`${p.first} ${p.last}`] : []), when(m), m.from || "?", m.to || `${_("stayed in")} ${m.from || "?"}`, `${_(m.where === "scale" ? "The scale" : "Main window")}, ${kg(m.weight)} kg`].map((t) => make("td", { textContent: t }))))));
+function showMoves(p) {
+  const about = !p.weight ? _("Not weighed") : `${_("Weight")} ${kg(p.weight)} kg. ` + (p.fit === 2 ? p.right ? `${_("Right category")}: ${p.right}` : _("No category fits the weight") : _(SIGNS[signs(p)[0]][0]));
+  dialog(`${p.first} ${p.last}`, [make("p", { textContent: `${_("Entered in")} ${p.reg || "?"}, ${_("is now in")} ${p.cat || "?"}.` }), make("p", { textContent: `${about}.` }),
+    p.moves ? moveTable(p.moves.map((m) => [p, m])) : make("p", { textContent: _("Has not been moved.") })]);
+}
+function allMoves() {
+  const rows = list.people.flatMap((p) => (p.moves ?? []).map((m) => [p, m])).sort((a, b) => b[1].at - a[1].at);
+  dialog(_("Moved competitors"), [rows.length ? moveTable(rows, true) : make("p", { textContent: _("Nobody has been moved.") })]);
+}
 const filtering = () => extra().bar && (only.q || only.unweighed);
 
 // The categories with those in them, as they are to be shown.
@@ -83,13 +118,12 @@ function catRow(c, wide) {
   e.setAttribute("aria-expanded", String(!!isOpen(c)));
   return e;
 }
-const missing = (p) => extra().fit && p.fit ? (p.fit === 1 ? " fits" : " unfit") : extra().count && !p.weight ? " miss" : "";
-const weightOf = (p) => kg(p.weight) + (extra().fit && p.right ? ` → ${p.right}` : "");
+const missing = (p) => extra().count && !p.weight ? " miss" : "";
 const personRow = (p, wide) => wide
-  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: k === "weight" ? weightOf(p) : value(p) })))
-  : rowOf("div", `p${p.i}`, personClass(p), make("span", {}, make("b", {}, nameOf(p)), ` ${p.first}`), make("span", { className: missing(p), textContent: weightOf(p) }),
+  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p)) : k === "status" ? make("td", {}, status(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: value(p) })))
+  : rowOf("div", `p${p.i}`, personClass(p), make("span", {}, make("b", {}, nameOf(p)), ` ${p.first}`), make("span", {}, ...(extra().weigh ? [status(p), " "] : []), make("span", { className: missing(p), textContent: kg(p.weight) })),
     make("small", { textContent: [p.year || "", grade(p.belt), p.club, p.country].filter(Boolean).join(", ") }));
-const shownColumns = () => COLUMNS.filter(([k]) => k === "last" || !hidden.has(k));
+const shownColumns = () => columnsNow().filter(([k]) => k === "last" || !hidden.has(k));
 
 function competitors() {
   const wide = !small.matches, all = groups(), rows = [];
@@ -110,6 +144,7 @@ function competitors() {
 /* the window */
 function draw() {
   if (!access?.in || !settings.version) return;
+  if (sort === "status" && !extra().weigh) { sort = "last"; dir = 1; }
   document.title = file ? `JudoShiaiGO - ${file}` : "JudoShiaiGO";
   $("title").textContent = document.title;
   const mats = list?.mats ?? 0;
@@ -143,6 +178,7 @@ async function fetchList() {
   if (!r?.ok || n < got) return;
   got = n;
   list = await r.json();
+  for (const p of list?.people ?? []) p.status = ORDER.indexOf(signs(p).join(" "));
   file = list?.file ?? null;
   const there = new Set([...(list?.people ?? []).map((p) => `p${p.i}`), ...(list?.cats ?? []).map((c) => `c${c.name}`)]);
   chosen = new Set([...chosen].filter((id) => there.has(id)));
@@ -183,6 +219,7 @@ const openRow = (id) => id[0] === "p" ? editPerson(person(id)) : category(id).i 
 const idAt = (e) => e.target.closest?.("[data-id]")?.dataset.id;
 
 let hold = 0, held = false, last = { id: "", at: 0 }, finger = false;
+// deviation D-34
 function menuAt(e) {
   const id = idAt(e);
   if (!id) return;
@@ -208,6 +245,7 @@ $("body").addEventListener("scroll", () => clearTimeout(hold));
 $("body").addEventListener("click", (e) => {
   const id = idAt(e);
   if (held || !id) { held = false; return; }
+  if (e.target.closest(".st")) { choose(id); return showMoves(person(id)); }
   const again = last.id === id && Date.now() - last.at < 450;
   last = { id, at: Date.now() };
   choose(id, e);
@@ -392,7 +430,7 @@ const quit = () => sure(_("Quit"), "Close the competition? Then JudoShiai can op
 
 /* preferences */
 function columns() {
-  const all = COLUMNS.slice(1).map(([k, t]) => [k, t, check(!hidden.has(k))]);
+  const all = columnsNow().slice(1).map(([k, t]) => [k, t, check(!hidden.has(k))]);
   dialog(_("Show"), all.map(([, t, e]) => make("label", { className: "sw" }, e, make("span", { textContent: _(t) }))), async () => {
     for (const [k, , e] of all) if (e.checked) hidden.delete(k); else hidden.add(k);
     store(localStorage, "main-hidden", JSON.stringify([...hidden]));
@@ -412,7 +450,7 @@ async function password() {
 }
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["fit", "Colour on the weight", "Green when it is right for the category. Red when it is too heavy or too light, with the right category beside it."], ["move", "The weigh-in moves to the right category", "A weight that is not right for the category moves the competitor to the one it is right for, heavier or lighter. Never when the category is drawn. The log tells who was moved."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;
@@ -447,7 +485,7 @@ const rowMenu = () => [
 ];
 setMenus({
   tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), not("Tournament Backup"), not("Validate Database"), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
-  competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
+  competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
     item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, not("Print Accreditation Cards")],
@@ -466,6 +504,7 @@ document.addEventListener("keydown", (e) => {
   if ($("box").open || !access?.in) return;
   const key = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && key === "f" && list) search();
+  // deviation D-33
   else if ((e.key === "Insert" || ctrl && key === "n") && list) newPerson();
   else return;
   closeMenu();

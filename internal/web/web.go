@@ -99,6 +99,13 @@ func Handler(o Options) http.Handler {
 		}
 		return map[string]bool{"sent": s.OK(r.Weight, r.Control)}, nil
 	}))
+	m.HandleFunc("POST /decide", post(func(r struct{ Station, To string }) (any, error) { // deviation D-09
+		s, err := o.station(r.Station)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.Decide(r.To)
+	}))
 	m.HandleFunc("POST /search", post(func(r struct{ Station, Name string }) (any, error) {
 		s, err := o.station(r.Station)
 		if err != nil {

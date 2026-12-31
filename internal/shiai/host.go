@@ -37,7 +37,7 @@ const (
 )
 
 // Host has the competitions of this computer, one of them open at a time. While one is open this
-// computer is what JudoShiai is otherwise: the scales, boards and clocks connect here.
+// computer is what JudoShiai is otherwise: the scales, boards and clocks connect here. (deviation D-35)
 type Host struct {
 	Room   int64 // the most bytes in the folder, 0 for no limit: a trial is open to visitors
 	dir    string
@@ -265,7 +265,7 @@ func (h *Host) free(name string) (string, error) {
 	return name, nil
 }
 
-// New makes an empty competition and opens it.
+// New makes an empty competition and opens it. (deviation D-31)
 func (h *Host) New(title string, system int) error {
 	title = strings.TrimSpace(clean(title, 200))
 	h.mu.Lock()

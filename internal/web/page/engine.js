@@ -378,6 +378,7 @@ export class Engine {
     this.#restart(key, msg, 0);
   }
 
+  // deviation D-21
   // The answer to "Start New Match?". legend: the technique chosen.
   answer(ok, legend = 0) {
     const s = this.s, key = s.key;
@@ -387,6 +388,7 @@ export class Engine {
   }
 
   // The answer to "Start Golden Score?": seconds, 0 without limit, "auto", or null for cancel.
+  // deviation D-22
   golden(time) {
     const s = this.s, key = s.key;
     if (s.screen !== "golden") return;

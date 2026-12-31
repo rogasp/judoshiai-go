@@ -75,7 +75,20 @@ type Data struct {
 	Info       map[string]string
 
 	fights []fight
+	moves  map[int32][]Moved // by athlete
 }
+
+// Moved is one time an athlete changed category, or was left in a wrong one by whoever weighed.
+type Moved struct {
+	index  int32
+	At     int64  `json:"at"` // seconds since 1970
+	From   string `json:"from"`
+	To     string `json:"to"`    // empty: stayed
+	Where  string `json:"where"` // atScale or atMain
+	Weight int32  `json:"weight"`
+}
+
+const atScale, atMain = "scale", "main"
 
 // Change is saved all together or not at all.
 type Change struct {
@@ -85,6 +98,7 @@ type Change struct {
 	DropCat           []int32 // with their matches
 	MovedCat          []int32 // to another mat: their matches are no longer the next ones
 	Info              map[string]string
+	Moves             []Moved
 }
 
 // Store keeps a competition.
@@ -106,8 +120,7 @@ type Settings struct {
 
 // Extras are what JudoShiai does not have. All of it is off until someone turns it on.
 type Extras struct {
-	Bar   bool `json:"bar"`   // search while typing, and only those without a weight
-	Count bool `json:"count"` // how many of a category are weighed
-	Fit   bool `json:"fit"`   // the weight green or red, for the category
-	Move  bool `json:"move"`  // a weight moves the athlete to the category it is right for
+	Bar   bool `json:"bar"`   // search while typing, and only those without a weight (deviation D-40)
+	Count bool `json:"count"` // how many of a category are weighed (deviation D-41)
+	Weigh bool `json:"weigh"` // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

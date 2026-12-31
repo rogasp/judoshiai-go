@@ -78,6 +78,12 @@ func (t table) create() string {
 	return "CREATE TABLE " + t.name + " (" + strings.Join(parts, ", ") + ")"
 }
 
+// moves is a table of our own (deviation D-09). It is not one of tables: a file gets it with the first
+// move that is recorded, and never while the extra function is off.
+const moves = "judoshiaigo_moves"
+
+var moveColumns = strings.Fields("index at from to place weight")
+
 type file struct {
 	db      *sql.DB
 	conn    *sql.Conn // the one and only: what other programs write is seen by comparing with it
@@ -88,7 +94,7 @@ var bg = context.Background()
 
 func connect(path string) (*file, error) {
 	// A competition may come from anywhere: nothing in it may run code of its own. JudoShiai turns the
-	// waiting for the disk off; here a saved weight is on the disk before the scale hears of it.
+	// waiting for the disk off; here a saved weight is on the disk before the scale hears of it. (deviation D-36)
 	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=synchronous(2)&_pragma=trusted_schema(0)&_txlock=immediate")
 	if err != nil {
 		return nil, err
@@ -310,8 +316,21 @@ func (f *file) Load() (*Data, error) {
 	if err != nil {
 		return nil, err
 	}
+	if d.moves, err = f.moves(); err != nil {
+		return nil, err
+	}
 	f.version, err = f.now()
 	return d, err
+}
+
+func (f *file) moves() (map[int32][]Moved, error) {
+	all := map[int32][]Moved{}
+	if has, err := f.columns(moves); err != nil || len(has) == 0 {
+		return all, err
+	}
+	return all, read(f, moves, " ORDER BY rowid", moveColumns, func(m *Moved) []any {
+		return []any{&m.index, &m.At, &m.From, &m.To, &m.Where, &m.Weight}
+	}, func(m Moved) { all[m.index] = append(all[m.index], m) })
 }
 
 func (f *file) now() (v int64, err error) {
@@ -341,6 +360,10 @@ func update(run func(string, ...any) error, table string, columns []string, valu
 }
 
 func (f *file) Save(c Change) error {
+	kept, err := f.columns(moves)
+	if err != nil {
+		return err
+	}
 	return f.write(func(run func(string, ...any) error) error {
 		for _, p := range c.Add {
 			if err := insert(run, "competitors", personColumns, p.fields()); err != nil {
@@ -355,6 +378,11 @@ func (f *file) Save(c Change) error {
 		for _, i := range c.Erase {
 			if err := run(`DELETE FROM competitors WHERE "index"=?`, i); err != nil {
 				return err
+			}
+			if len(kept) > 0 { // the next one to get the number has not moved
+				if err := run("DELETE FROM "+moves+` WHERE "index"=?`, i); err != nil {
+					return err
+				}
 			}
 		}
 		for _, k := range c.AddCat {
@@ -378,6 +406,16 @@ func (f *file) Save(c Change) error {
 		}
 		for _, i := range c.MovedCat {
 			if err := run(`UPDATE matches SET "comment"=0 WHERE "category"&65535=? AND "comment" IN (1, 2)`, i); err != nil {
+				return err
+			}
+		}
+		if len(c.Moves) > 0 && len(kept) == 0 {
+			if err := run("CREATE TABLE " + moves + ` ("index" INTEGER, "at" INTEGER, "from" TEXT, "to" TEXT, "place" TEXT, "weight" INTEGER)`); err != nil {
+				return err
+			}
+		}
+		for _, m := range c.Moves {
+			if err := insert(run, moves, moveColumns, []any{m.index, m.At, m.From, m.To, m.Where, m.Weight}); err != nil {
 				return err
 			}
 		}

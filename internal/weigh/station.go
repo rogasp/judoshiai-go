@@ -6,6 +6,7 @@ package weigh
 
 import (
 	"context"
+	"errors"
 	"log"
 	"math/rand/v2"
 	"strconv"
@@ -37,6 +38,7 @@ type View struct {
 	Scale   string `json:"scale"`
 	Answer  *Seen  `json:"answer"`
 	Found   *Found `json:"found"`
+	Ask     any    `json:"ask"` // the category is wrong: what to choose from
 	Rev     int64  `json:"rev"` // of the settings
 }
 
@@ -80,6 +82,7 @@ type Station struct {
 	asked   time.Time // waiting for an athlete since
 	sent    int       // weights not confirmed yet
 	sentAt  time.Time
+	weighed int32 // the one the big confirmation is about
 	watch   map[chan struct{}]bool
 	left    time.Time
 	stop    context.CancelFunc
@@ -125,6 +128,7 @@ func (s *Station) View() View {
 	v := s.view
 	v.Waiting = s.link.Waiting()
 	v.Rev = s.host.Revision()
+	// deviation D-02
 	overdue := func(t time.Time) bool { return !t.IsZero() && time.Since(t) > late }
 	if v.Light == Green && (overdue(s.asked) || (s.sent > 0 && overdue(s.sentAt))) {
 		v.Light = Yellow
@@ -163,7 +167,7 @@ func (s *Station) idle(after time.Duration) bool {
 
 // Enter asks JudoShiai for the athlete with this ID.
 func (s *Station) Enter(id string) {
-	// JudoShiai puts the ID between quotation marks in a database question, as it is.
+	// JudoShiai puts the ID between quotation marks in a database question, as it is. (deviation D-07)
 	id = wire.Cut(strings.TrimSpace(strings.ReplaceAll(id, `"`, "")), 20)
 	if id == "" {
 		return
@@ -185,7 +189,7 @@ func (s *Station) Pick(index int32) bool {
 	return true
 }
 
-// Search asks for athletes by the start of the last name.
+// Search asks for athletes by the start of the last name. (deviation D-08)
 func (s *Station) Search(name string) bool {
 	name = wire.Cut(strings.TrimSpace(name), wire.NameSize)
 	s.mu.Lock()
@@ -226,10 +230,10 @@ func (s *Station) found(l wire.Lookup) {
 
 func (s *Station) ask(id string, picked int32) {
 	// JudoWeight keeps the previous athlete here until the answer comes. A quick OK would then give
-	// that person the weight 0, so we forget them at once.
+	// that person the weight 0, so we forget them at once. (deviation D-05)
 	s.saved = wire.EditCompetitor{}
 	s.savedID, s.picked, s.asked = id, picked, time.Now()
-	s.search, s.view.Found = "", nil
+	s.search, s.view.Found, s.view.Ask = "", nil, nil
 	s.view.Name, s.view.Weight, s.view.Real, s.view.Control, s.view.Busy = "?", "?", Text(s.host.Correct(0)), 0, true
 	s.view.Serial++
 	s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}})
@@ -289,12 +293,14 @@ func (s *Station) got(m wire.Message) {
 			s.view.Answer = &Seen{Name: e.First + " " + e.Last, Club: e.Club + "/" + e.Country, Weight: Text(int(e.Weight)),
 				Category: e.EstimCategory, Control: control(e.Deleted),
 				Moved: e.RegCategory != "" && e.EstimCategory != "" && e.RegCategory != e.EstimCategory}
+			s.weighed = e.Index
+			s.view.Ask = s.placed()
 		}
 		s.tell()
 		return
 	}
 	// JudoWeight also takes answers to questions other scales asked. That could wipe what is being
-	// typed here, so an answer counts only while we wait for one.
+	// typed here, so an answer counts only while we wait for one. (deviation D-06)
 	if s.asked.IsZero() || e.Operation != wire.OpGet {
 		return
 	}
@@ -315,6 +321,39 @@ func (s *Station) got(m wire.Message) {
 	s.view.Control = control(e.Deleted)
 	s.view.Serial++
 	s.tell()
+}
+
+// placed corrects the confirmation when the main program is this one and knows more (deviation D-09).
+func (s *Station) placed() any {
+	if s.host.Own() == "" {
+		return nil
+	}
+	in, red, ask, ok := s.host.Placed(s.weighed)
+	if ok {
+		a := *s.view.Answer // a page may be reading the old one
+		a.Category, a.Moved = in, red
+		s.view.Answer = &a
+	}
+	return ask
+}
+
+// Decide answers the question on this screen. A screen decides only about the one it has just weighed,
+// and once: the page says what was chosen, never for whom.
+func (s *Station) Decide(to string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.view.Ask == nil || s.host.Own() == "" {
+		return errors.New("nothing to decide")
+	}
+	if err := s.host.Decide(s.view.Ask, to); err != nil {
+		s.view.Ask = s.placed() // what is true now
+		s.tell()
+		return err
+	}
+	s.placed()
+	s.view.Ask = nil
+	s.tell()
+	return nil
 }
 
 // SetScale shows what the physical scale says.

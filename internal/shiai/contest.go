@@ -52,7 +52,7 @@ func (c *Contest) load() error {
 	return nil
 }
 
-// fresh reads again if another program has written to the file. Call with the lock held.
+// fresh reads again if another program has written to the file. Call with the lock held. (deviation D-37)
 func (c *Contest) fresh() error {
 	other, err := c.store.Changed()
 	if err != nil || !other {
@@ -135,7 +135,7 @@ func (c *Contest) save(n Change) error {
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
 	}
-	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info) == 0 {
+	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Moves) == 0 {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
@@ -150,6 +150,12 @@ func (c *Contest) save(n Change) error {
 	}
 	d.People = append(d.People, n.Add...)
 	d.People = slices.DeleteFunc(d.People, func(p Person) bool { return slices.Contains(n.Erase, p.Index) })
+	for _, i := range n.Erase {
+		delete(d.moves, i)
+	}
+	for _, m := range n.Moves {
+		d.moves[m.index] = append(d.moves[m.index], m)
+	}
 	for _, k := range n.UpdateCat {
 		if i := slices.IndexFunc(d.Categories, func(o Category) bool { return o.Index == k.Index }); i >= 0 {
 			d.Categories[i] = k
@@ -208,34 +214,13 @@ func (c *Contest) drawn(name string) bool {
 
 func (p Person) name() string { return strings.TrimSpace(p.First + " " + p.Last) }
 
-// follow puts an athlete who has been weighed in the category the weight is right for, and gives what to say
-// about it. It is an extra function: JudoShiai leaves the athlete where he or she is.
-func (c *Contest) follow(p *Person) (class int, text string) {
-	in, to := p.Category, ""
-	switch {
-	case p.Weight <= 0:
-		return 0, ""
-	case in != "" && in != Unplaced:
-		if k := c.category(in); k == nil || k.Deleted&(Team|TeamEvent) != 0 || !c.rules.official(in) {
-			return 0, "" // somebody has made it by hand and knows why
-		}
-		_, to = c.rules.fit(*p)
-	case p.RegCategory == "":
-		to = c.rules.correct(c.year()-p.BirthYear, p.Weight, p.gender(), "", true)
-	default:
-		fit := 0
-		if fit, to = c.rules.fit(*p); fit == 1 {
-			to = p.RegCategory
-		}
+// moved is what to remember when an athlete goes from one category to another (deviation D-09). Being
+// placed for the first time is not a move.
+func (c *Contest) moved(was, p Person, where string) []Moved {
+	if was.Category == p.Category || !here(was) || (was.Category == Unplaced || was.Category == "") && len(c.data.moves[p.Index]) == 0 {
+		return nil
 	}
-	if to == "" || to == in {
-		return 0, ""
-	}
-	if c.drawn(to) || c.inMatch(p.Index) {
-		return 2, "Cannot move|" + p.name() + ": " + in + " → " + to
-	}
-	p.Category = to
-	return 3, "Moved|" + p.name() + ": " + in + " → " + to
+	return []Moved{{index: p.Index, At: c.now().Unix(), From: was.Category, To: p.Category, Where: where, Weight: p.Weight}}
 }
 
 func (c *Contest) place(p *Person, to string) error {
@@ -254,7 +239,7 @@ func (c *Contest) place(p *Person, to string) error {
 
 /* athletes */
 
-// Edit is what a screen changes. What is not mentioned stays as it is.
+// Edit is what a screen changes. What is not mentioned stays as it is. (deviation D-29)
 type Edit struct {
 	Last, First, Club, Country, RegCategory, Category, ID, CoachID, Weight *string
 
@@ -265,6 +250,7 @@ type Edit struct {
 	Comment           *[3]string
 }
 
+// deviation D-39
 func clean(s string, size int) string {
 	s = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == utf8.RuneError {
@@ -394,7 +380,7 @@ func (c *Contest) Add(e Edit) (int32, error) {
 
 // Edit changes an athlete.
 func (c *Contest) Edit(index int32, e Edit) error {
-	move := c.extra().Move
+	remember := c.extra().Weigh
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.fresh(); err != nil {
@@ -414,28 +400,26 @@ func (c *Contest) Edit(index int32, e Edit) error {
 			return err
 		}
 	}
-	class, text := 0, ""
-	if move && p.Weight != old.Weight && p.Category == old.Category {
-		class, text = c.follow(&p)
-	}
 	if p == *old {
 		return nil
 	}
-	err := c.save(Change{Update: []Person{p}})
-	if err == nil && class > 0 {
-		c.log(class, text)
+	n := Change{Update: []Person{p}}
+	if remember {
+		n.Moves = c.moved(*old, p, atMain)
 	}
-	return err
+	return c.save(n)
 }
 
 // each saves what do changes, and tells how many it was and who could not be changed.
 func (c *Contest) each(which func(Person) bool, do func(*Person) error) (n int, not []string, err error) {
+	remember := c.extra().Weigh
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if err := c.fresh(); err != nil {
 		return 0, nil, err
 	}
 	var all []Person
+	var gone []Moved
 	for _, p := range c.data.People {
 		if p.Visible == 0 || !which(p) {
 			continue
@@ -445,9 +429,12 @@ func (c *Contest) each(which func(Person) bool, do func(*Person) error) (n int, 
 			not = append(not, p.name())
 		} else if p != was {
 			all = append(all, p)
+			if remember {
+				gone = append(gone, c.moved(was, p, atMain)...)
+			}
 		}
 	}
-	return len(all), not, c.save(Change{Update: all})
+	return len(all), not, c.save(Change{Update: all, Moves: gone})
 }
 
 func (c *Contest) remove(p *Person) error {
@@ -741,6 +728,7 @@ type ManyRow struct {
 	CoachID     string    `json:"coach"`
 	Fit         int       `json:"fit"`   // 1 the weight is right for the category, 2 it is not, 0 nobody can say
 	Right       string    `json:"right"` // with 2: the category it is right for, if there is one
+	Moves       []Moved   `json:"moves,omitempty"`
 }
 
 func which(v, one, two int32) int {
@@ -770,6 +758,7 @@ func (c *Contest) grades() []string {
 
 // List gives the competition as it is now, categories in order.
 func (c *Contest) List() List {
+	remember := c.extra().Weigh
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
@@ -787,7 +776,10 @@ func (c *Contest) List() List {
 			Weight: p.Weight, ID: p.ID, Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Category: p.Category, Gender: which(p.Deleted, Male, Female),
 			Control: which(p.Deleted, ControlOK, ControlNOK), HansokuMake: p.Deleted&HansokuMake != 0, Hide: p.Deleted&HideName != 0, CoachID: p.CoachID}
 		copy(r.Comment[:], strings.SplitN(p.Comment, "#~", 3))
-		r.Fit, r.Right = c.rules.fit(p)
+		if remember {
+			r.Fit, r.Right = c.rules.fit(p)
+			r.Moves = slices.Clone(c.data.moves[p.Index])
+		}
 		l.People = append(l.People, r)
 	}
 	all := slices.Clone(c.data.Categories)

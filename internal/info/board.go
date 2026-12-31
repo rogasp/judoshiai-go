@@ -352,7 +352,7 @@ func (p *pace) ended(now time.Time, before, other bool) {
 }
 
 // start gives about when the match in this row begins. Zero for the one that is on, and while we have
-// not seen a match end.
+// not seen a match end. (deviation D-16)
 func (p *pace) start(row int, now time.Time) int64 {
 	if row < 2 || p.last.IsZero() || now.Sub(p.last) > 2*longest {
 		return 0

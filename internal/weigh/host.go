@@ -25,7 +25,7 @@ type Settings struct {
 	NoManual   bool       `json:"noManual"`
 	Password   uint32     `json:"password"`
 
-	// Everything JudoShiai does not have is off until the organiser turns it on.
+	// Everything JudoShiai does not have is off until the organiser turns it on. (deviation D-01)
 	Search bool `json:"search"`
 	// Info is what the screens with the info board may choose from.
 	Info info.Extras `json:"info"`
@@ -39,6 +39,11 @@ type Settings struct {
 type Host struct {
 	// Own is the address of a competition that is open in this program. It goes before any other.
 	Own func() string
+	// Placed and Decide are for the question about a wrong category (deviation D-09), and only for a
+	// competition that is open in this program. Placed tells where an athlete is, whether that is red,
+	// and what to ask, nil for nothing. It is not ok when the extra function is off.
+	Placed func(index int32) (in string, red bool, ask any, ok bool)
+	Decide func(ask any, to string) error
 
 	dir   string
 	start time.Time
@@ -60,7 +65,8 @@ const keepStation = 10 * time.Minute
 
 // NewHost reads the settings in dir. With an empty dir nothing is saved.
 func NewHost(dir string) (*Host, error) {
-	h := &Host{Own: func() string { return "" }, dir: dir, start: time.Now(), stations: map[string]*Station{}}
+	h := &Host{Own: func() string { return "" }, Placed: func(int32) (string, bool, any, bool) { return "", false, nil, false },
+		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{}}
 	if dir == "" {
 		return h, nil
 	}

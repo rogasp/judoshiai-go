@@ -5,6 +5,7 @@ package shiai
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -119,7 +120,7 @@ func TestAddAndEdit(t *testing.T) {
 	s, err := OpenFile(path)
 	ok(t, err)
 	again := opened(t, path, s).List()
-	if len(again.People) != 1 || again.People[0] != before.People[0] {
+	if len(again.People) != 1 || !reflect.DeepEqual(again.People[0], before.People[0]) {
 		t.Errorf("read again: %+v", again.People)
 	}
 }
@@ -328,64 +329,191 @@ func TestFit(t *testing.T) {
 	}
 }
 
-func TestWeighInMoves(t *testing.T) {
-	c, _ := example(t)
-	on, said := false, ""
-	c.extra, c.log = func() Extras { return Extras{Move: on} }, func(_ int, s string) { said = s }
-	who := func(id string) *Person {
-		i := slices.IndexFunc(c.data.People, func(p Person) bool { return p.ID == id })
-		return &c.data.People[i]
+func find(t *testing.T, c *Contest, id string) *Person {
+	t.Helper()
+	i := slices.IndexFunc(c.data.People, func(p Person) bool { return p.ID == id })
+	if i < 0 {
+		t.Fatal("no", id)
 	}
-	weigh := func(id string, grams int32, in, estimated string) {
-		t.Helper()
-		said = ""
-		was := who(id).Category
-		e, err := c.weighed(who(id).Index, grams, 0)
+	return &c.data.People[i]
+}
+
+// What the scale answers and does is JudoShiai's own, with the extra function on or off: as JudoShiai
+// 4.4.2 did with the same four, 2026-12-31.
+func TestWeighInStays(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		c, _ := example(t)
+		c.extra = func() Extras { return Extras{Weigh: on} }
+		_, _, err := c.Move([]int32{find(t, c, "T-2").Index, find(t, c, "T-36").Index}, Unplaced)
 		ok(t, err)
-		if p := who(id); p.Category != in || e.Category != in || e.EstimCategory != estimated || p.Weight != grams || (said != "") != (was != in) {
-			t.Errorf("%s %d: in %s, answered %s, estimated %s, said %q", id, grams, p.Category, e.Category, e.EstimCategory, said)
+		for _, w := range []struct {
+			id            string
+			grams         int32
+			in, estimated string
+		}{{"T-1", 31400, "U11-30", "U11-34"}, {"T-2", 31400, "?", "U11-34"}, {"T-35", 28900, "U11-34", "U11-34"}, {"T-36", 28900, "?", "U11-34"}} {
+			e, err := c.weighed(find(t, c, w.id).Index, w.grams, 0)
+			ok(t, err)
+			if p := find(t, c, w.id); p.Category != w.in || e.Category != w.in || e.EstimCategory != w.estimated || p.Weight != w.grams {
+				t.Errorf("%v %+v: %+v, %+v", on, w, *p, e)
+			}
+		}
+		_, _, err = c.CreateCategories()
+		ok(t, err)
+		for id, in := range map[string]string{"T-1": "U11-30", "T-2": "U11-34", "T-35": "U11-34", "T-36": "U11-34"} {
+			if find(t, c, id).Category != in {
+				t.Error(on, id, find(t, c, id).Category)
+			}
+		}
+		if _, _, ask, known := c.Placed(find(t, c, "T-1").Index); known != on || (ask != nil) != on {
+			t.Error(on, known, ask)
 		}
 	}
-	// off: as JudoShiai 4.4.2 did with the same four, 2026-12-31
-	_, _, err := c.Move([]int32{who("T-2").Index, who("T-36").Index}, Unplaced)
+}
+
+// Off, nothing is asked, told or written: the file has no table that JudoShiai did not put there.
+func TestMovesOff(t *testing.T) {
+	c, _ := example(t)
+	i := find(t, c, "T-1").Index
+	_, err := c.weighed(i, 31400, 0)
 	ok(t, err)
-	weigh("T-1", 31400, "U11-30", "U11-34")
-	weigh("T-2", 31400, "?", "U11-34")
-	weigh("T-35", 28900, "U11-34", "U11-34")
-	weigh("T-36", 28900, "?", "U11-34")
+	_, _, err = c.Move([]int32{i}, "U11-34")
+	ok(t, err)
+	ok(t, c.Edit(i, Edit{Category: text("U11-30")}))
+	if err := c.Answer(Question{Index: i, Weight: 31400, Category: "U11-30"}, ""); err == nil {
+		t.Error("answered a question that is not asked")
+	}
+	if has, err := c.store.(*file).columns(moves); err != nil || len(has) > 0 {
+		t.Error("the table is there", has, err)
+	}
+	for _, p := range c.List().People {
+		if p.Fit != 0 || p.Right != "" || p.Moves != nil {
+			t.Error("told", p)
+		}
+	}
+}
+
+func TestQuestion(t *testing.T) {
+	c, path := example(t)
+	said := ""
+	c.extra, c.log = func() Extras { return Extras{Weigh: true} }, func(_ int, s string) { said = s }
+	weigh := func(id string, grams int32) (string, bool, *Question) {
+		t.Helper()
+		_, err := c.weighed(find(t, c, id).Index, grams, 0)
+		ok(t, err)
+		in, red, ask, known := c.Placed(find(t, c, id).Index)
+		if !known {
+			t.Fatal(id)
+		}
+		return in, red, ask
+	}
+	if in, red, ask := weigh("T-6", 28100); in != "U11-30" || red || ask != nil {
+		t.Error("right", in, red, ask)
+	}
+	_, red, ask := weigh("T-1", 31400)
+	if !red || ask == nil || ask.Right != "U11-34" || ask.Limits.To != 30000 || ask.Within != (Limits{30000, 34000}) {
+		t.Fatalf("%v %+v", red, ask)
+	}
+	ok(t, c.Answer(*ask, ""))
+	if find(t, c, "T-1").Category != "U11-30" || !strings.HasPrefix(said, "Stayed|") {
+		t.Error(said)
+	}
+	ok(t, c.Answer(*ask, "U11-34"))
+	if p := find(t, c, "T-1"); p.Category != "U11-34" || p.RegCategory != "U11-30" || !strings.HasPrefix(said, "Moved|") {
+		t.Error(*p, said)
+	}
+	if in, red, now, _ := c.Placed(ask.Index); in != "U11-34" || !red || now != nil {
+		t.Error("moved", in, red, now)
+	}
+	if err := c.Answer(*ask, "U11-34"); err == nil {
+		t.Error("an old question was answered")
+	}
+	if err := c.Answer(Question{Index: ask.Index, Weight: 31400, Category: "U11-34"}, "U13-42"); err == nil {
+		t.Error("a category that was not offered")
+	}
+	// nothing is right for the weight
+	if _, _, q := weigh("T-1", 500001); q != nil && q.Right != "" {
+		t.Errorf("%+v", q)
+	}
+	// the window: moved, moved back, renamed, placed for the first time
+	who := find(t, c, "T-5").Index
+	_, _, err := c.Move([]int32{who}, "U11-34")
+	ok(t, err)
+	ok(t, c.Edit(who, Edit{Category: text("U11-30")}))
+	ok(t, c.AddCategory(CategoryEdit{Name: text("New one")}))
+	ok(t, c.EditCategory(c.category("New one").Index, CategoryEdit{Name: text("Newer")}))
+	ok(t, c.EditCategory(c.category("U11-30").Index, CategoryEdit{Name: text("U11-30 A")}))
+	if l := c.data.moves[who]; len(l) != 2 || l[0].To != "U11-34" || l[1].From != "U11-34" || l[1].Where != atMain {
+		t.Errorf("%+v", l)
+	}
+	n, err := c.Add(Edit{Last: text("New"), RegCategory: text("U11-34"), Weight: text("32")})
+	ok(t, err)
 	_, _, err = c.CreateCategories()
 	ok(t, err)
-	for id, in := range map[string]string{"T-1": "U11-30", "T-2": "U11-34", "T-35": "U11-34", "T-36": "U11-34"} {
-		if who(id).Category != in {
-			t.Error(id, who(id).Category)
+	if len(c.data.moves[n]) != 0 {
+		t.Error("placed for the first time is not moved")
+	}
+	// the file keeps it, and forgets with the athlete
+	s, err := OpenFile(path)
+	ok(t, err)
+	d, err := s.Load()
+	ok(t, err)
+	ok(t, s.Close())
+	if !reflect.DeepEqual(d.moves, c.data.moves) || len(d.moves[who]) != 2 {
+		t.Errorf("%+v\n%+v", d.moves, c.data.moves)
+	}
+	_, _, err = c.Remove([]int32{who})
+	ok(t, err)
+	_, err = c.DeleteRemoved()
+	ok(t, err)
+	ok(t, c.load())
+	if len(c.data.moves[who]) != 0 || len(c.data.moves[ask.Index]) != 2 {
+		t.Errorf("%+v", c.data.moves)
+	}
+}
+
+func TestQuestionAndDrawings(t *testing.T) {
+	c, _ := example(t)
+	c.extra = func() Extras { return Extras{Weigh: true} }
+	ask := func(id string, grams int32) *Question {
+		_, err := c.weighed(find(t, c, id).Index, grams, 0)
+		ok(t, err)
+		_, _, q, _ := c.Placed(find(t, c, id).Index)
+		if q == nil {
+			t.Fatal(id)
+		}
+		return q
+	}
+	// the right category is not there: it is made
+	for _, p := range c.data.People {
+		if p.Category == "U11-34" {
+			_, _, err := c.Move([]int32{p.Index}, "U13-42")
+			ok(t, err)
 		}
 	}
-	on = true
-	weigh("T-1", 31400, "U11-34", "U11-34")
-	weigh("T-1", 0, "U11-34", "U11-30") // not weighed any more, and stays
-	weigh("T-1", 29000, "U11-30", "U11-30")
-	weigh("T-35", 28900, "U11-30", "U11-30")
-	if who("T-35").RegCategory != "U11-34" {
-		t.Error("the category entered was changed")
-	}
-	_, _, err = c.Move([]int32{who("T-36").Index}, Unplaced)
+	_, err := c.RemoveEmpty()
 	ok(t, err)
-	weigh("T-36", 32000, "U11-34", "U11-34")
-	ok(t, c.AddCategory(CategoryEdit{Name: text("U11-30 A")}))
-	_, _, err = c.Move([]int32{who("T-3").Index}, "U11-30 A")
-	ok(t, err)
-	weigh("T-3", 32000, "U11-30 A", "U11-34") // made by hand
-	ok(t, c.Edit(who("T-5").Index, Edit{Weight: text("33,1")}))
-	if who("T-5").Category != "U11-34" || !strings.HasPrefix(said, "Moved|") {
-		t.Error("changed in the window:", who("T-5").Category, said)
+	if c.category("U11-34") != nil {
+		t.Fatal("still there")
 	}
-	ok(t, c.Edit(who("T-5").Index, Edit{Weight: text("33,2"), Category: text("U11-30")}))
-	if who("T-5").Category != "U11-30" {
-		t.Error("the one who chose a category was not heard")
+	q := ask("T-1", 31400)
+	ok(t, c.Answer(*q, "U11-34"))
+	if c.category("U11-34") == nil || find(t, c, "T-1").Category != "U11-34" {
+		t.Error("not made")
 	}
-	c.data.fights = append(c.data.fights, fight{blue: who("T-6").Index, white: who("T-7").Index})
-	said = ""
-	if _, err := c.weighed(who("T-6").Index, 33000, 0); err != nil || who("T-6").Category != "U11-30" || !strings.HasPrefix(said, "Cannot move|") {
-		t.Error("moved out of a match:", err, who("T-6").Category, said)
+	// it is drawn
+	q = ask("T-3", 31400)
+	c.data.fights = append(c.data.fights, fight{category: c.category("U11-34").Index, blue: 900, white: 901})
+	if c.Answer(*q, "U11-34") == nil || find(t, c, "T-3").Category != "U11-30" {
+		t.Error("moved into a drawn category")
 	}
+	q = ask("T-3", 31400)
+	if i := slices.IndexFunc(q.Others, func(o Choice) bool { return o.Name == "U11-34" }); i < 0 || !q.Others[i].Drawn || q.Drawn {
+		t.Errorf("%+v", q)
+	}
+	// the athlete is
+	c.data.fights = append(c.data.fights, fight{blue: find(t, c, "T-6").Index, white: 901})
+	if q = ask("T-6", 41000); !q.Drawn || c.Answer(*q, "U13-42") == nil {
+		t.Errorf("moved out of a match %+v", q)
+	}
+	ok(t, c.Answer(*q, ""))
 }

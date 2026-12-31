@@ -88,6 +88,7 @@ async function tell() {
   if (again) { again = false; tell(); }
 }
 
+// deviation D-24
 /* one screen runs the clock of a mat */
 const record = `timer-clock-${mat}`;
 const write = () => store(localStorage, record, JSON.stringify({ id, seq, wall: Date.now(), state: engine.s }));
@@ -271,6 +272,7 @@ document.addEventListener("visibilitychange", () => {
 // Needs a secure address, which the hall's own network seldom has. Then the tablet's own setting decides.
 const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
 
+// deviation D-19
 /* finger, mouse, wheel, keys */
 const KEYS = { " ": "space", Enter: "hold", ArrowUp: "first", ArrowDown: "second", F1: "p10", F2: "p11", F3: "p12", F4: "p13", F5: "p20", F6: "p21", F7: "p22", F8: "p23", k: "p12", l: "p22" };
 const DOES = { clock: "space", hold: "hold", first: "first", second: "second", next: "0" };
@@ -285,6 +287,7 @@ function press(a, minus = false) {
   });
 }
 let hold = 0, down = null;
+// deviation D-18
 const long = () => { // held down: the browser's own menu may come before our time is up, and then ends the press
   const a = down;
   clearTimeout(hold);
@@ -412,6 +415,7 @@ function font() {
     async () => { keep({ font: name.value.trim() || "Arial" }); return ""; });
 }
 const EXTRAS = [["panel", "Control panel", "Large buttons instead of the board, on tablets and phones."], ["board", "New board", "Large names, shido as cards and a bar for the hold."],
+  // deviation D-27
   ["undo", "Undo", "Takes back the last press. Ctrl+Z on a computer."], ["flags", "Flags", "The flag of the country at the name."]];
 async function extras() {
   await load();

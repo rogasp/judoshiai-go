@@ -68,6 +68,7 @@ one for the audience. [docs/network.md](docs/network.md) has every port.
 Run it at a training and [say what happened](../../issues/new/choose), also when all went
 well. [CONTRIBUTING.md](CONTRIBUTING.md) says how to change the code, and
 [docs/how-it-works.md](docs/how-it-works.md) where things are.
+[docs/deviations.md](docs/deviations.md) lists every way it differs from JudoShiai.
 
 ## Licence
 

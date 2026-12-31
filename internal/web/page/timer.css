@@ -2,6 +2,7 @@
 body{padding:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#000}
 nav{background:#f6f5f4;flex:none;flex-wrap:nowrap;min-height:30px;overflow:hidden}nav button{white-space:nowrap;padding:0 9px;min-height:max(28px,calc(var(--h) - 4px))}
 @media(max-width:430px){nav button{padding:0 6px;min-width:36px}}
+/* deviation D-03 */
 .bare nav{display:none}.bare nav:has(#lamp:not([data-is=ok])){display:flex;position:fixed;top:0;inset-inline-end:0;z-index:3;border:0}.bare nav:has(#lamp:not([data-is=ok]))>:not(#lamp){display:none}
 #follows{margin-inline-start:auto;color:#1b6acb;overflow:hidden;text-overflow:ellipsis;justify-content:flex-start}#follows.silent{color:#c01c28}
 #follows:not([hidden])~#trial{margin-inline-start:8px}

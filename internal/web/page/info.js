@@ -32,7 +32,9 @@ function round(r, word) {
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const clock = (t) => new Date(t * 1000).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit" });
 const resting = (r) => (r.restEnd ? Math.max(0, Math.ceil((r.restEnd - Date.now()) / 1000)) : 0);
+// deviation D-15
 const flag = (p) => (extra("flags") && p.flag ? make("img", { className: "f", src: `flag/${p.flag}.svg`, alt: "" }) : "");
+// deviation D-17
 const ours = (p) => (extra("club") && p?.club && p.club === mine.club ? " mine" : "");
 // Counts down by itself: only the text changes, so that a finger never loses what it is on.
 const countdown = (r, text, element) => { element.dataset.end = r.restEnd; element.dataset.text = text; element.textContent = text.replace("%", mmss(resting(r))); return element; };
@@ -59,6 +61,7 @@ function oldMat(n, lines) {
   return mat;
 }
 
+// deviation D-14
 /* the new layout */
 function newMat(n, count) {
   const rows = rowsOf(n), last = rows[0], section = make("section");
@@ -83,6 +86,7 @@ function newMat(n, count) {
   return section;
 }
 
+// deviation D-13
 /* JudoShiai's own picture of the bracket, new when the match that is on changes */
 let picture = null;
 function bracket(n) {
@@ -97,6 +101,7 @@ function bracket(n) {
   return picture;
 }
 
+// deviation D-10
 function draw() {
   document.body.classList.toggle("bare", mine.bare);
   if (!view) return;
@@ -151,6 +156,7 @@ setInterval(() => {
   if (done) draw();
 }, 250);
 
+// deviation D-11
 /* A press on a match turns the winner green until there is a new one. A press on the heading hides the menu. */
 $("board").addEventListener("click", (e) => {
   const n = Number(e.target.closest("[data-mat]")?.dataset.mat);
@@ -192,6 +198,7 @@ function full() {
   else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   else box(_("Full screen mode"), [make("p", { textContent: _("Not possible in this browser.") })]);
 }
+// deviation D-12
 function toFile() {
   const n = chosen()[0] ?? 1, path = `info/matches.csv?mat=${n}&lines=${LINES[mine.view]}`;
   box(_("Write to file"), [make("p", { textContent: _("The matches of the first mat shown, as a file that is always up to date:") }),

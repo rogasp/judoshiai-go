@@ -20,7 +20,8 @@ Rules we do not bend:
 - **As JudoShiai first.** Somebody who knows JudoShiai must feel at home. What it does not have is off from
   the start and is turned on under *Extra functions...*
 - **It must work beside the real programs.** Compare with them before you change what is sent.
-- Where we differ on purpose, the document of that part says so, and why.
+- Every deviation from the original has a number, in the code and in [docs/deviations.md](docs/deviations.md), where
+  its history is too. A test compares them.
 - It works on a computer, a tablet and a phone.
 - No new package without a very good reason. A hall computer must be able to run this for years.
 - Only made-up names in tests, pictures and examples.

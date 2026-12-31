@@ -256,3 +256,51 @@ func TestOpenPagesHearOfNewSettings(t *testing.T) {
 		t.Fatal("the same number")
 	}
 }
+
+// A screen decides about the one it has just weighed, once, and only for a competition in this program.
+func TestDecide(t *testing.T) {
+	_, h, l := setup(t)
+	type question struct{ about int32 }
+	in, chosen := "U11-30", []any{}
+	h.Placed = func(i int32) (string, bool, any, bool) {
+		if in == "U11-34" {
+			return in, true, nil, true
+		}
+		return in, true, question{i}, true
+	}
+	h.Decide = func(q any, to string) error { chosen = append(chosen, q, to); in = to; return nil }
+	weigh := func(s *Station, id string) {
+		s.Enter(id)
+		until(t, "the name", func() bool { return s.View().Name != "?" })
+		if !s.OK("32,5", 0) {
+			t.Fatal("OK")
+		}
+		until(t, "the answer", func() bool { return s.View().Answer != nil })
+	}
+	s := station(t, h, "one")
+	weigh(s, "T-3")
+	if s.View().Ask != nil || s.Decide("U11-34") == nil {
+		t.Error("the competition is in another program")
+	}
+	h.Own = func() string { return l.Addr().String() }
+	other := station(t, h, "two")
+	weigh(s, "T-3")
+	if v := s.View(); v.Ask != (question{12}) || v.Answer.Category != "U11-30" || !v.Answer.Moved {
+		t.Errorf("%+v %+v", v, v.Answer)
+	}
+	if other.View().Ask != nil || other.Decide("U11-34") == nil {
+		t.Error("a screen that has weighed nobody")
+	}
+	if err := s.Decide("U11-34"); err != nil || len(chosen) != 2 || chosen[0] != (question{12}) || s.View().Answer.Category != "U11-34" {
+		t.Error(err, chosen)
+	}
+	if s.View().Ask != nil || s.Decide("U11-30") == nil {
+		t.Error("twice")
+	}
+	in = "U11-30"
+	weigh(s, "T-3")
+	s.Enter("T-1")
+	if s.View().Ask != nil || s.Decide("U11-34") == nil {
+		t.Error("the one before")
+	}
+}

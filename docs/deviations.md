@@ -1,0 +1,85 @@
+# Every deviation from JudoShiai
+
+JudoShiaiGO does what JudoShiai 4.4.2 does, no more and no less. This is the whole list of exceptions, in one
+place. If you find a difference that is not here, it is a fault: please report it.
+
+Each one has a number that stands in the code too, where it is done: search for `deviation D-09`. A test
+(`tests/deviations.test.mjs`) fails when a number is missing in the code or here.
+
+**Why it is there**
+
+- *fault*: a plain fault in the original that we do not copy.
+- *browser*, *touch*, *several devices*: the original is a program on one computer. A page on a tablet or a phone needs it.
+- *needed*: without it the rest could not be turned on.
+- *toggle*: something new. It is off until someone turns it on under *Preferences, Extra functions...*, and has the name given here.
+- *to be ...*: not as it should be yet.
+
+What is not built yet is not here. The page for each part lists it, and the menus show it in grey.
+
+## The list
+
+| No. | Part | JudoShiai | Here | Why | Since |
+| --- | --- | --- | --- | --- | --- |
+| D-01 | All parts | No extra functions | A last row in Preferences, *Extra functions...*, always there. All of it is off from the start | needed | 2026-12-30 |
+| D-02 | All parts | Lamp green or red | Yellow too: still looking, or an answer is more than 3 s late. The lamp has a sign as well as a colour | several devices | 2026-12-30 |
+| D-03 | All parts | Lamp knows only JudoShiai | Red also when the page has lost the program. It is shown even when the menu is hidden, as long as it is not green | several devices | 2026-12-30 |
+| D-04 | All parts | A message being sent when the connection breaks is lost | Sent again when there is a connection | fault | 2026-12-30 |
+| D-05 | Scale | Keeps the previous athlete until the next answer comes: a quick OK gives that one the weight 0 | Forgets at once | fault | 2026-12-30 |
+| D-06 | Scale | Takes answers to questions from other scales, which can empty the screen | Only its own | fault | 2026-12-30 |
+| D-07 | Scale | Sends a quotation mark in the ID as it is, into a question to the database | Takes it away | fault | 2026-12-30 |
+| D-08 | Scale | Search by ID only | Search by last name | toggle: Search by last name | 2026-12-30 |
+| D-09 | Scale | Saves the weight and leaves the athlete in the category | Asks when the weight is not right for the category: move or stay. The list gets the column Status, those who have moved are remembered with from, to, when and where, and *Competitors* gets *Moved competitors...*. The file gets the table `judoshiaigo_moves` with the first move. Nothing of it goes over the protocol, so a real JudoWeight is as before | toggle: Right category at the weigh-in | 2026-12-31 |
+| D-10 | Info board | All mats beside each other | On a phone one mat at a time, with tabs | touch | 2026-12-30 |
+| D-11 | Info board | Ctrl+M hides the menu | Also a press on the name of a mat | touch | 2026-12-30 |
+| D-12 | Info board | Writes a file on its own computer | The same lines at an address that is always up to date | several devices | 2026-12-30 |
+| D-13 | Info board | Each screen fetches the bracket | Once for each match, for all screens | several devices | 2026-12-30 |
+| D-14 | Info board | One look | New layout | toggle: New layout | 2026-12-30 |
+| D-15 | Info board | No flags | Flags | toggle: Flags | 2026-12-30 |
+| D-16 | Info board | No times | Approximate time of each match | toggle: Approximate time | 2026-12-30 |
+| D-17 | Info board | All clubs look the same | Highlight a club | toggle: Highlight a club | 2026-12-30 |
+| D-18 | Clock | The right button takes a point away | Also a press that lasts half a second | touch | 2026-12-30 |
+| D-19 | Clock | Ctrl+N and Ctrl+W | 0, and the menu: a browser keeps those keys to itself | browser | 2026-12-30 |
+| D-20 | Clock | Letters by the height of the window alone | Smaller on a screen that stands up, or the digits would run into each other | touch | 2026-12-30 |
+| D-21 | Clock | Without the question about a new match, a result gets the technique chosen last, from another match | No technique | fault | 2026-12-30 |
+| D-22 | Clock | After several golden scores the result has the time of the last one | The times are added | **to be made as the original**, with ours behind a toggle | 2026-12-30 |
+| D-23 | Clock | Sends its board again every four seconds | Only what is new. One who connects gets all of it | several devices | 2026-12-30 |
+| D-24 | Clock | One computer is one clock | Several screens can show the same mat: one runs the clock, the others follow and can take over | several devices | 2026-12-30 |
+| D-25 | Clock | The buttons are the digits on the board | Control panel with large buttons | toggle: Control panel | 2026-12-30 |
+| D-26 | Clock | Seven layouts | One more, new | toggle: New board | 2026-12-30 |
+| D-27 | Clock | A press cannot be taken back | Undo | toggle: Undo | 2026-12-30 |
+| D-28 | Clock | No flags on the board | Flags | toggle: Flags | 2026-12-30 |
+| D-29 | Main program | A screen saves the whole athlete | Only what was changed, so two people can change the same athlete | several devices | 2026-12-30 |
+| D-30 | Main program | A weight also sets gender, hansoku-make and more to what the scale last heard | Only the weight and the control (OK or NOK) | fault | 2026-12-30 |
+| D-31 | Main program | The drawing system is chosen in the properties | Asked for with a new competition | **to be made as the original** | 2026-12-30 |
+| D-32 | Main program | The scale finds athletes by coach ID too | Not | **to be built** | 2026-12-30 |
+| D-33 | Main program | Ctrl+N for a new competitor | Insert too: a browser keeps Ctrl+N to itself | browser | 2026-12-30 |
+| D-34 | Main program | The right button opens the row menu | Also a finger held on the row, and one touch opens the athlete | touch | 2026-12-30 |
+| D-35 | Main program | Any folder | One folder, `competitions`, and files can be sent in from another device. A copy is made before a file is opened, the latest ten are kept | several devices | 2026-12-30 |
+| D-36 | Main program | Does not wait for the disk | A change is on the disk before the screen or the scale is told | fault | 2026-12-30 |
+| D-37 | Main program | Does not notice when another program writes to the file | Reads it again and says so in the log | fault | 2026-12-30 |
+| D-38 | Main program | Whoever sits at the computer | Other devices too, with a password | several devices | 2026-12-30 |
+| D-39 | Main program | Cuts long names of clubs when an athlete is saved, at about 30 bytes | Saves the whole name | fault | 2026-12-30 |
+| D-40 | Main program | Search in a window of its own | Also a bar that searches name, club, country and category while you type, and shows only those without a weight | toggle: Search bar and filter | 2026-12-30 |
+| D-41 | Main program | The number of competitors in a category | How many of them are weighed | toggle: Count the weighed | 2026-12-30 |
+
+## Changes
+
+The newest first. A number is never used again.
+
+### 2026-12-31
+
+- D-09 new: the question at the scale, the column *Status* and the history of moves. It replaces two extra functions
+  that were tried the same day and never released: *Colour on the weight*, and *The weigh-in moves to the
+  right category*, which moved without asking.
+- This list was put together from the pages of the four parts, and the numbers were put in the code.
+
+### 2026-12-30
+
+- All the others: the scale, the info board, the clock and the first part of the main program.
+
+## Adding one
+
+1. Is it needed? With everything extra off the program must behave as the original.
+2. Take the next number. Write `deviation D-nn` in a comment where it is done.
+3. Add a row to the list and a line under *Changes*, in the same commit.
+4. Something new gets a toggle that is off. Several things may share one.

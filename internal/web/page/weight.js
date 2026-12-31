@@ -9,6 +9,7 @@ if (!station) {
   store(sessionStorage, "station", station);
 }
 
+let asking = ""; // the question on the screen
 let view = null, serial = null, autoSend = store(localStorage, "autosend") === "1";
 
 /* what the station says */
@@ -30,7 +31,8 @@ function show(v) {
   }
   hits();
   answer();
-  if (scaled && autoSend) { fromScale(); $("ok").focus(); }
+  question(v.ask);
+  if (scaled && autoSend && !asking) { fromScale(); $("ok").focus(); }
 }
 function answer() {
   const a = view?.answer;
@@ -45,6 +47,40 @@ function answer() {
   $("a-cat").textContent = a.category;
   $("a-cat").classList.toggle("moved", a.moved);
 }
+
+/* the weight is wrong for the category: ask what to do (deviation D-09) */
+const kilos = (grams) => (grams / 1000).toFixed(2).replace(".", ",");
+const between = (l) => [l.over && `${_("over")} ${l.over / 1000}`, l.to && `${_("at most")} ${l.to / 1000}`].filter(Boolean).join(", ") + " kg";
+function question(q) {
+  const now = q ? JSON.stringify(q) : "";
+  if (now === asking) return;
+  const was = asking;
+  asking = now;
+  if (!q) { if (was) $("box").close(); return; }
+  const free = q.drawn ? [] : q.others.filter((o) => !o.drawn), canGo = free.some((o) => o.name === q.right);
+  const known = (l) => (l.over || l.to ? between(l) : "");
+  const radio = (value, on, title, small, ...more) => make("label", { className: "way" }, make("input", { type: "radio", name: "way", value, checked: on }), make("b", { textContent: title }), make("small", { textContent: small }), ...more);
+  const other = make("select", { aria: { "aria-label": _("Category") } }, ...q.others.map((o) => make("option", { value: o.name, disabled: o.drawn, textContent: o.name + (o.drawn ? ` (${_("drawn")})` : "") })));
+  other.value = free[0]?.name ?? "";
+  const ways = [];
+  if (canGo) ways.push(radio("right", true, `${_("Move to")} ${q.right}`, `${_("Right for the weight")}: ${between(q.within)}`));
+  ways.push(radio("stay", !canGo, `${_("Stay in")} ${q.category || "?"}`, _("Whoever runs the competition sees it in the list and decides")));
+  if (free.length) ways.push(radio("other", false, _("Move to another category"), "", other));
+  other.onfocus = other.onchange = () => { $("box").querySelector("[value=other]").checked = true; };
+  const why = q.drawn ? "The competitor has a match and cannot be moved until the drawing is removed." : !q.right ? "No category fits the weight" : !canGo ? "The right category is drawn, so nobody can be moved to it." : "";
+  const about = known(q.limits);
+  box(_("The weight is not right for the category"), [make("p", {}, make("b", { textContent: q.name }), ` ${_("weighs")} `, make("b", { className: "moved", textContent: `${kilos(q.weight)} kg` }), ` ${_("and is in")} `, make("b", { textContent: q.category || "?" }), `${about ? ` (${about})` : ""}. ${_("The weight is saved.")}`),
+    ...(why ? [make("p", { textContent: `${_(why)}${q.right && !canGo ? ` ${_("Right category")}: ${q.right}.` : ""}` })] : []), ...ways], async () => {
+    const way = $("box").querySelector("[name=way]:checked")?.value;
+    const r = await send("decide", { station, to: way === "right" ? q.right : way === "other" ? other.value : "" });
+    if (r.ok) { asking = ""; view.ask = null; return ""; }
+    const [text, ...who] = String(r.error).split("|");
+    return `${who.join("|") ? `${who.join("|")}: ` : ""}${_(text)}`;
+  });
+  $("box-cancel").hidden = true; // it has to be one of them, and the weight is saved anyway
+}
+// One press on Escape is easily made by mistake.
+$("box").addEventListener("cancel", (e) => { if (asking) e.preventDefault(); });
 
 /* the form */
 $("find").addEventListener("submit", async (e) => {

@@ -94,6 +94,24 @@ func run() error {
 		defer func() { _ = main.Stop() }()
 		own = main.Address
 		host.Own = own
+		host.Placed = func(index int32) (in string, red bool, ask any, ok bool) {
+			c := main.Contest()
+			if c == nil {
+				return
+			}
+			in, red, q, ok := c.Placed(index)
+			if q != nil { // a nil Question in an any is not nil
+				ask = *q
+			}
+			return in, red, ask, ok
+		}
+		host.Decide = func(ask any, to string) error {
+			c, q := main.Contest(), ask.(shiai.Question)
+			if c == nil {
+				return shiai.Problem{Text: "No competition is open"}
+			}
+			return c.Answer(q, to)
+		}
 		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
 		if *trial {
 			main.Room = 16 << 20
