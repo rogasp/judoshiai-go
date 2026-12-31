@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows sheets.c, category-graph.c, match-graph.c, match-data.c and matches.c in JudoShiai, see NOTICE.
+// Follows sheets.c, category-graph.c, match-table.c, match-data.c and matches.c in JudoShiai, see NOTICE.
 
 package shiai
 
@@ -41,6 +41,7 @@ type DayCat struct {
 	Group   int32       `json:"group"`
 	Count   int32       `json:"n"`       // athletes in the draw
 	Seconds int32       `json:"seconds"` // to count for a match
+	Yuko    bool        `json:"yuko"`    // counts by its rules
 	Part    Part        `json:"part"`    // on its own mat
 	All     Part        `json:"all"`
 	Moved   []MovedPart `json:"moved,omitempty"` // matches moved to other mats
@@ -75,6 +76,9 @@ type DayMatch struct {
 	Done    bool      `json:"done"` // or will never be
 	Comment int32     `json:"comment"`
 	Mat     int32     `json:"mat"` // when it was moved to another
+	Raw     [2]int32  `json:"raw"` // the score as in the file
+	Legend  int32     `json:"legend"`
+	Round   int32     `json:"round"`
 }
 
 // Sheet is a pool on paper. Rows are by place in the draw.
@@ -121,6 +125,7 @@ type DayMat struct {
 
 // WonLast is who won the last match on the mat.
 type WonLast struct {
+	Index    int32  `json:"i"` // of the category
 	Category string `json:"cat"`
 	Number   int32  `json:"n"`
 	Who      int32  `json:"who"`
@@ -168,7 +173,7 @@ func (c *Contest) Day() Day {
 	for mat := int32(1); mat <= c.mats(); mat++ {
 		m := DayMat{Next: []NextUp{}, Not: b.foreign(mat)}
 		if w, ok := c.won[mat]; ok {
-			m.Won = &WonLast{b.name(w.category), w.number, w.who}
+			m.Won = &WonLast{w.category, b.name(w.category), w.number, w.who}
 		}
 		for i, n := range c.order[mat] {
 			if i == 0 {
@@ -223,7 +228,7 @@ func (c *Contest) nextUp(n next) NextUp {
 
 func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 	r := DayCat{Index: k.Index, Name: k.Name, System: b.describe(b.rules, b.draw, k, n), Mat: k.Mat, Group: k.Group, Count: k.Count,
-		Seconds: 180, Going: c.going(k.Index), Matches: []DayMatch{}}
+		Seconds: 180, Yuko: b.yukoCounts(k.Name), Going: c.going(k.Index), Matches: []DayMatch{}}
 	if g := b.rules.group(k.Name); g >= 0 {
 		r.Seconds = max(r.Seconds, b.rules[g].times.match)
 	}
@@ -274,6 +279,7 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 
 func (b book) dayMatch(k Category, f fight) DayMatch {
 	return DayMatch{Number: f.number, Who: [2]int32{f.blue, f.white}, Won: f.winner(), Seconds: f.seconds, Comment: f.comment, Mat: f.mat,
+		Raw: [2]int32{f.blueScore, f.whiteScore}, Legend: f.legend, Round: roundOf(k.round(f.number)),
 		Score:  [2]string{b.boardText(f.blueScore, k.Name), b.boardText(f.whiteScore, k.Name)},
 		Points: [2]string{b.pointsText(f.bluePoints, ""), b.pointsText(f.whitePoints, "")},
 		Done:   f.fought() || f.blue == bye || f.white == bye || b.out(f.blue) || b.out(f.white)}

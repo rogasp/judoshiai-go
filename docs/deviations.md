@@ -73,6 +73,13 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-54 | Main program | When both are out in a match, the one in white is written as the winner on the sheet | Nobody is | fault | 2026-12-31 |
 | D-55 | Main program | Long names go outside the list of results on the sheet of a knockout, one without a club has a comma after the name, and the number of the page is at the edge of the paper | The list is wider, no comma, the number is beside the title | fault | 2026-12-31 |
 | D-56 | Clock | When a rest is over the clock has the last seconds of the rest, until it hears of the match again. Started then, the match is a second or two long | It has the time of the match at once | fault | 2026-12-31 |
+| D-57 | Main program | A match is moved with the mouse, and the score and the time are changed by pressing their columns | The same with a mouse. With a finger held on the match, the menu has *Move to...* with mat and place, the score of each side, and the time | touch | 2026-12-31 |
+| D-58 | Main program | Three shido give the other one ippon. If the number is lowered the ippon stays, and *Clear* can leave it too | The ippon goes away with the shido that gave it | fault | 2026-12-31 |
+| D-59 | Main program | When a match gets no points, the second one is named as the previous winner. One who won by *Hantei* in the window *Set score* may be named wrong | Nobody without points is named, and with *Hantei* the one who won | fault | 2026-12-31 |
+| D-60 | Main program | Only one computer can draw by hand | Several can. If the category was changed on another screen meanwhile, the draw is not saved and the window says so | several devices | 2026-12-31 |
+| D-61 | Main program | The rest is not shown on the tab *Matches* | It is counted down at the next match of each mat | toggle: Rest time in Matches | 2026-12-31 |
+| D-62 | Main program | *X*, when the next match on the mat has not got both its athletes: another match than the next one may lose or get the comment *Preparing* | The next one is to be prepared, as otherwise | fault | 2026-12-31 |
+| D-63 | Main program | With equal scores the one with fewer shido wins, whatever rules are chosen, though the clock knows better | Not with the rules of 2018 and 2025: nobody has won until there is a score, hansoku-make or *Hantei* | fault | 2026-12-31 |
 
 ## Changes
 
@@ -80,6 +87,10 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-63 new, found by Roger when a score was set by hand.
+- D-62 new, found when JudoShiai was run in random order.
+- D-57 to D-61 new, with the fourth part of the main program: results, order and draw by hand. D-61 was in the program
+  before without a toggle, and is now off from the start. Matches that are delayed have their names, as in the original.
 - D-56 new: the time after a rest, found by trying a whole day on one mat.
 - D-52 to D-55 new, with the third part of the main program: knockouts, double and quadruple pools. D-44 and D-46 are
   for their sheets too, and D-49 for matches that are undone.

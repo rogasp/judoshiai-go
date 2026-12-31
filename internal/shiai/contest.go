@@ -34,13 +34,15 @@ type Contest struct {
 	tell    func(wire.Message)                   // to the clocks and boards. Never waits.
 	dice    func(n int) int                      // 0 to n-1, for the draw
 
-	last  map[string]int64 // when an athlete last had a match, by name. Not in the file, as in JudoShiai.
-	order map[int32][]next // of the matches on a mat
-	won   map[int32]won    // the last match on a mat
-	calls map[int32]call   // what the clocks were told
-	named map[int32]wire.Name
-	told  []Told      // the last ones
-	still atomic.Bool // the preference Automatic Match Delay is off
+	last   map[string]int64 // when an athlete last had a match, by name. Not in the file, as in JudoShiai.
+	order  map[int32][]next // of the matches on a mat
+	won    map[int32]won    // the last match on a mat
+	calls  map[int32]call   // what the clocks were told
+	named  map[int32]wire.Name
+	told   []Told           // the last ones
+	faults bool             // deviations D-58 and D-63: on only where it is compared with JudoShiai
+	drafts map[int64]*draft // draws by hand that are not saved yet
+	still  atomic.Bool      // the preference Automatic Match Delay is off
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -694,8 +696,10 @@ func (c *Contest) RemoveEmpty() (int, error) {
 
 const mostMats = 20
 
-func (c *Contest) mats() int32 {
-	n, err := strconv.Atoi(c.data.Info["NumTatamis"])
+func (c *Contest) mats() int32 { return c.data.tatamis() }
+
+func (d *Data) tatamis() int32 {
+	n, err := strconv.Atoi(d.Info["NumTatamis"])
 	if err != nil || n < 1 || n > mostMats {
 		return 3
 	}

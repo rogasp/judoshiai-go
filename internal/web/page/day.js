@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Follows sheets.c, category-graph.c, match-graph.c, matches.c and popup-menu.c in judoshiai/, see NOTICE.
+// Follows sheets.c, category-graph.c, match-table.c, matches.c, popup-menu.c and drawing.c in judoshiai/, see NOTICE.
 // The tabs Sheets, Categories, Matches and one for each mat. The program works everything out: this shows it.
 const VERSION = new URL(import.meta.url).search;
-const { $, make, _, sheetText, showMenu } = await import("./common.js" + VERSION);
+const { $, make, _, sheetText, showMenu, settings } = await import("./common.js" + VERSION);
 const { draw } = await import("./paper.js" + VERSION);
 
 export let day = null;
@@ -33,7 +33,8 @@ export function news(d, list) {
   if (!day) { done = new Map(); tied = new Map(); sheet = 0; open.clear(); return; }
   // deviation D-49
   for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) says.push([c.name, _("Three-way tie detected!"), ...(c.tie.startsWith("Tie") ? [_(c.tie)] : [])]);
-  for (const t of day.told) if (t.n > told) { if (told >= 0) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
+  const old = told < 0; // said before this page was opened
+  for (const t of day.told) if (t.n > told) { if (!old) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
   told = Math.max(told, 0);
   sayNext();
   tied = new Map(day.cats.map((c) => [c.i, c.tie]));
@@ -120,13 +121,13 @@ function pages(c) {
 // deviation D-43: every name has a line of its own. deviation D-44: a long club name is cut.
 function coming(m, t) {
   const line = (who, boxes) => div("l", span(people.has(who) ? `${full(people.get(who))} - ${people.get(who).club}` : ""), ...(boxes ? [boxes] : []));
-  const points = (blue) => make("span", { className: blue ? "pb z" : "pb" }, ...[10, 7, 5, 3, 1].map((n) => make("button", { type: "button", textContent: n, onclick: main.later })));
-  const [a, b] = m.next, first = day.whiteFirst ? [false, true] : [true, false];
-  const section = make("section", {}, make("h4", {}, span(tatami(t)), ...(a ? [make("button", { type: "button", className: "x", textContent: "X", onclick: main.later })] : [])));
+  const [a, b] = m.next, points = (side) => make("span", { className: first[side] ? "pb z" : "pb" }, ...[10, 7, 5, 3, 1].map((n) => make("button", { type: "button", textContent: n, onclick: () => does("points", { cat: a.cat, n: a.n, blue: !side, points: n }) })));
+  const first = day.whiteFirst ? [false, true] : [true, false];
+  const section = make("section", {}, make("h4", {}, span(tatami(t)), ...(a || m.won ? [make("button", { type: "button", className: "x", textContent: "X", onclick: () => { if (m.won) does("again", { mat: t, cat: m.won.i, n: m.won.n }); } })] : [])));
   if (m.won) section.append(make("p", { className: "pw", textContent: `${S("Previous winner")}: ${m.won.cat}: ${matchName(m.won.who)}` }));
   if (m.not) section.append(make("p", { textContent: _("Not built yet.") }));
   if (a) {
-    section.append(make("p", { textContent: `${S("Match")}: ${category(a.cat)?.name ?? ""}` }), line(a.who[0], points(first[0])), line(a.who[1], points(first[1])),
+    section.append(make("p", { textContent: `${S("Match")}: ${category(a.cat)?.name ?? ""}` }), line(a.who[0], points(0)), line(a.who[1], points(1)),
       make("p", { textContent: `${S("Next")}: ${b ? category(b.cat)?.name ?? "" : ""}` }));
     if (b) section.append(line(b.who[0]), line(b.who[1]));
   }
@@ -178,27 +179,20 @@ export function categories() {
   return tabs ? make("div", {}, tabs, e) : e;
 }
 
-// With a mouse a category is dragged.
-function grab(e) {
-  const b = e.target.closest("[data-box]"), c = b && category(+b.dataset.box);
-  if (!c || e.pointerType !== "mouse" || e.button || c.going) return;
+// With a mouse something is dragged. over says where it would be dropped, with a text; drop does it.
+function drag(e, what, over, drop) {
   const from = { x: e.clientX, y: e.clientY }, body = $("body");
   let label = null, to = null, scroll = 0, timer = 0;
-  const place = (x, y) => {
-    const at = document.elementFromPoint(x, y), mat = at?.closest?.("[data-mat]"), over = at?.closest?.("[data-box]");
-    return mat && { mat: +mat.dataset.mat, group: over ? +over.dataset.group : +mat.dataset.last };
-  };
   const move = (m) => {
     if (!dragging && Math.hypot(m.clientX - from.x, m.clientY - from.y) < 5) return;
     if (!dragging) {
-      dragging = c;
+      dragging = what;
       label = document.body.appendChild(div("drag"));
       timer = setInterval(() => body.scrollBy(0, scroll), 50);
     }
     const r = body.getBoundingClientRect();
     scroll = m.clientY > r.bottom - 50 ? 12 : m.clientY < r.top + 20 ? -12 : 0;
-    to = place(m.clientX, m.clientY);
-    label.textContent = `${c.name} -> ${to ? `T${to.mat}:${to.group}` : "?"}`;
+    [to, label.textContent] = over(document.elementFromPoint(m.clientX, m.clientY), m.clientY);
     label.style.cssText = `left:${m.clientX}px;top:${m.clientY}px`;
   };
   const stop = async (u) => {
@@ -207,8 +201,8 @@ function grab(e) {
     label?.remove();
     const was = dragging;
     dragging = null;
-    if (was && to && u.type === "pointerup" && (to.mat !== c.mat || to.group !== c.group)) await shift(c, to.mat, to.group);
-    main.draw();
+    if (was && to && u.type === "pointerup") await drop(to);
+    if (was) main.draw();
   };
   const escape = (k) => { if (k.key === "Escape") stop(k); };
   addEventListener("pointermove", move);
@@ -216,10 +210,38 @@ function grab(e) {
   addEventListener("pointercancel", stop);
   addEventListener("keydown", escape);
 }
-async function shift(c, mat, group) {
-  const r = await main.ask("shift", { index: c.i, mat, group });
+function grab(e) {
+  const b = e.target.closest("[data-box]"), c = b && category(+b.dataset.box);
+  if (!c || e.pointerType !== "mouse" || e.button || c.going) return;
+  drag(e, c, (at) => {
+    const mat = at?.closest?.("[data-mat]"), over = at?.closest?.("[data-box]");
+    const to = mat && { mat: +mat.dataset.mat, group: over ? +over.dataset.group : +mat.dataset.last };
+    return [to, `${c.name} -> ${to ? `T${to.mat}:${to.group}` : "?"}`];
+  }, (to) => (to.mat !== c.mat || to.group !== c.group) && shift(c, to.mat, to.group));
+}
+// A match goes before or after another one, on the half that is pointed at.
+function lift(e) {
+  const b = e.target.closest("[data-match]");
+  if (!b || e.pointerType !== "mouse" || e.button) return;
+  const m = { cat: +b.dataset.match, n: +b.dataset.n }, name = `${category(m.cat)?.name}:${m.n}`;
+  drag(e, m, (at, y) => {
+    for (const o of document.querySelectorAll(".to-a,.to-b")) o.classList.remove("to-a", "to-b");
+    b.classList.add("lift");
+    const over = at?.closest?.("[data-match]"), column = !at?.closest?.("h4,.w") && at?.closest?.("[data-column]");
+    if (!over && !column) return [null, name];
+    if (!over) return [{ mat: +column.dataset.column, place: column.querySelectorAll("[data-match]").length + 1, after: false }, name];
+    const r = over.getBoundingClientRect(), after = r.bottom - y < y - r.top;
+    over.classList.add(after ? "to-b" : "to-a");
+    return [{ mat: +over.dataset.col, place: +over.dataset.place, after }, name];
+  }, (to) => does("drop", { ...m, ...to }));
+}
+async function does(path, body) {
+  const r = await main.ask(path, body);
   if (!r.ok) main.toast(main.tell(r.error));
   return r;
+}
+async function shift(c, mat, group) {
+  return does("shift", { index: c.i, mat, group });
 }
 // deviation D-45: with a finger the mat and the group are chosen
 function choose(c) {
@@ -235,6 +257,124 @@ function choose(c) {
   });
 }
 
+/* the windows of a match, a round and a draw */
+// deviation D-57: with a finger the mat and the place are chosen
+function moveTo(m, name) {
+  const mats = main.select([...day.mats.map((_m, i) => [i + 1, tatami(i + 1)]), [0, _("Delayed")]], m.col), place = main.select([], 0);
+  const others = () => (+mats.value ? day.mats[mats.value - 1].next : day.delayed).map((o, i) => ({ ...o, at: i + 1 })).filter((o) => o.cat !== m.cat || o.n !== m.n);
+  mats.onchange = () => place.replaceChildren(...Array.from({ length: others().length + 1 }, (_x, i) => make("option", { value: i, textContent: i + 1 })));
+  mats.onchange();
+  main.dialog(`${_("Move to")}: ${name}`, [main.form(["Tatami:", mats], ["Place", place])], async () => {
+    const rest = others(), i = +place.value, last = i >= rest.length;
+    const r = await main.ask("drop", { cat: m.cat, n: m.n, mat: +mats.value, place: rest.length ? rest[last ? rest.length - 1 : i].at : 1, after: last && rest.length > 0 });
+    if (!r.ok) return main.tell(r.error);
+    shown = +mats.value;
+    main.draw();
+    return "";
+  });
+}
+const number = (label, value, most, off = false) => {
+  const e = make("input", { type: "number", min: 0, max: most, value, disabled: off, inputMode: "numeric", autocomplete: "off", aria: { "aria-label": label } });
+  const by = (n, sign) => make("button", { type: "button", textContent: sign, disabled: off, aria: { "aria-label": `${label} ${sign}` }, onclick: () => { e.value = Math.max(0, Math.min(most, (+e.value || 0) + n)); } });
+  e.onfocus = () => e.select();
+  return { e, value: () => Math.max(0, Math.min(most, Math.trunc(+e.value) || 0)), box: make("span", { className: "num" }, e, by(-1, "-"), by(1, "+")) };
+};
+const LEGENDS = ["?", "(T)", "(H)", "(C)", "(L)", "TH", "HT", "TT", "HH", "FG", "HM", "/HM\\", "KG", "/P\\", "T", "H", "S"];
+const side = (i) => _((day.whiteFirst ? ["White", "Blue"] : ["Blue", "White"])[i]);
+function setScore(c, m, i) {
+  const v = m.raw[i], f = { ippon: number("I", v >> 16 & 15, 1), wazaari: number("W", v >> 12 & 15, c.yuko ? 2 : 9), yuko: number("Y", c.yuko ? v >> 8 & 15 : 0, c.yuko ? 9 : 0, !c.yuko), shido: number("S", v & 7, c.yuko ? 4 : 3) };
+  const golden = make("input", { type: "checkbox", checked: !!(m.legend & 0x100) }), vote = make("input", { type: "checkbox" }), legend = main.select(LEGENDS.map((t, k) => [k, t]), m.legend & 255);
+  const under = (text, e) => make("label", {}, text, e), row = (k) => under(k[0].toUpperCase(), f[k].box);
+  main.dialog(_("Set score"), [make("p", { textContent: `${c.name} #${m.n}: ${matchName(m.who[i])} (${side(i)})` }),
+    div("score", row("ippon"), row("wazaari"), row("yuko"), span("/"), row("shido"), under("GS", golden), under("Hantei", vote), under(_("Legend"), legend))], async () => {
+    const score = { ...Object.fromEntries(Object.entries(f).map(([k, n]) => [k, n.value()])), golden: golden.checked, vote: vote.checked, legend: +legend.value };
+    const r = await main.ask("score", { cat: c.i, n: m.n, blue: !i, score });
+    return r.ok ? "" : main.tell(r.error);
+  }, ["Clear", async () => {
+    const r = await main.ask("score", { cat: c.i, n: m.n, clear: true });
+    if (r.ok) $("box").close(); else $("box-note").textContent = main.tell(r.error);
+  }]);
+}
+function setTime(c, m) {
+  const min = number(_("Min"), Math.floor(m.seconds / 60), 99), sec = number(_("Sec"), m.seconds % 60, 59);
+  main.dialog(_("Set time"), [make("p", { textContent: `${c.name} #${m.n}` }), div("score", make("label", {}, _("Min"), min.box), make("label", {}, _("Sec"), sec.box))], async () => {
+    const r = await main.ask("time", { cat: c.i, n: m.n, seconds: min.value() * 60 + sec.value() });
+    return r.ok ? "" : main.tell(r.error);
+  });
+}
+export function moveRounds(i) {
+  const c = category(i), names = new Map();
+  if (!c) return;
+  for (const { round: r } of c.matches) if (r) {
+    const key = r & 0xfff, at = names.get(key) ?? names.set(key, [new Set(), new Set()]).get(key);
+    at[r & 0x2000 ? 1 : 0].add(r);
+  }
+  const picked = [], cells = (label, list) => {
+    const on = make("input", { type: "checkbox" }), to = main.select([[0, "Default"], ...day.mats.map((_m, k) => [k + 1, `T${k + 1}`])], 0);
+    to.setAttribute("aria-label", `${label}: ${_("Tatami")}`);
+    to.onchange = () => { on.checked = true; };
+    picked.push({ on, to, list: [...list] });
+    return [make("label", {}, on, label), to];
+  };
+  const order = [...names].sort(([a], [b]) => (a >> 8) - (b >> 8) || a - b);
+  const rows = order.flatMap(([key, [up, down]]) => up.size && down.size ? [...cells(`${rounds(key)} A/B`, up), ...cells("C/D", down)] : [...cells(rounds(key), up.size ? up : down), make("i"), make("i")]);
+  main.dialog(`${_("Move Matches")} (${c.name})`, [make("p", { textContent: _("Select a tatami") }), div("mm", ...rows)], async () => {
+    const list = picked.filter((p) => p.on.checked).flatMap((p) => p.list.map((round) => ({ round, mat: +p.to.value })));
+    if (!list.length) return "";
+    const r = await main.ask("rounds", { index: i, list });
+    return r.ok ? "" : main.tell(r.error);
+  });
+}
+
+export async function drawByHand(index, edit) {
+  let d = await main.ask("hand", { index, edit }), ended = false;
+  if (!d.ok) return main.toast(main.tell(d.error));
+  const box = $("box"), list = div("l"), places = div("r"), id = d.id;
+  const button = (textContent, className, onclick) => make("button", { type: "button", textContent, className, onclick });
+  const who = (n) => n < 0 ? "- - -" : n ? d.people[n - 1].text : "";
+  const paint = () => {
+    list.replaceChildren(...d.people.map((p, i) => button(p.text, p.placed || p.cut ? "off" : i + 1 === d.chosen ? "cur" : "", () => step("who", i + 1))));
+    const n = d.places.length;
+    places.replaceChildren(...d.places.map((w, i) => button(`${d.numbers[i]}. ${who(w)}`, [n >= 8 && Math.floor(4 * i / n) % 2 ? "g" : "", i % 2 ? "e2" : "", i % 4 === 3 ? "e4" : "", i % 8 === 7 ? "e8" : ""].filter(Boolean).join(" "), () => step("place", i + 1))));
+  };
+  let last = Promise.resolve();
+  const send = async (what, at = 0) => { // one at a time, in the order they were pressed
+    const r = await main.ask("draft", { id, what, at });
+    if (r.ok && !r.done) { d = r; paint(); }
+    $("box-note").textContent = r.ok ? "" : main.tell(r.error);
+    return r;
+  };
+  const step = (...a) => (last = last.then(() => send(...a)));
+  const leave = () => { box.removeEventListener("close", leave); if (!ended) step("close"); };
+  const window = () => main.dialog(_("Move the competitors"), [make("p", { className: "mid", textContent: _("Select first a competitor and then a number.") }),
+    div("dm", div("", make("h2", { textContent: _("Competitor") }), list), div("", make("h2", { textContent: _("Number") }), places))], async () => {
+    const r = await step("save");
+    if (!r.ok) return main.tell(r.error);
+    if (r.better) { better(r.better); return " "; }
+    ended = true;
+    return "";
+  }, [_("Next"), () => step("next")], [_("Rest"), () => step("rest")], ...(d.cut ? [["✂", () => step("cut")]] : []));
+  const better = (now) => {
+    const n = now.length / 4, answer = async (what) => {
+      const r = await step(what);
+      ended = r.ok;
+      return r.ok ? "" : main.tell(r.error);
+    };
+    main.dialog(_("Suggested better draw"), [div("bd", ...["A", "B", "C", "D"].map((t, q) => div("", make("h2", { textContent: t }), ...now.slice(q * n, (q + 1) * n).map((w, i) => {
+      const at = q * n + i;
+      return make("p", {}, `${d.numbers[at]}. `, make(w === Math.max(0, d.places[at]) ? "span" : "b", { textContent: w ? who(w) : "" }));
+    }))))], () => answer("better"));
+    $("box-ok").textContent = _("Apply");
+    // Both save, as in JudoShiai: Cancel keeps the draw as it was made.
+    $("box-cancel").onclick = (e) => { e.preventDefault(); answer("asis").then((wrong) => { if (wrong) $("box-note").textContent = wrong; else box.close(); }); };
+    box.oncancel = (e) => { e.preventDefault(); $("box-cancel").click(); };
+    box.addEventListener("close", () => { $("box-ok").textContent = "OK"; $("box-cancel").onclick = null; box.oncancel = null; }, { once: true });
+  };
+  paint();
+  window();
+  box.addEventListener("close", leave);
+}
+
 /* the matches to come */
 export function matches() {
   const person = (m, side) => {
@@ -242,11 +382,12 @@ export function matches() {
     return div(`q ${m.why[side]}`, ...(p ? [span(p.first), make("b", { textContent: p.last }), span(p.club)] : []));
   };
   const box = (m, k, t) => {
-    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${c?.mat ?? 0}${round ? `:${round}` : ""}` : round : `T${m.mat || c?.mat || 0}${round ? `:${round}` : ""}`;
-    const at = t && k === 0 ? day.mats[t - 1] : null, wait = at ? at.until - now() : 0;
+    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${c?.mat ?? 0}${round ? `:${round}` : ""}` : round : `T${c?.mat ?? 0}`;
+    const at = t && k === 0 && settings.main?.rest ? day.mats[t - 1] : null, // deviation D-61
+       wait = at ? at.until - now() : 0;
     const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
-    if (t) e.append(person(m, 0), person(m, 1));
-    e.dataset.match = m.cat;
+    e.append(person(m, 0), person(m, 1));
+    Object.assign(e.dataset, { match: m.cat, n: m.n, col: t, place: k + 1 });
     return e;
   };
   const winner = (t) => {
@@ -254,19 +395,22 @@ export function matches() {
     e.onclick = () => { if (w) seen[t] = key; main.draw(); };
     return e;
   };
-  const [tabs, all] = columns(_("Delayed"), (t) => t
+  const column = (t, e) => { e.dataset.column = t; return e; };
+  const [tabs, all] = columns(_("Delayed"), (t) => column(t, t
     ? div("", make("h4", { textContent: tatami(t) }), winner(t), ...(day.mats[t - 1].not ? [make("p", { textContent: _("Not built yet.") })] : []), ...day.mats[t - 1].next.map((m, k) => box(m, k, t)))
-    : div("", make("h4", { textContent: _("Delayed") }), ...day.delayed.map((m, k) => box(m, k, 0))));
+    : div("", make("h4", { textContent: _("Delayed") }), ...day.delayed.map((m, k) => box(m, k, 0)))));
   const e = div("mg", ...all);
+  e.addEventListener("pointerdown", lift);
   return tabs ? make("div", {}, tabs, e) : e;
 }
-setInterval(() => { if (day && main.tab() === "Matches" && day.mats.some((m) => m.until > now() - 6)) main.draw(); }, 5000);
+setInterval(() => { if (day && settings.main?.rest && !dragging && main.tab() === "Matches" && day.mats.some((m) => m.until > now() - 6)) main.draw(); }, 5000);
 
 /* everything on a mat */
 const COMMENT = { 1: "Next match", 2: "Preparing", 3: "Delay the match" };
 const comment = (m) => [m.comment ? _(COMMENT[m.comment] ?? "?") : "", m.mat ? `(TATAMI ${m.mat})` : ""].filter(Boolean).join(" ");
 const flip = (key) => { if (!open.delete(key)) open.add(key); main.draw(); };
 const line = (m) => m ? `${category(m.cat)?.name ?? "?"}: ${[0, 1].map((s) => people.has(m.who[s]) ? `${full(people.get(m.who[s]))}, ${people.get(m.who[s]).club}` : "?").join(" - ")}` : "";
+const sets = (e, what) => { e.dataset.sets = what; return e; };
 export function mat(t) {
   const here = day.cats.filter((c) => c.mat === t && c.matches.length), [a, b] = day.mats[t - 1].next, rows = [];
   const tri = (key) => span(open.has(key) ? "⌄" : "›", "tri");
@@ -281,8 +425,8 @@ export function mat(t) {
       if (open.has(id)) for (const m of c.matches) {
         const colour = m.done ? "gn" : m.mat ? "yw" : "", said = comment(m);
         const e = small.matches ? div(colour, span(m.n), make("span", {}, name(m.who[0]), make("br"), name(m.who[1])), make("span", { className: "end" }, m.score[0], make("br"), m.score[1]), ...(said || m.seconds ? [make("em", { textContent: [said, m.seconds ? clock(m.seconds) : ""].filter(Boolean).join(" ") })] : []))
-          : make("tr", {}, cell(""), cell(""), cell(m.n, "m"), make("td", {}, name(m.who[0])), cell(m.score[0], "m"), cell(m.points[0], "m"), cell(m.points[1], "m"), cell(m.score[1], "m"), make("td", {}, name(m.who[1])), cell(clock(m.seconds)), cell(said, colour));
-        e.dataset.row = m.n;
+          : make("tr", {}, cell(""), cell(""), cell(m.n, "m"), make("td", {}, name(m.who[0])), ...[[0, m.score[0]], [0, m.points[0]], [1, m.points[1]], [1, m.score[1]]].map(([i, v]) => sets(cell(v, "m"), i)), make("td", {}, name(m.who[1])), sets(cell(clock(m.seconds)), 2), cell(said, colour));
+        Object.assign(e.dataset, { row: m.n, in: c.i });
         rows.push(e);
       }
     }
@@ -296,17 +440,28 @@ export function mat(t) {
 /* the menus of the right button. True when there is one here */
 export function menuAt(e, finger) {
   if (!day) return false;
-  const { not, item } = main, at = (k) => e.target.closest?.(`[data-${k}]`)?.dataset[k], tab = main.tab();
+  const { item } = main, at = (k) => e.target.closest?.(`[data-${k}]`)?.dataset[k], tab = main.tab();
+  const comments = (m, last, whole) => ["Next match", "Preparing", "Delay the match", last].map((text, i) => item(text, () => does("comment", { ...m, comment: (i + 1) % 4, whole })));
   let items;
   if (tab === "Categories" && at("box")) {
-    const c = category(+at("box"));
-    items = [...(finger ? [[`${_("Move to")}...`, () => choose(c)], null] : []), not("Unfreeze exported"), not("Unfreeze imported"), ...(at("moved") ? [not("Unfreeze this")] : []), [`${_("Move Matches")}...`, main.later], item("Show Sheet", () => showSheet(c.i))];
+    const c = category(+at("box")), mat = +at("mat"), loose = (text, what) => item(text, () => mat && does("freeze", { what, mat, cat: c.i }));
+    items = [...(finger ? [[`${_("Move to")}...`, () => choose(c)], null] : []), loose("Unfreeze exported", "exported"), loose("Unfreeze imported", "imported"), ...(at("moved") ? [loose("Unfreeze this", "these")] : []), item("Move Matches", () => moveRounds(c.i)), item("Show Sheet", () => showSheet(c.i))];
   } else if (tab === "Matches" && at("match")) {
-    items = [...["Next match", "Preparing", "Delay the match", "Remove delay"].map(not), null, ...["Freeze match order", "Unfreeze exported", "Unfreeze imported", "Unfreeze this"].map(not), null, item("Show Sheet", () => showSheet(category(+at("match")).i))];
+    const c = category(+at("match")), m = { cat: +at("match"), n: +at("n") }, col = +at("col"), mat = col || day.delayed.find((o) => o.cat === m.cat && o.n === m.n)?.mat || c?.mat;
+    const freeze = (text, what) => item(text, () => does("freeze", { what, mat, ...m }));
+    items = [...(finger ? [[`${_("Move to")}...`, () => moveTo({ ...m, col }, `${c?.name} #${m.n}`)], null] : []), ...comments(m, "Remove delay", false), null, freeze("Freeze match order", "freeze"), freeze("Unfreeze exported", "exported"), freeze("Unfreeze imported", "imported"), freeze("Unfreeze this", "this"),
+      ...(c ? [item("Show Sheet", () => showSheet(c.i))] : [])];
+  } else if (tab.startsWith("Tatami") && at("row")) {
+    const c = category(+at("in")), m = c?.matches.find((o) => o.n === +at("row")), what = at("sets");
+    if (!m) return false;
+    if (!finger && what) { if (what === "2") setTime(c, m); else setScore(c, m, +what); return true; }
+    // deviation D-57: the columns are too small for a finger
+    const bye = m.who.includes(1); // then there is nothing to say about when it is fought
+    if (bye && !finger) return false;
+    items = [...(finger ? [...[0, 1].map((i) => [`${_("Set score")}: ${side(i)}`, () => setScore(c, m, i)]), item("Set time", () => setTime(c, m))] : []), ...(finger && !bye ? [null] : []), ...(bye ? [] : comments({ cat: c.i, n: m.n }, "Remove comment", true))];
   } else if (tab.startsWith("Tatami")) {
     const t = +tab.slice(7), here = day.cats.filter((c) => c.mat === t);
-    items = [...(at("row") ? [...["Next match", "Preparing", "Delay the match", "Remove comment"].map(not), null] : []),
-      item("Expand All", () => { for (const c of here) { open.add(`${t}g${c.group}`); open.add(`c${c.i}`); } main.draw(); }), item("Collapse All", () => { for (const c of here) { open.delete(`${t}g${c.group}`); open.delete(`c${c.i}`); } main.draw(); })];
+    items = [item("Expand All", () => { for (const c of here) { open.add(`${t}g${c.group}`); open.add(`c${c.i}`); } main.draw(); }), item("Collapse All", () => { for (const c of here) { open.delete(`${t}g${c.group}`); open.delete(`c${c.i}`); } main.draw(); })];
   } else return false;
   showMenu(items, document.dir === "rtl" ? innerWidth - e.clientX : e.clientX, e.clientY);
   return true;

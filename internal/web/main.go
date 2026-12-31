@@ -191,6 +191,77 @@ func (o Options) main(m *http.ServeMux) {
 	set("shift", contest(o, func(c *shiai.Contest, r struct{ Index, Mat, Group int32 }) (any, error) {
 		return nil, c.Shift(r.Index, r.Mat, r.Group)
 	}))
+	type match struct{ Cat, N int32 }
+	set("comment", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Comment int32
+		Whole   bool
+	}) (any, error) {
+		return nil, c.Comment(r.Cat, r.N, r.Comment, r.Whole)
+	}))
+	set("drop", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Mat   int32
+		Place int
+		After bool
+	}) (any, error) {
+		return nil, c.Drop(r.Cat, r.N, r.Mat, r.Place, r.After)
+	}))
+	set("freeze", contest(o, func(c *shiai.Contest, r struct {
+		match
+		What string
+		Mat  int32
+	}) (any, error) {
+		return nil, c.Freeze(r.What, r.Mat, r.Cat, r.N)
+	}))
+	set("rounds", contest(o, func(c *shiai.Contest, r struct {
+		Index int32
+		List  []shiai.RoundTo
+	}) (any, error) {
+		return nil, c.MoveRounds(r.Index, r.List)
+	}))
+	set("points", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Blue   bool
+		Points int32
+	}) (any, error) {
+		return nil, c.SetPoints(r.Cat, r.N, r.Blue, r.Points)
+	}))
+	set("again", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Mat int32
+	}) (any, error) {
+		return nil, c.Again(r.Mat, r.Cat, r.N)
+	}))
+	set("score", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Blue, Clear bool
+		Score       shiai.Score
+	}) (any, error) {
+		if r.Clear {
+			return nil, c.ClearScore(r.Cat, r.N)
+		}
+		return nil, c.SetScore(r.Cat, r.N, r.Blue, r.Score)
+	}))
+	set("time", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Seconds int32
+	}) (any, error) {
+		return nil, c.SetTime(r.Cat, r.N, r.Seconds)
+	}))
+	set("hand", contest(o, func(c *shiai.Contest, r struct {
+		Index int32
+		Edit  bool
+	}) (any, error) {
+		return c.DrawByHand(r.Index, r.Edit)
+	}))
+	set("draft", contest(o, func(c *shiai.Contest, r struct {
+		ID   int64
+		What string
+		At   int
+	}) (any, error) {
+		return c.DraftStep(r.ID, r.What, r.At)
+	}))
 	set("delay", post(func(r struct{ On bool }) (any, error) {
 		if c := o.Main.Contest(); c != nil {
 			c.Still(!r.On)

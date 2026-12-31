@@ -60,6 +60,7 @@ func TestAsRecorded(t *testing.T) {
 				file = "delay-off.shi"
 			}
 			c := copied(t, file)
+			c.faults = true
 			c.Still(name == "delay-off")
 			if name == "one-group" {
 				ok(t, c.EditCategory(10012, CategoryEdit{Group: num(1)}))

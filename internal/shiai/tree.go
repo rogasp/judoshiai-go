@@ -228,7 +228,7 @@ func (d *drawing) improve() {
 			return 0
 		}
 		for j := 1; j < len(d.who); j++ {
-			if j != x && j != y {
+			if j != x && j != y && at[j] != 0 { // someone may have been cut
 				sum += cost(i, j, p, at[j])
 			}
 		}

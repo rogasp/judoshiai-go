@@ -57,12 +57,12 @@ type tale struct {
 	text  string
 }
 
-func (c *Contest) book() book { return book{c.data, c.rules, c.draw} }
+func (c *Contest) book() book { return book{c.data, c.rules, c.draw, c.faults} }
 
 func (c *Contest) desk() *desk {
 	d := *c.data
 	d.fights, d.Categories = slices.Clone(d.fights), slices.Clone(d.Categories)
-	k := &desk{book: book{&d, c.rules, c.draw}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
+	k := &desk{book: book{&d, c.rules, c.draw, c.faults}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
 		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load()}
 	maps.Copy(k.last, c.last)
 	maps.Copy(k.order, c.order)
@@ -526,10 +526,7 @@ func (b book) judge(category string, r *Ended) (blue, white int32, ok bool) {
 	if r.BlueVote && r.WhiteVote {
 		return pointsDraw, pointsDraw, true
 	}
-	most := int32(4)
-	if b.isFor("Rules2017", category) || b.isFor("Rules2018", category) || b.isFor("Rules2025", category) {
-		most = 3
-	}
+	most := b.mostShido(category)
 	const ippon, whole, scores = 0x10000, 0xffff, 0xffff0
 	if r.BlueHansoku || r.BlueScore&15 >= most {
 		r.BlueScore &= whole
@@ -569,6 +566,7 @@ func (b book) judge(category string, r *Ended) (blue, white int32, ok bool) {
 		return 1, 0, true
 	case r.WhiteVote:
 		return 0, 1, true
+	case !b.shidoDecides(category): // the match goes on
 	case r.BlueScore&15 > r.WhiteScore&15:
 		return 0, 1, true
 	case r.BlueScore&15 < r.WhiteScore&15:

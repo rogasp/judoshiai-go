@@ -2,7 +2,8 @@
 
 Where the competition itself is run: `/main`. It is being built in parts. The first was the competitors,
 the categories and the weigh-in. The second is a competition in pools, from the draw to the places. The third is
-knockouts with every kind of repechage, and double and quadruple pools. Teams and systems of your own
+knockouts with every kind of repechage, and double and quadruple pools. The fourth is what is done by hand during the
+day: results, the order of the matches and the draw. Teams and systems of your own
 still need JudoShiai.
 
 The competition is a `.shi` file, the same as in JudoShiai 4.4.2, so it can be opened there at any time.
@@ -24,16 +25,23 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Drawing:* all of them, or those chosen in the list. Every system in the menu: up to 64 athletes, and 128 in *Double
   Repechage* and *IJF Quarter Final Repechage*. Seeded athletes and those of the same club are kept apart. What cannot be
   drawn is left as it was and named. *Remove Drawing* is in the row menu until the first match is fought.
+- *Draw Manually* and *Edit Drawing*, in the row menu: press an athlete and then a number. Press a number that is taken to
+  empty it. *Next* draws the one chosen, *Rest* all that are left. In a knockout *Edit Drawing* has scissors, that take
+  out one without a place. When a knockout can be drawn better the program shows how: both *Apply* and *Cancel* save,
+  the first one with the better draw.
 - *Sheets:* the sheet of a category, and what is next on each mat. A large one has several pages: press the sheet for
   the next. Winners and losers go on by themselves, and so does one without an opponent. If a result is
-  corrected so that a later match no longer holds, that one is undone and a window says so.
+  corrected so that a later match no longer holds, that one is undone and a window says so. The buttons 10, 7, 5, 3 and 1
+  at the next match save the result at once. *X* takes back the last match of the mat.
 - *Matches:* the matches to come. Red has another match before it, blue needs more rest. The winner of the last
-  match is yellow until it is pressed.
-- *Tatami 1, 2...:* all the matches of a mat, by group and category, with results.
+  match is yellow until it is pressed. Drag a match to the upper or lower half of another one, on any mat or
+  among the delayed. The menu (right button, or a finger held) says which is next, delays a match, and freezes the order
+  of up to 40 matches. Dark yellow is frozen, pale yellow only moved to the mat.
+- *Categories*, menu: *Move Matches* moves whole rounds to another mat. They are there in a paler colour.
+- *Tatami 1, 2...:* all the matches of a mat, by group and category, with results. Right button on the points or the
+  score: *Set score* for that side. On the time: *Set time*. Elsewhere: the comment. With a finger all of it is in the menu.
 - *Preferences:* which columns to show, *Automatic Sheet Update* (off, for each screen: the sheet follows the
   results), *Automatic Match Delay* (on: spreads the matches so that everyone can rest), the password, extra functions.
-
-Results come from the clocks. To correct one by hand, freeze the order or delay a match is not built yet.
 
 What is not built is grey in the menus and says so.
 
@@ -77,6 +85,7 @@ Off from the start: *Preferences, Extra functions...*
 - **Count the weighed.** Each category shows how many are weighed.
 - **Placing in a column of its own.** The place is in a column that can be sorted, not after the last name. Those
   without a place come last. On a phone, where there are no columns, it stays after the name.
+- **Rest time in Matches.** What is left of the rest is counted down at the next match on each mat.
 - **Right category at the weigh-in.** JudoShiai saves the weight and leaves the athlete there; only *Create
   Categories* moves someone, and only out of "?". With this on, our own scale asks when a weight is not right for the
   category, too heavy or too light: move to the right one (chosen from the start), stay, or move to any other. A drawn
@@ -95,7 +104,17 @@ up to the organiser.
 
 ## How it was compared
 
-2026-12-31, the third part, against JudoShiai 4.4.2 in a container:
+2026-12-31, the fourth part. The functions behind the windows and menus of JudoShiai 4.4.2 were called in a container,
+in random order and with the same clock and random numbers in both. The windows themselves were not pressed one by one:
+
+- Nine competitions with 160 steps each: dragging, freezing, delaying, moving rounds, points, scores, times and
+  taking back. The same rows in the file and the same order on every mat after each step (`TestByHandAsRecorded`).
+  Left out is *X* when the next match lacks an athlete (D-62), and who is named as the winner in the cases of D-59.
+  The tests turn the fault in D-58 on, and it has tests of its own.
+- 193 draws by hand, with scissors and with better draws that were taken or not: the same one in every place after
+  each press, and the same matches (`TestDrawByHandAsRecorded`).
+
+The third part, against JudoShiai 4.4.2 in a container:
 
 - About 300 categories drawn with the same random numbers in both: the same place for everyone (`TestDrawsTheSame`).
 - 94 categories, each of the 17 systems in every size and all double and quadruple pools, about 2,700 results with

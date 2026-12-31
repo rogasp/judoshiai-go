@@ -33,12 +33,14 @@ type drawing struct {
 	last    int        // drawn last, seeded ones not counted
 	count   int        // how many have been drawn
 	firstAt int        // where the first one is, if seeded
+	chosen  int        // whose turn it is
 	dice    func(int) int
 }
 
 type drawnOne struct {
 	Person
 	placed bool
+	cut    bool // taken out by hand
 	mates  int
 }
 
@@ -56,6 +58,17 @@ func (d *drawing) mates(a, b int) (same int) {
 // drawPlaces puts the athletes in their places: in a pool so that the seeded ones meet in the last match and
 // those from the same club or country early, in a knockout so that all of them meet late.
 func drawPlaces(list []Person, o options, dice func(int) int) []int32 {
+	d := newDrawing(list, o, dice)
+	for d.one() {
+	}
+	if d.tree() {
+		d.improve()
+	}
+	return d.out()
+}
+
+// newDrawing has nobody in place yet, and the first one chosen.
+func newDrawing(list []Person, o options, dice func(int) int) *drawing {
 	n := len(list)
 	size := n
 	if o.system >= knockout && o.system < knockout+5 {
@@ -84,19 +97,44 @@ func drawPlaces(list []Person, o options, dice func(int) int) []int32 {
 			}
 		}
 	}
-	for range n {
-		i := d.next()
-		at := d.placeFor(i)
-		d.places[at], d.who[i].placed = i, true
-		if d.count++; d.count == 1 && d.who[i].Seeding != 0 {
-			d.firstAt = at
+	d.chosen = d.next()
+	return d
+}
+
+// one draws the chosen one, and chooses the next. False: there is no one, or no place.
+func (d *drawing) one() bool {
+	i := d.chosen
+	if i == 0 {
+		return false
+	}
+	at, seeded := d.placeFor(i), d.who[i].Seeding != 0
+	if at != 0 {
+		d.put(at)
+	}
+	if d.count++; d.count == 1 && seeded {
+		d.firstAt = at
+	}
+	return at != 0
+}
+
+// put gives the chosen one a place, and chooses the next.
+func (d *drawing) put(at int) {
+	i := d.chosen
+	for p, w := range d.places {
+		if w == i {
+			d.places[p] = 0
 		}
 	}
-	d.next() // JudoShiai looks for one more
-	if d.tree() {
-		d.improve()
+	if !d.who[i].cut {
+		d.places[at] = i
 	}
-	out := make([]int32, size+1)
+	d.who[i].placed = !d.who[i].cut
+	d.chosen = d.next()
+}
+
+// out is who is in each place, or nobody.
+func (d *drawing) out() []int32 {
+	out := make([]int32, len(d.places))
 	for at, i := range d.places[1:] {
 		out[at+1] = bye
 		if i != 0 {
@@ -116,7 +154,7 @@ func (d *drawing) next() int {
 			if x++; x > n {
 				x = 1
 			}
-			if !d.who[i].placed && do(i) {
+			if !d.who[i].placed && !d.who[i].cut && do(i) {
 				return i
 			}
 		}
@@ -342,24 +380,36 @@ func (k *desk) drawn(c Category, dice func(int) int) bool {
 	if !c.ours() {
 		return false
 	}
-	places := drawPlaces(list, options{system: c.System, draw: k.draw, noByes: k.is("SeededDontGetAutomaticByes"),
-		fixed: k.isFor("SeededToFixedPlaces", c.Name), first: k.isFor("UseFirstPlacesOnly", c.Name)}, dice)
+	k.made(c, drawPlaces(list, k.options(c), dice))
+	return true
+}
+
+func (b book) options(c Category) options {
+	return options{system: c.System, draw: b.draw, noByes: b.is("SeededDontGetAutomaticByes"),
+		fixed: b.isFor("SeededToFixedPlaces", c.Name), first: b.isFor("UseFirstPlacesOnly", c.Name)}
+}
+
+// made writes the first matches of a category, with those who are in the places.
+func (k *desk) made(c Category, places []int32) {
 	k.erase(c.Index)
-	var pairs [][2]int
-	if c.tree() != nil { // the first round
-		for at := 1; at < len(places); at += 2 {
-			pairs = append(pairs, [2]int{at, at + 1})
-		}
-	} else {
-		pairs = k.pairs(c.System, n)[:k.matches(c.System, n)]
-	}
-	for i, pair := range pairs {
+	for i, pair := range k.firsts(c, len(places)-1) {
 		k.fights = append(k.fights, fight{category: c.Index, number: int32(i) + 1, blue: places[pair[0]], white: places[pair[1]]}) //nolint:gosec // at most 64
 	}
 	k.change(c)
 	k.update(c.Index, 0)
 	k.update(c.Index, 0) // JudoShiai does it twice, which shows when a pair in a knockout is empty
-	return true
+}
+
+// firsts are the places that meet in the matches that the draw makes.
+func (b book) firsts(c Category, places int) (pairs [][2]int) {
+	if c.tree() != nil { // the first round
+		for at := 1; at < places; at += 2 {
+			pairs = append(pairs, [2]int{at, at + 1})
+		}
+		return pairs
+	}
+	n := int32(places) //nolint:gosec // at most 128
+	return b.pairs(c.System, n)[:b.matches(c.System, n)]
 }
 
 func (k *desk) erase(category int32) {
