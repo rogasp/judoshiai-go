@@ -25,6 +25,8 @@ tr[data-is=drawn] td:first-child,div[data-is=drawn]{background:#ff0}tr[data-is=s
 tr[data-is=done] td:first-child,div[data-is=done]{background:#008000}tr[data-is=short] td:first-child,div[data-is=short]{background:#add8e6}
 tr[data-is=tie] td:first-child,div[data-is=tie]{background:#f00}tr.team td:first-child,div.team{background:#90ee90}
 .unknown .n{color:#8b2a1b}.grey .n{color:#777}.out .n{text-decoration:line-through}
+/* the control of the judogi, and a hidden name */
+.k.ok .n{color:#006400}.k.nok .n{color:#8b0000}tr.hid td:first-child,div.hid{background:#bebebe}
 tr.on td,tr.on td:first-child,.lst .on{background:#3584e4!important;color:#fff!important}.on *{color:#fff!important}
 .lst>div{border-bottom:1px solid #e6e3e0;padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
 .lst .c:not([data-is]):not(.team){background:#eee}.lst small{color:#5e5c64;font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

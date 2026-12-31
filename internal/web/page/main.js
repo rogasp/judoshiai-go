@@ -65,7 +65,7 @@ const weighed = (c) => {
 const nameOf = (p) => make("span", { className: "n", textContent: p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") });
 const mat = (c) => `T ${c.mat}`;
 const catClass = (c) => `c${c.team ? " team" : ""}${c.name.startsWith("_") || c.team ? " grey" : c.known || c.name === "?" ? "" : " unknown"}`;
-const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " grey" : ""}`;
+const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " hid" : ""}${["", " ok", " nok"][p.control] ?? ""}`;
 
 function rowOf(tag, id, className, ...inside) {
   const e = make(tag, { className: className + (chosen.has(id) ? " on" : ""), aria: { "aria-selected": String(chosen.has(id)) } }, ...inside);
