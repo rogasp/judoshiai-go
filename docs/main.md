@@ -1,7 +1,8 @@
 # The main program
 
-Where the competition itself is run: `/main`. It is being built in parts. This is the first: the
-competitors, the categories and the weigh-in. Drawing, sheets, matches and results still need JudoShiai.
+Where the competition itself is run: `/main`. It is being built in parts. The first was the competitors,
+the categories and the weigh-in. The second is a competition in pools, from the draw to the places. A category
+that is to be drawn in any other way (knockout, double pool and more) still needs JudoShiai.
 
 The competition is a `.shi` file, the same as in JudoShiai 4.4.2, so it can be opened there at any time.
 **Only one program at a time may have the file open.** Close it here first: *Tournament, Quit*.
@@ -16,7 +17,19 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Categories:* new, change, remove the empty ones, create from weight, age and gender.
 - The row menu (right button, or a finger held on the row): expand, collapse, move to a category, remove.
   Ctrl and Shift choose several rows; a category stands for everyone in it.
-- *Preferences:* which columns to show, the password, extra functions.
+- *Categories, Place to n Tatamis:* those without a mat are placed. Afterwards they are moved on the tab
+  *Categories*: drag one to a mat. Dropped on another category it gets that one's group, in the empty space a
+  new group. The groups are fought in order. The one with an anchor is on now and stays.
+- *Drawing:* all of them, or those chosen in the list. Pools of up to seven, and best of three. The others are
+  left as they were and named. *Remove Drawing* is in the row menu until the first match is fought.
+- *Sheets:* the sheet of a category, and what is next on each mat.
+- *Matches:* the matches to come. Red has another match before it, blue needs more rest. The winner of the last
+  match is yellow until it is pressed.
+- *Tatami 1, 2...:* all the matches of a mat, by group and category, with results.
+- *Preferences:* which columns to show, *Automatic Sheet Update* (off, for each screen: the sheet follows the
+  results), *Automatic Match Delay* (on: spreads the matches so that everyone can rest), the password, extra functions.
+
+Results come from the clocks. To correct one by hand, freeze the order or delay a match is not built yet.
 
 What is not built is grey in the menus and says so.
 
@@ -27,8 +40,9 @@ with `--lan` it tells the network so. Our own scale and a real JudoWeight find i
 weight is saved in the competition at once. With no competition open, the program follows a JudoShiai as
 before. If JudoShiai runs on the same computer a competition cannot be opened: the port is taken.
 
-Matches, results and brackets are not sent yet, so boards and clocks have nothing to show from here. A
-program that sends a whole new athlete over the protocol (`EDIT_OP_SET`) is not listened to.
+Clocks get the next match and send the result back; boards get the matches to come. That goes for our own and
+for real JudoTimer and JudoInfo. Brackets are not sent yet, and the web pages of JudoShiai (port 8088) are not
+here. A program that sends a whole new athlete over the protocol (`EDIT_OP_SET`) is not listened to.
 
 ## Who may use it
 
@@ -74,6 +88,19 @@ The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. 
 up to the organiser.
 
 ## How it was compared
+
+2026-12-31, the second part, against JudoShiai 4.4.2 in a container:
+
+- The same results were sent to both, match by match, in four competitions, one of them with *Automatic Match
+  Delay* off. The next match, the order on the boards, the rest, the points and the places were the same after
+  each one (`TestAsRecorded`, `TestPlacesAsJudoShiai`).
+- *Place to n Tatamis* with one, two, three and five mats: the same mat and group for every category
+  (`TestPlacedAsJudoShiai`).
+- 160 draws of each of 13 kinds of categories: every one can come out of ours, and as often (`TestDrawsAsJudoShiai`).
+- Two real JudoTimer and a JudoInfo were connected to this program. They showed the matches, the results came
+  back, and they found the program again when it had been restarted.
+
+The first part:
 
 2026-12-30, against JudoShiai 4.4.2 in a container without a network, once with each of the 14 drawing
 systems. Each time a file with 104 made-up athletes got random weights, years, genders and entered categories,

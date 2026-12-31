@@ -4,13 +4,17 @@
 package shiai
 
 import (
+	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"judoshiaigo/internal/wire"
 )
 
 // Contest is the competition that is open. The rules live here: the screens only say what is to be
@@ -24,9 +28,18 @@ type Contest struct {
 	rules   rules
 	draw    int
 	now     func() time.Time
-	changed func()                    // somebody should look again
-	log     func(class int, s string) // for the log page
-	extra   func() Extras             // what is turned on. Ask before taking the lock.
+	changed func()                               // somebody should look again
+	log     func(class int, mat int32, s string) // for the log page
+	extra   func() Extras                        // what is turned on. Ask before taking the lock.
+	tell    func(wire.Message)                   // to the clocks and boards. Never waits.
+	dice    func(n int) int                      // 0 to n-1, for the draw
+
+	last  map[string]int64 // when an athlete last had a match, by name. Not in the file, as in JudoShiai.
+	order map[int32][]next // of the matches on a mat
+	won   map[int32]won    // the last match on a mat
+	calls map[int32]call   // what the clocks were told
+	named map[int32]wire.Name
+	still atomic.Bool // the preference Automatic Match Delay is off
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -34,14 +47,28 @@ type Problem struct{ Text, About string }
 
 func (p Problem) Error() string { return p.Text + "|" + p.About }
 
-func open(name string, s Store, draw int, changed func(), log func(int, string)) (*Contest, error) {
-	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} }}
+func open(name string, s Store, draw int, changed func(), log func(int, int32, string)) (*Contest, error) {
+	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} },
+		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, calls: map[int32]call{}, named: map[int32]wire.Name{}}
 	if err := c.load(); err != nil {
 		return nil, err
 	}
 	// Someone in a category that is not there: JudoShiai makes it.
-	return c, c.save(Change{})
+	if err := c.save(Change{}); err != nil {
+		return nil, err
+	}
+	return c, nil
 }
+
+// start works out the order on the mats. After what the host sets.
+func (c *Contest) start() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.reorder()
+}
+
+// Still sets the preference Automatic Match Delay. It counts from the next change, as in JudoShiai.
+func (c *Contest) Still(off bool) { c.still.Store(off) }
 
 func (c *Contest) load() error {
 	d, err := c.store.Load()
@@ -58,9 +85,30 @@ func (c *Contest) fresh() error {
 	if err != nil || !other {
 		return err
 	}
-	c.log(2, "The file was changed by another program and has been read again")
+	c.log(2, 0, "The file was changed by another program and has been read again")
 	defer c.changed()
-	return c.load()
+	if err := c.load(); err != nil {
+		return err
+	}
+	return c.reorder()
+}
+
+// reorder works out the order on every mat, as after opening.
+func (c *Contest) reorder() error {
+	k := c.desk()
+	k.refresh()
+	return c.finish(k, Change{})
+}
+
+// follow works out the order after something about an athlete or a category that is drawn.
+func (c *Contest) follow(category string) error {
+	r := c.category(category)
+	if r == nil || r.System == 0 {
+		return nil
+	}
+	k := c.desk()
+	k.update(r.Index, 0)
+	return c.finish(k, Change{})
 }
 
 // Look looks for changes by other programs.
@@ -135,11 +183,11 @@ func (c *Contest) save(n Change) error {
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
 	}
-	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves) == 0 {
+	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves)+len(n.Undrawn)+len(n.Fights) == 0 {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
-		c.log(1, "Not saved: "+err.Error())
+		c.log(1, 0, "Not saved: "+err.Error())
 		return Problem{"Not saved", err.Error()}
 	}
 	d := c.data
@@ -410,7 +458,11 @@ func (c *Contest) Edit(index int32, e Edit) error {
 	if remember {
 		n.Moves = c.moved(*old, p, atMain)
 	}
-	return c.save(n)
+	if err := c.save(n); err != nil {
+		return err
+	}
+	c.tellName(index)
+	return c.follow(p.Category)
 }
 
 // each saves what do changes, and tells how many it was and who could not be changed.
@@ -599,9 +651,6 @@ func (c *Contest) EditCategory(index int32, e CategoryEdit) error {
 		return nil
 	}
 	n := Change{UpdateCat: []Category{k}}
-	if k.Mat != old.Mat {
-		n.MovedCat = []int32{k.Index}
-	}
 	if k.Name != old.Name {
 		for _, p := range c.data.People {
 			if p.Category == old.Name {
@@ -610,7 +659,12 @@ func (c *Contest) EditCategory(index int32, e CategoryEdit) error {
 			}
 		}
 	}
-	return c.save(n)
+	if k.Mat == old.Mat && k.Group == old.Group {
+		return c.save(n)
+	}
+	d := c.desk()
+	d.moved(old, k)
+	return c.finish(d, n)
 }
 
 // RemoveEmpty takes away the categories without athletes.
@@ -681,6 +735,9 @@ func (c *Contest) SetGeneral(g General) error {
 	for k, v := range map[string]string{"Competition": clean(g.Name, 200), "Date": g.Date, "Place": clean(g.Place, 200),
 		"Time": clean(g.Time, 40), "NumTatamis": strconv.Itoa(int(g.Mats))} {
 		info[k] = v
+	}
+	if c.data.Info["DateFormat"] == "" { // the first in the list, as after OK in JudoShiai
+		info["DateFormat"] = "%Y-%M-%D"
 	}
 	err := c.save(Change{Info: info})
 	if err == nil && g.System != nil {
@@ -896,7 +953,7 @@ func (c *Contest) List() List {
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
 			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0}
 		switch {
-		case k.Deleted&0x200 != 0:
+		case k.Deleted&0x200 != 0 || c.tie(k):
 			r.Is = "tie"
 		case k.System != 0 && k.Count < n:
 			r.Is = "short"

@@ -46,6 +46,8 @@ type Host struct {
 	Opened func(file string, system int)
 	// Extra tells which extra functions are on. Set it before a competition is opened.
 	Extra func() Extras
+	// Still tells whether Automatic Match Delay is off.
+	Still func() bool
 
 	mu     sync.Mutex // opening and closing
 	server *server
@@ -132,9 +134,11 @@ func (h *Host) changed() {
 // Again makes the pages look again: the settings have changed.
 func (h *Host) Again() { h.changed() }
 
-func (h *Host) say(class int, text string) {
+func (h *Host) say(class int, text string) { h.sayOf(class, 0, text) }
+
+func (h *Host) sayOf(class int, mat int32, text string) {
 	h.seen.Lock()
-	h.lines = append(h.lines, Line{Time: time.Now().Format(time.DateTime), Class: class, Text: text})
+	h.lines = append(h.lines, Line{Time: time.Now().Format(time.DateTime), Class: class, Mat: int(mat), Text: text})
 	h.lines = h.lines[max(0, len(h.lines)-keptLines):]
 	h.seen.Unlock()
 	h.changed()
@@ -326,6 +330,7 @@ func (h *Host) ready() error {
 	}
 	h.server = newServer(h, l)
 	go h.server.serve()
+	go h.server.remind()
 	return nil
 }
 
@@ -338,15 +343,24 @@ func (h *Host) rest() {
 }
 
 func (h *Host) use(name string, s Store, system int) error {
-	c, err := open(name, s, system, h.changed, h.say)
-	if err == nil && h.Extra != nil {
-		c.extra = h.Extra
+	c, err := open(name, s, system, h.changed, h.sayOf)
+	if err == nil {
+		if h.Extra != nil {
+			c.extra = h.Extra
+		}
+		if h.Still != nil {
+			c.Still(h.Still())
+		}
+		err = c.start()
 	}
 	if err != nil {
 		s.Close()
 		h.rest()
 		return Problem{"The file cannot be opened", err.Error()}
 	}
+	c.mu.Lock()
+	c.tell = h.server.tell
+	c.mu.Unlock()
 	old := h.open.Swap(c)
 	if old != nil {
 		if err := old.close(); err != nil {

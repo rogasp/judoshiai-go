@@ -59,6 +59,13 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-40 | Main program | Search in a window of its own | Also a bar that searches name, club, country and category while you type, and shows only those without a weight | toggle: Search bar and filter | 2026-12-30 |
 | D-41 | Main program | The number of competitors in a category | How many of them are weighed | toggle: Count the weighed | 2026-12-30 |
 | D-42 | Main program | In a new competition a hold never gives yuko, though the rules are those of 2025, until the ages and weights are reset | Yuko after 5 seconds from the start | fault | 2026-12-31 |
+| D-43 | Main program | On Sheets the names of the categories lie on top of each other above the next matches | They stand after *Match* and *Next* | fault | 2026-12-31 |
+| D-44 | Main program | A long name of a club is written over what is beside it, on Sheets and Matches | It is cut | fault | 2026-12-31 |
+| D-45 | Main program | A category is moved to another mat by dragging it | With a mouse the same. A finger held on it opens the menu, where the mat and the group are chosen | touch | 2026-12-31 |
+| D-46 | Main program | All the mats beside each other | On a phone one at a time, and the sheet is wider than the screen | touch | 2026-12-31 |
+| D-47 | Main program | The column for categories without a mat is headed "Tatami 0" | "Unlocated", the text JudoShiai has for it but never shows | fault | 2026-12-31 |
+| D-48 | Main program | The words on the sheets have a language of their own | The language of the screen, with the same words | several devices | 2026-12-31 |
+| D-49 | Main program | Says that three are equal in a window on the computer | On every screen that has the main program open, with the category | several devices | 2026-12-31 |
 
 ## Changes
 
@@ -66,6 +73,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-43 to D-49 new, with the second part of the main program: mats, draw, sheets and matches of pools.
 - D-22 is now as the original, and adding the times is an extra function. It matters: equal pools can be decided by
   the shortest time.
 - D-42 new, found when the original was run to compare D-31.

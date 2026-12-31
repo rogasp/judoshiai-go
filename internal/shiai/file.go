@@ -301,6 +301,26 @@ func (c *Category) fields() []any {
 	return []any{&c.Index, &c.Name, &c.Mat, &c.Deleted, &c.Group, &c.System, &c.Count, &c.Table, &c.Wanted, &c.Color}
 }
 
+var fightColumns = strings.Fields("category number blue white blue_score white_score blue_points white_points time comment deleted forcedtatami forcednumber date legend")
+
+func (m *fight) fields() []any {
+	return []any{&m.category, &m.number, &m.blue, &m.white, &m.blueScore, &m.whiteScore, &m.bluePoints, &m.whitePoints,
+		&m.seconds, &m.comment, &m.deleted, &m.mat, &m.order, &m.date, &m.legend}
+}
+
+// putFight writes a match where it is, or last: the order of the rows counts when the next match is chosen.
+var putFight = func() string {
+	names, sets := []string{}, []string{}
+	for i, c := range fightColumns {
+		names = append(names, quote(c))
+		if i > 1 {
+			sets = append(sets, quote(c)+"=excluded."+quote(c))
+		}
+	}
+	return "INSERT INTO matches (" + strings.Join(names, ", ") + ") VALUES (?" + strings.Repeat(", ?", len(names)-1) +
+		`) ON CONFLICT("category", "number") DO UPDATE SET ` + strings.Join(sets, ", ")
+}()
+
 func (f *file) Load() (*Data, error) {
 	if _, err := f.conn.ExecContext(bg, "BEGIN"); err != nil { // everything from the same moment
 		return nil, err
@@ -314,12 +334,10 @@ func (f *file) Load() (*Data, error) {
 				d.Categories = append(d.Categories, c)
 			}
 		}),
-		read(f, "matches", "", strings.Fields("category blue white blue_points white_points deleted comment"), func(m *fight) []any {
-			return []any{&m.category, &m.blue, &m.white, &m.bluePoints, &m.whitePoints, &m.deleted, &m.comment}
-		}, func(m fight) { d.fights = append(d.fights, m) }),
+		read(f, "matches", " ORDER BY rowid", fightColumns, (*fight).fields, func(m fight) { d.fights = append(d.fights, m) }),
 		read(f, "info", "", []string{"item", "value"}, func(i *[2]string) []any { return []any{&i[0], &i[1]} }, func(i [2]string) { d.Info[i[0]] = i[1] }),
-		read(f, "catdef", ` ORDER BY "age", "weight", "flags"`, strings.Fields("age agetext flags weight weighttext"), func(c *Class) []any {
-			return []any{&c.Age, &c.Name, &c.Flags, &c.Weight, &c.WeightText}
+		read(f, "catdef", ` ORDER BY "age", "weight", "flags"`, strings.Fields("age agetext flags weight weighttext matchtime gstime reptime resttime pintimekoka pintimeyuko pintimewazaari pintimeippon layout"), func(c *Class) []any {
+			return []any{&c.Age, &c.Name, &c.Flags, &c.Weight, &c.WeightText, &c.match, &c.golden, &c.repechage, &c.rest, &c.koka, &c.yuko, &c.wazaari, &c.ippon, &c.layout}
 		}, func(c Class) { d.Classes = append(d.Classes, c) }),
 	)
 	if err != nil {
@@ -413,8 +431,13 @@ func (f *file) Save(c Change) error {
 				return err
 			}
 		}
-		for _, i := range c.MovedCat {
-			if err := run(`UPDATE matches SET "comment"=0 WHERE "category"&65535=? AND "comment" IN (1, 2)`, i); err != nil {
+		for _, i := range c.Undrawn {
+			if err := run(`DELETE FROM matches WHERE "category"&65535=?`, i); err != nil {
+				return err
+			}
+		}
+		for _, m := range c.Fights {
+			if err := run(putFight, m.fields()...); err != nil {
 				return err
 			}
 		}
