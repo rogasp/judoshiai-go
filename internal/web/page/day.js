@@ -33,7 +33,8 @@ export function news(d, list) {
   if (!day) { done = new Map(); tied = new Map(); sheet = 0; open.clear(); return; }
   // deviation D-49
   for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) says.push([c.name, _("Three-way tie detected!"), ...(c.tie.startsWith("Tie") ? [_(c.tie)] : [])]);
-  for (const t of day.told) if (t.n > told) { if (told >= 0) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
+  const old = told < 0; // said before this page was opened
+  for (const t of day.told) if (t.n > told) { if (!old) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
   told = Math.max(told, 0);
   sayNext();
   tied = new Map(day.cats.map((c) => [c.i, c.tie]));
