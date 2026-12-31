@@ -41,7 +41,7 @@ func copied(t *testing.T, name string) *Contest {
 }
 
 func TestAsRecorded(t *testing.T) {
-	for _, name := range []string{"two-groups", "one-group", "edge"} {
+	for _, name := range []string{"two-groups", "one-group", "edge", "delay-off"} {
 		t.Run(name, func(t *testing.T) {
 			b, err := os.ReadFile(filepath.Join("testdata", name+".json"))
 			ok(t, err)
@@ -51,7 +51,11 @@ func TestAsRecorded(t *testing.T) {
 			if name == "edge" {
 				file = "edge.shi"
 			}
+			if name == "delay-off" { // the preference Automatic Match Delay is off
+				file = "delay-off.shi"
+			}
 			c := copied(t, file)
+			c.Still(name == "delay-off")
 			if name == "one-group" {
 				ok(t, c.EditCategory(10012, CategoryEdit{Group: num(1)}))
 			}
@@ -68,7 +72,7 @@ func TestAsRecorded(t *testing.T) {
 			start := c.now()
 			for at, r := range steps {
 				c.now = func() time.Time { return start.Add(time.Duration(at) * 1100 * time.Millisecond) }
-				if name == "edge" {
+				if r.At > 0 {
 					c.now = func() time.Time { return start.Add(time.Duration(r.At * float64(time.Second))) }
 				}
 				if s := r.Sent; s != nil {
@@ -111,7 +115,7 @@ func TestAsRecorded(t *testing.T) {
 					}
 				}
 			}
-			if name == "edge" {
+			if name == "edge" || name == "delay-off" {
 				return
 			}
 			places := map[string]string{"U11F-32": "Exempelmäki Låtsasdahl Påhittsson Testgren Fiktivdahl"}

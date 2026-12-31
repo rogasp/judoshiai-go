@@ -91,8 +91,11 @@ up to the organiser.
 
 2026-12-31, the second part, against JudoShiai 4.4.2 in a container:
 
-- The same results were sent to both, match by match, in three competitions. The next match, the order on the
-  boards, the rest, the points and the places were the same after each one (`TestAsRecorded`, `TestPlacesAsJudoShiai`).
+- The same results were sent to both, match by match, in four competitions, one of them with *Automatic Match
+  Delay* off. The next match, the order on the boards, the rest, the points and the places were the same after
+  each one (`TestAsRecorded`, `TestPlacesAsJudoShiai`).
+- *Place to n Tatamis* with one, two, three and five mats: the same mat and group for every category
+  (`TestPlacedAsJudoShiai`).
 - 160 draws of each of 13 kinds of categories: every one can come out of ours, and as often (`TestDrawsAsJudoShiai`).
 - Two real JudoTimer and a JudoInfo were connected to this program. They showed the matches, the results came
   back, and they found the program again when it had been restarted.

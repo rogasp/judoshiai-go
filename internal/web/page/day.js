@@ -26,14 +26,23 @@ export function news(d, list) {
   people = new Map((list?.people ?? []).map((p) => [p.i, p]));
   if (!day) { done = new Map(); tied = new Map(); sheet = 0; open.clear(); return; }
   // deviation D-49
-  for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) main.dialog(c.name, [make("p", { textContent: _("Three-way tie detected!") }), ...(c.tie.startsWith("Tie") ? [make("p", { textContent: _(c.tie) })] : [])], async () => "");
+  for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) ties.push(c);
+  sayTies();
   tied = new Map(day.cats.map((c) => [c.i, c.tie]));
   const last = day.cats.find((c) => done.has(c.i) && c.all.done > done.get(c.i));
   if (last && main.sheetFollows()) sheet = last.i;
   done = new Map(day.cats.map((c) => [c.i, c.all.done]));
   if (!category(sheet)) sheet = 0;
 }
-export const forget = () => { sheet = 0; shown = 1; open.clear(); for (const k of Object.keys(seen)) delete seen[k]; };
+// Never in the way of someone who is writing: it waits until the window is closed.
+const ties = [];
+function sayTies() {
+  if (document.querySelector("dialog[open]") || !ties.length) return;
+  const c = ties.shift();
+  main.dialog(c.name, [make("p", { textContent: _("Three-way tie detected!") }), ...(c.tie.startsWith("Tie") ? [make("p", { textContent: _(c.tie) })] : [])], async () => "");
+}
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(sayTies));
+export const forget = () => { ties.length = 0; sheet = 0; shown = 1; open.clear(); for (const k of Object.keys(seen)) delete seen[k]; };
 export function showSheet(i) {
   sheet = i;
   main.go("Sheets");

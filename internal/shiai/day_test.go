@@ -49,6 +49,9 @@ func TestSheetAsJudoShiai(t *testing.T) {
 			t.Errorf("match %d is not in the table", i+1)
 		}
 	}
+	if k := dayCat(t, c, "Senior-73"); k.Tie != "Tie-breaker draw is Golden Score!" || dayCat(t, c, "U18-66").Tie != "" {
+		t.Errorf("three are equal: %q", k.Tie)
+	}
 	if d := c.Day(); d.Date != "" {
 		t.Errorf("a date without a way to write it is %q", d.Date)
 	}
@@ -143,18 +146,45 @@ func TestFromMatsToResult(t *testing.T) {
 	}
 }
 
+// Where JudoShiai 4.4.2 put the thirteen categories of the example, mat:group by number, when none had a mat.
+func TestPlacedAsJudoShiai(t *testing.T) {
+	for mats, want := range map[int32]string{
+		1: "1:1 1:1 1:2 1:3 1:1 1:2 1:3 1:4 1:2 1:3 1:4 1:4 1:5",
+		2: "2:1 1:1 2:1 2:2 1:1 2:1 1:2 2:2 1:1 1:2 1:3 1:2 2:2",
+		3: "2:1 1:1 2:1 3:1 3:1 1:1 1:1 1:2 3:1 2:1 2:2 2:2 3:2",
+		5: "2:1 1:1 5:1 2:1 3:1 4:1 1:1 3:1 4:1 3:1 1:1 5:1 5:1",
+	} {
+		c, _ := example(t)
+		for i := range int32(13) {
+			ok(t, c.EditCategory(10001+i, CategoryEdit{Mat: num(0), Group: num(0)}))
+		}
+		ok(t, c.PlaceOnMats(mats))
+		var got []string
+		for i := range int32(13) {
+			for _, k := range c.Day().Categories {
+				if k.Index == 10001+i {
+					got = append(got, fmt.Sprintf("%d:%d", k.Mat, k.Group))
+				}
+			}
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%d mats:\n got %s\nwant %s", mats, strings.Join(got, " "), want)
+		}
+	}
+}
+
 func TestStillKeepsTheOrder(t *testing.T) {
+	order := map[bool]string{}
 	for _, off := range []bool{false, true} {
 		c := copied(t, "pools.shi")
 		c.Still(off)
-		next := c.Day().Mats[0].Next[0]
+		next := c.Day().Mats[1].Next[0]
 		ok(t, c.Result(Ended{Category: next.Category, Number: next.Number, Seconds: 60, BlueScore: 0x10000}))
-		var order []int32
-		for _, n := range c.Day().Mats[0].Next {
-			order = append(order, n.Number)
+		for _, n := range c.Day().Mats[1].Next {
+			order[off] += fmt.Sprint(n.Category, "/", n.Number, " ")
 		}
-		if off && !slices.IsSorted(order) {
-			t.Errorf("the matches were moved: %v", order)
-		}
+	}
+	if order[true] == order[false] || order[true] != "10010/2 10010/3 10010/4 10010/5 10010/6 10012/1 10012/2 10012/3 " {
+		t.Errorf("on %s\noff %s", order[false], order[true])
 	}
 }
