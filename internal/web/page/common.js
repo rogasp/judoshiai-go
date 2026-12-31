@@ -63,6 +63,7 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
   "deleted": "raderade", "empty categories removed": "tomma kategorier borttagna", "got a category": "fick en kategori",
   "Not changed": "Inte ändrade", "Print": "Skriv ut", "Remove Competitors": "Ta bort tävlande", "Move Competitors to Category": "Flytta tävlande till kategori", "Extra functions...": "Extra funktioner...", "Search bar and filter": "Sökrad och filter",
   "Search name, club, country and category while typing, and show only those without a weight.": "Sök på namn, klubb, land och kategori medan du skriver, och visa bara dem som saknar vikt.", "Count the weighed": "Räkna vägda", "Every category shows how many are weighed.": "Varje kategori visar hur många som är vägda.",
+  "Colour on the weight": "Färg på vikten", "Green when it is right for the category. Red when it is too heavy, with the right category beside it.": "Grön när den stämmer med kategorin. Röd när den är för hög, med rätt kategori bredvid.",
   "weighed": "vägda", "Search name, club, country, category": "Sök namn, klubb, land, kategori", "No weight": "Saknar vikt",
   "competitors": "tävlande", "Time": "Tid", "Class": "Klass",
   "Message": "Meddelande", "Open": "Öppna", "Log in": "Logga in",

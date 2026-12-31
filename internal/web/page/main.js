@@ -83,10 +83,11 @@ function catRow(c, wide) {
   e.setAttribute("aria-expanded", String(!!isOpen(c)));
   return e;
 }
-const missing = (p) => extra().count && !p.weight ? " miss" : "";
+const missing = (p) => extra().fit && p.fit ? (p.fit === 1 ? " fits" : " unfit") : extra().count && !p.weight ? " miss" : "";
+const weightOf = (p) => kg(p.weight) + (extra().fit && p.right ? ` → ${p.right}` : "");
 const personRow = (p, wide) => wide
-  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: value(p) })))
-  : rowOf("div", `p${p.i}`, personClass(p), make("span", {}, make("b", {}, nameOf(p)), ` ${p.first}`), make("span", { className: missing(p), textContent: kg(p.weight) }),
+  ? rowOf("tr", `p${p.i}`, personClass(p), ...shownColumns().map(([k, , value, m]) => k === "last" ? make("td", {}, nameOf(p)) : make("td", { className: (m ?? "") + (k === "weight" ? missing(p) : ""), textContent: k === "weight" ? weightOf(p) : value(p) })))
+  : rowOf("div", `p${p.i}`, personClass(p), make("span", {}, make("b", {}, nameOf(p)), ` ${p.first}`), make("span", { className: missing(p), textContent: weightOf(p) }),
     make("small", { textContent: [p.year || "", grade(p.belt), p.club, p.country].filter(Boolean).join(", ") }));
 const shownColumns = () => COLUMNS.filter(([k]) => k === "last" || !hidden.has(k));
 
@@ -411,7 +412,7 @@ async function password() {
 }
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."]]
+  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["fit", "Colour on the weight", "Green when it is right for the category. Red when it is too heavy, with the right category beside it."]]
     .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;

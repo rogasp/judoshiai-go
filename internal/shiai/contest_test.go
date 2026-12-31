@@ -308,3 +308,21 @@ func TestGrams(t *testing.T) {
 		}
 	}
 }
+
+func TestFit(t *testing.T) {
+	r := rules{{name: "U11", age: 10, flags: male, weights: []weightClass{{30000, "-30"}, {34000, "-34"}, {1000000, "+34"}}}, {name: "Men", age: 100, flags: male, weights: []weightClass{{90000, "-90"}}}}
+	for _, k := range []struct {
+		in, reg string
+		weight  int32
+		fit     int
+		right   string
+	}{
+		{"U11-30", "", 0, 0, ""}, {"U11-30", "", 30000, 1, ""}, {"U11-30", "", 25000, 1, ""}, {"U11-30", "", 30010, 2, "U11-34"},
+		{"U11-30", "", 50000, 2, "U11+34"}, {"U11-34", "U11-30", 31000, 1, ""}, {Unplaced, "U11-30", 31000, 2, "U11-34"},
+		{"Men-90", "", 95000, 2, ""}, {"Our own", "", 31000, 0, ""}, {"U11", "", 31000, 0, ""},
+	} {
+		if fit, right := r.fit(Person{Category: k.in, RegCategory: k.reg, Weight: k.weight}); fit != k.fit || right != k.right {
+			t.Errorf("%+v: %d %q", k, fit, right)
+		}
+	}
+}

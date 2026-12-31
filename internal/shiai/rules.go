@@ -158,6 +158,27 @@ func (r rules) correct(age, grams, gender int32, now string, best bool) string {
 	return g.name + g.weights[w].text
 }
 
+// fit tells whether an athlete weighs right for the category, by the rule the scale answers with: being
+// lighter is allowed. Someone who is not placed yet is held against the category entered.
+func (r rules) fit(p Person) (int, string) {
+	in := p.Category
+	if in == "" || in == Unplaced {
+		in = p.RegCategory
+	}
+	at := r.group(in)
+	if p.Weight <= 0 || at < 0 {
+		return 0, ""
+	}
+	w := r[at].weightIn(in)
+	if w < 0 { // a category of its own making has no limit we know
+		return 0, ""
+	}
+	if p.Weight <= r[at].weights[w].weight {
+		return 1, ""
+	}
+	return 2, r.correct(0, p.Weight, 0, in, false)
+}
+
 // compare puts categories in the order they are shown.
 func (r rules) compare(a, b string) int {
 	x, y := r.group(a), r.group(b)

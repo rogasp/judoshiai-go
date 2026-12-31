@@ -50,7 +50,7 @@ not the password of the scale.
 | JudoShiai | Here | Why |
 | --- | --- | --- |
 | A screen saves the whole athlete | Only what was changed | Two people can change the same athlete, and the scale does not undo it |
-| A weight also sets gender, hansoku-make and more to what the scale last heard | Only the weight and the control of the judogi | The same |
+| A weight also sets gender, hansoku-make and more to what the scale last heard | Only the weight and the control (OK or NOK) | The same |
 | The drawing system is chosen in the properties | Asked for with a new competition | It decides the weights and age groups the file starts with |
 | Coach IDs are found by the scale | Not | |
 | Ctrl+N for a new competitor | Insert too | A browser keeps Ctrl+N to itself |
@@ -61,6 +61,12 @@ Off from the start: *Preferences, Extra functions...*
 
 - **Search bar and filter.** Name, club, country and category while you type, and only those without a weight.
 - **Count the weighed.** Each category shows how many are weighed.
+- **Colour on the weight.** Green when it is right for the category, red when it is too heavy, with the right
+  category beside it. The rule is the one the scale answers with: a lighter athlete may stay. No colour without
+  a weight, or in a category whose limit is not in the properties.
+
+The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
+up to the organiser.
 
 ## How it was compared
 

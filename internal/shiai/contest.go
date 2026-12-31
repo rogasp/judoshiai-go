@@ -699,6 +699,8 @@ type ManyRow struct {
 	Hide        bool      `json:"hide"`
 	Comment     [3]string `json:"comment"`
 	CoachID     string    `json:"coach"`
+	Fit         int       `json:"fit"`   // 1 the weight is right for the category, 2 it is not, 0 nobody can say
+	Right       string    `json:"right"` // with 2: the category it is right for, if there is one
 }
 
 func which(v, one, two int32) int {
@@ -745,6 +747,7 @@ func (c *Contest) List() List {
 			Weight: p.Weight, ID: p.ID, Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Category: p.Category, Gender: which(p.Deleted, Male, Female),
 			Control: which(p.Deleted, ControlOK, ControlNOK), HansokuMake: p.Deleted&HansokuMake != 0, Hide: p.Deleted&HideName != 0, CoachID: p.CoachID}
 		copy(r.Comment[:], strings.SplitN(p.Comment, "#~", 3))
+		r.Fit, r.Right = c.rules.fit(p)
 		l.People = append(l.People, r)
 	}
 	all := slices.Clone(c.data.Categories)

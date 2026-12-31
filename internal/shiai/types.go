@@ -108,4 +108,5 @@ type Settings struct {
 type Extras struct {
 	Bar   bool `json:"bar"`   // search while typing, and only those without a weight
 	Count bool `json:"count"` // how many of a category are weighed
+	Fit   bool `json:"fit"`   // the weight green or red, for the category
 }
