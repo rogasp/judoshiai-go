@@ -337,46 +337,57 @@ var tableNames = [17]string{"FIN Dbl Repchg", "SWE Dubb återkv", "SWE Dir åter
 
 const knockout = 3 // the smallest: 8 places
 
-// systemFor is how a category with n athletes is drawn, and with which table.
-func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table int32) {
+// systemFor is how a category with n athletes is drawn, with which table, and the choice that gave it.
+func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table, want int32) {
 	if c.System != 0 {
-		return c.System, c.Table
+		return c.System, c.Table, c.Wanted
 	}
-	want, age := c.Wanted, int32(0)
+	want, table = c.Wanted, c.Table
+	age, young := int32(0), false
 	if g := r.group(c.Name); g >= 0 {
 		age = r[g].age
+		young = age <= 10
 	}
 	if want == wantDefault {
-		want, table = d.defaultSystem(draw, age, n)
+		want = 0
+		if sys, t, ok := d.defaultSystem(draw, age, n); ok {
+			want, table = sys, t
+		}
 	}
 	if want == wantCustom {
-		return 13, table
+		return systemCustom, table, want
 	}
 	in := func(from, to int32) bool { return n >= from && n <= to }
+	places := func() int32 { // the smallest knockout with room for all
+		size := int32(knockout)
+		for ; size < knockout+4 && 8<<(size-knockout) < n; size++ {
+		}
+		return size
+	}
 	switch {
 	case n == 2 && (want == 18 || want == wantDefault):
-		return 11, 0
+		return systemBestOf3, table, want
 	case n <= 5 && (want == 1 || want == wantDefault), n <= 7 && want == 1:
-		return 1, 0
+		return systemPool, table, want
 	case in(6, 12) && want == 2:
-		return 2, 0
+		return systemTwoPools, table, want
 	case in(6, 12) && want == 15:
-		return 10, 0
+		return systemTwoPools2, table, want
 	case in(6, 12) && want == 21:
-		return 12, 0
+		return systemTwoPools3, table, want
 	case in(8, 20) && want == 9:
-		return 9, 0
+		return systemFourPools, table, want
 	case in(6, 10) && want == wantDefault && (draw == drawSpanish || draw == drawNorwegian):
-		return 2, 0
+		return systemTwoPools, table, want
 	case in(6, 7) && want == wantDefault:
 		if draw == drawInternational {
-			return knockout, tableIJF
+			return knockout, tableIJF, want
 		} else if draw == drawEstonian {
-			return knockout, 0
+			return knockout, table, want
 		}
-		return 2, 0
+		return systemTwoPools, table, want
 	case n > 16 && want == 10:
-		want = wantIJF
+		return min(max(places(), knockout+2), knockout+3), tableIJF, want
 	case n > 64 && want != 3 && want != wantIJF:
 		want = wantIJF
 		if draw == drawFinnish {
@@ -389,12 +400,12 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table 
 		case drawSwedish:
 			want = 5
 		case drawEstonian:
-			if age != 0 && age <= 10 {
+			if young {
 				want = 6
 			}
 		case drawSpanish:
 			want = wantIJF
-			if age != 0 && age <= 10 && n <= 16 {
+			if young && n <= 16 {
 				want = 10
 			}
 		case drawNorwegian:
@@ -403,23 +414,24 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table 
 			want = 17
 		}
 	}
-	if want < 0 || int(want) >= len(tableOf) {
-		want = 0
+	table = 0
+	if want >= 0 && int(want) < len(tableOf) {
+		table = tableOf[want]
 	}
-	return knockout, tableOf[want]
+	return places(), table, want
 }
 
-func (d *Data) defaultSystem(draw int, age, n int32) (want, table int32) {
+func (d *Data) defaultSystem(draw int, age, n int32) (want, table int32, ok bool) {
 	for i := 1; i <= 6; i++ {
 		var oldest, from, to, sys, t int32
 		if _, err := fmt.Sscan(d.info(draw, fmt.Sprintf("DefaultCat%d", i)), &oldest, &from, &to, &sys, &t); err != nil {
 			continue
 		}
 		if (age == 0 || oldest == 0 || age <= oldest) && n >= from && (n <= to || to == 0) {
-			return sys, t
+			return sys, t, true
 		}
 	}
-	return 0, 0
+	return 0, 0, false
 }
 
 // info is a value from the file, or what JudoShiai would put there for this drawing system.
@@ -439,7 +451,7 @@ func (d *Data) info(draw int, item string) string {
 
 // describe is the text for how a category with n athletes is drawn.
 func (d *Data) describe(r rules, draw int, c Category, n int32) string {
-	system, table := d.systemFor(r, draw, c, n)
+	system, table, _ := d.systemFor(r, draw, c, n)
 	switch system {
 	case 1:
 		if n == 1 {

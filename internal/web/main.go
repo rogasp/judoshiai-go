@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/weigh"
@@ -168,6 +169,15 @@ func (o Options) main(m *http.ServeMux) {
 	get("day", func(w http.ResponseWriter, _ *http.Request) {
 		if c := o.Main.Contest(); c != nil {
 			reply(w, c.Day())
+			return
+		}
+		reply(w, nil)
+	})
+	get("paper", func(w http.ResponseWriter, r *http.Request) {
+		category, _ := strconv.ParseInt(r.URL.Query().Get("cat"), 10, 32)
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.Paper(int32(category), page))
 			return
 		}
 		reply(w, nil)

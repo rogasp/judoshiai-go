@@ -4,6 +4,7 @@
 package shiai
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strconv"
@@ -46,7 +47,8 @@ type desk struct {
 	kinds  map[int32]Category // changed
 	mats   map[int32]bool     // worked out anew. True: the boards hear of it too.
 	tales  []tale
-	still  bool // Automatic Match Delay is off
+	told   []string // for a window on the screen
+	still  bool     // Automatic Match Delay is off
 }
 
 type tale struct {
@@ -93,6 +95,13 @@ func (c *Contest) finish(k *desk, n Change) error {
 	c.last, c.order, c.won = k.last, k.order, k.won
 	for _, s := range k.tales {
 		c.log(s.class, s.mat, s.text)
+	}
+	for _, s := range k.told {
+		n := c.now().UnixMicro()
+		if last := len(c.told) - 1; last >= 0 { // two at once also have a number each
+			n = max(n, c.told[last].Number+1)
+		}
+		c.told = append(c.told[max(0, len(c.told)-19):], Told{n, s})
 	}
 	for _, mat := range sorted(k.mats) {
 		c.tellMat(mat, k.mats[mat])
@@ -169,29 +178,6 @@ func (k *desk) refresh() {
 	}
 }
 
-// settle does what a result brings with it: the third match of two is not needed when the same one has won both.
-func (k *desk) settle(c Category) {
-	if !c.ours() || c.Count != 2 || k.matches(c.System, 2) != 3 {
-		return
-	}
-	first, third := k.fight(c.Index, 1), k.fight(c.Index, 3)
-	if first == nil || third == nil {
-		return
-	}
-	if k.twoIsEnough(k.standing(c, k.fights)) {
-		third.blue, third.white = bye, bye
-	} else {
-		third.blue, third.white = first.blue, first.white
-	}
-}
-
-func (c Category) round(number int32) int32 {
-	if number == 0 || c.System == 0 || c.Count == 0 {
-		return 0
-	}
-	return roundRobin + number
-}
-
 // lightest is what a category weighs when the order is made: the number after the last "-".
 func lightest(category string) int32 {
 	at := strings.LastIndexByte(category, '-')
@@ -230,7 +216,13 @@ func (k *desk) arrange(mat int32) {
 			list = append(list, next{fight: *f, group: c.Group, round: c.round(f.number)})
 		}
 	}
-	slices.SortStableFunc(list, func(a, b next) int { return int(a.number - b.number) })
+	pooled := func(n next) int { // those of the knockouts come first
+		if index[n.category&0xffff].System >= knockout && index[n.category&0xffff].System <= knockout+5 {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(list, func(a, b next) int { return cmp.Or(pooled(a)-pooled(b), int(a.number-b.number)) })
 	var q []next
 	for _, m := range list {
 		q = k.place(q, m)
@@ -273,7 +265,6 @@ func (k *desk) place(q []next, m next) []next {
 	case isWaiting:
 		return q
 	}
-	robin := func(round int32) bool { return round&roundTypes == roundRobin }
 	before := func(i int) bool {
 		n := q[i]
 		if m.order != 0 {
@@ -292,10 +283,20 @@ func (k *desk) place(q []next, m next) []next {
 			if k.is("MixPoolMatchesIntoRounds") {
 				return !robin(q[i-1].round) && !robin(n.round)
 			}
-			return false // pools among pools: last in the group
+			if robin(n.round) {
+				return false
+			}
+			// A match of a pool comes where a round of a knockout ends.
+			last := int32(0)
+			for j := i - 1; j >= 0 && last == 0; j-- {
+				if !robin(q[j].round) {
+					last = level(q[j].round)
+				}
+			}
+			return (last != level(n.round) || q[i-1].category != n.category) && (!robin(q[i-1].round) || q[i-1].round&0xff == m.round&0xff)
 		}
-		if m.round != n.round {
-			return n.round > m.round && (n.category != m.category || n.number > m.number)
+		if a, b := level(m.round), level(n.round); a != b {
+			return b > a && (n.category != m.category || n.number > m.number)
 		}
 		a, b := lightest(k.name(m.category)), lightest(k.name(n.category))
 		return a < b || a == b && n.category > m.category
@@ -382,7 +383,8 @@ func (k *desk) spread(mat int32, q []next) {
 		return
 	}
 	for i := 2; i < len(q); i++ {
-		if q[i].flags = check(i); q[i].flags == 0 && q[i].blue >= realPerson && q[i].white >= realPerson {
+		if q[i].flags = check(i); q[i].flags == 0 && q[i].blue >= realPerson && q[i].white >= realPerson &&
+			(q[1].category != q[i].category || k.decides(q[i].fight) == 0) {
 			q[1], q[i] = q[i], q[1]
 			return
 		}
@@ -617,14 +619,14 @@ func (c *Contest) Result(r Ended) error {
 	}
 	was := c.tie(*kind)
 	k.update(kind.Index, mat)
-	if !was && k.standing(*kind, k.fights).tie[0] {
+	if !was && k.tied(*kind) {
 		k.say(2, mat, "Three-way tie detected!|"+kind.Name)
 	}
 	return c.finish(k, Change{})
 }
 
 func (c *Contest) tie(k Category) bool {
-	return k.ours() && c.book().standing(k, c.data.fights).tie[0]
+	return c.book().tied(k)
 }
 
 // NoRest lets someone have the next match without the rest that is left.

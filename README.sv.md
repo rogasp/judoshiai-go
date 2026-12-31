@@ -24,8 +24,8 @@ till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 | [Vågen](docs/scale.md) | `/weight` | Går att prova |
 | [Infotavlan](docs/info-board.md) | `/info` | Går att prova |
 | [Klockan](docs/timer.md) | `/timer` | Går att prova |
-| [Tävlande, klasser och pooler](docs/main.md) | `/main` | Går att prova |
-| Utslagning med mera | | Byggs |
+| [Tävlande, lottning och blad](docs/main.md) | `/main` | Går att prova |
+| Resultat för hand, utskrift med mera | | Byggs |
 
 Byt en skärm i taget: börja med vågen och behåll resten.
 

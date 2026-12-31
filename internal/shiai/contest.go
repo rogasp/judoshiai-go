@@ -39,6 +39,7 @@ type Contest struct {
 	won   map[int32]won    // the last match on a mat
 	calls map[int32]call   // what the clocks were told
 	named map[int32]wire.Name
+	told  []Told      // the last ones
 	still atomic.Bool // the preference Automatic Match Delay is off
 }
 
@@ -923,8 +924,7 @@ func (c *Contest) places() map[int32]int32 {
 	b, place := c.book(), map[int32]int32{}
 	for _, k := range b.Categories {
 		if k.ours() {
-			s, _ := b.sheet(k)
-			for _, o := range s.Order {
+			for _, o := range b.order(k) {
 				if o.Who >= realPerson {
 					place[o.Who] = int32(o.Place)
 				}

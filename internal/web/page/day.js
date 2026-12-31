@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows sheets.c, category-graph.c, match-graph.c, matches.c and popup-menu.c in judoshiai/, see NOTICE.
 // The tabs Sheets, Categories, Matches and one for each mat. The program works everything out: this shows it.
-const { $, make, _, sheetText, showMenu } = await import("./common.js" + new URL(import.meta.url).search);
+const VERSION = new URL(import.meta.url).search;
+const { $, make, _, sheetText, showMenu } = await import("./common.js" + VERSION);
+const { draw } = await import("./paper.js" + VERSION);
 
 export let day = null;
-let main, people = new Map(), sheet = 0, shown = 1, dragging = null, done = new Map(), tied = new Map(), heard = 0;
+let main, people = new Map(), sheet = 0, page = 0, version = 0, shown = 1, dragging = null, done = new Map(), tied = new Map(), heard = 0, told = -1;
 const seen = {}, open = new Set(), small = matchMedia("(max-width:700px)");
 export const start = (o) => { main = o; };
 
@@ -16,35 +18,41 @@ const div = (className, ...inside) => make("div", { className }, ...inside);
 const span = (text, className = "") => make("span", { className, textContent: text });
 const cell = (text, className = "") => make("td", { className, textContent: text });
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const rounds = (r) => !r ? "" : (r & 0xf00) === 0x100 ? _("Round Robin") : "";
+const rounds = (r) => {
+  const half = r & 0x1000 ? " 1" : r & 0x2000 ? " 2" : "", kind = ["", "Round Robin", "Repechage", "Semifinal", "Bronze", "Silver medal match", "Final"][(r >> 8) & 15];
+  return !r ? "" : !kind ? `${_("Round")} ${r & 255}` : _(kind) + (kind === "Semifinal" || kind === "Bronze" ? half : "");
+};
 const now = () => day.now + Math.floor((performance.now() - heard) / 1000);
 
 // news takes in how it stands. A result shows its sheet, when Automatic Sheet Update is on.
 export function news(d, list) {
   day = d;
+  version++;
   heard = performance.now();
   people = new Map((list?.people ?? []).map((p) => [p.i, p]));
   if (!day) { done = new Map(); tied = new Map(); sheet = 0; open.clear(); return; }
   // deviation D-49
-  for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) ties.push(c);
-  sayTies();
+  for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) says.push([c.name, _("Three-way tie detected!"), ...(c.tie.startsWith("Tie") ? [_(c.tie)] : [])]);
+  for (const t of day.told) if (t.n > told) { if (told >= 0) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
+  told = Math.max(told, 0);
+  sayNext();
   tied = new Map(day.cats.map((c) => [c.i, c.tie]));
   const last = day.cats.find((c) => done.has(c.i) && c.all.done > done.get(c.i));
-  if (last && main.sheetFollows()) sheet = last.i;
+  if (last && main.sheetFollows()) turnTo(last.i);
   done = new Map(day.cats.map((c) => [c.i, c.all.done]));
   if (!category(sheet)) sheet = 0;
 }
 // Never in the way of someone who is writing: it waits until the window is closed.
-const ties = [];
-function sayTies() {
-  if (document.querySelector("dialog[open]") || !ties.length) return;
-  const c = ties.shift();
-  main.dialog(c.name, [make("p", { textContent: _("Three-way tie detected!") }), ...(c.tie.startsWith("Tie") ? [make("p", { textContent: _(c.tie) })] : [])], async () => "");
+const says = [];
+function sayNext() {
+  if (document.querySelector("dialog[open]") || !says.length) return;
+  const [title, ...lines] = says.shift();
+  main.dialog(title, lines.map((textContent) => make("p", { textContent })));
 }
-for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(sayTies));
-export const forget = () => { ties.length = 0; sheet = 0; shown = 1; open.clear(); for (const k of Object.keys(seen)) delete seen[k]; };
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(sayNext));
+export const forget = () => { says.length = 0; told = -1; turnTo(0); shown = 1; open.clear(); for (const k of Object.keys(seen)) delete seen[k]; };
 export function showSheet(i) {
-  sheet = i;
+  turnTo(i);
   main.go("Sheets");
 }
 export const busy = () => !!dragging; // the page is not drawn anew while something is dragged
@@ -90,6 +98,25 @@ function paper(c) {
     ...ends([5, 40])));
 }
 
+// The sheets of knockouts and of several pools are worked out by the program, a page at a time.
+let has = { key: "" }, wants = "";
+const turnTo = (i, to = 0) => { sheet = i; page = to; };
+function pages(c) {
+  const key = `${c.i}:${page}`, now = `${key}:${version}`;
+  if (has.now !== now && wants !== now) {
+    wants = now;
+    fetch(`main/paper?cat=${c.i}&page=${page}`).then((r) => r.ok ? r.json() : null).catch(() => null).then((p) => {
+      if (wants !== now) return;
+      wants = "";
+      has = { key, now, p };
+      if (main.tab() === "Sheets") main.draw();
+    });
+  }
+  const e = div("sh tree", ...(has.key === key && has.p ? [draw(has.p, { word: S, people, grade: main.grade, count: c.n, title: [day.name, day.date, day.place, c.name].filter(Boolean) })] : []));
+  if (c.pages > 1) e.onclick = () => { page = (page + 1) % c.pages; main.draw(); };
+  return e;
+}
+
 // deviation D-43: every name has a line of its own. deviation D-44: a long club name is cut.
 function coming(m, t) {
   const line = (who, boxes) => div("l", span(people.has(who) ? `${full(people.get(who))} - ${people.get(who).club}` : ""), ...(boxes ? [boxes] : []));
@@ -107,11 +134,11 @@ function coming(m, t) {
 }
 export function sheets() {
   const c = category(sheet);
-  const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { sheet = k.i; main.draw(); } }));
+  const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { turnTo(k.i); main.draw(); } }));
   const next = div("nxt", ...day.mats.map((m, i) => coming(m, i + 1)));
-  const page = c?.sheet ? paper(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
-  if (small.matches) return div("sg", div("pt", ...list), c?.sheet ? div("wide", page) : page, next);
-  return div("sg", page, div("sc", ...list), next);
+  const is = c?.sheet || c?.pages, leaf = c?.sheet ? paper(c) : c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
+  if (small.matches) return div("sg", div("pt", ...list), is ? div("wide", leaf) : leaf, next);
+  return div("sg", leaf, div("sc", ...list), next);
 }
 
 /* the categories by mat: a box is as high as its matches are many */

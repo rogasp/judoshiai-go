@@ -59,6 +59,9 @@ func (c *Contest) next(mat int32) call {
 	}
 	m := q[0]
 	n.Category, n.Number, n.Flags, n.Round, n.Cat1 = m.category, m.number, m.deleted, m.round, b.name(m.category)
+	if k := b.cat(m.category); k != nil && k.repechage(m.number) {
+		n.Flags |= flagRepechage
+	}
 	var x, y bool
 	n.Blue1, x = b.four(m.blue)
 	n.White1, y = b.four(m.white)
@@ -110,7 +113,7 @@ func (c *Contest) resting(f fight, rest int32) (until int64, blue bool) {
 
 func (c *Contest) tellBoards(mat int32) {
 	b, q, w := c.book(), c.order[mat], c.won[mat]
-	list := []wire.Match{{Tatami: mat, Category: w.category, Number: w.number, Blue: w.who}}
+	list := []wire.Match{{Tatami: mat, Category: w.category, Number: w.number, Blue: w.who, Flags: b.decides(fight{category: w.category, number: w.number})}}
 	for at := int32(1); at <= infoMatches; at++ {
 		m := wire.Match{Tatami: mat, Position: at, Number: noMatch}
 		if int(at) <= len(q) {
@@ -119,7 +122,7 @@ func (c *Contest) tellBoards(mat int32) {
 				c.tellName(who)
 			}
 			m.Category, m.Number, m.Blue, m.White, m.Round = f.category, f.number, f.blue, f.white, f.round
-			m.Flags = f.deleted & controlFlags
+			m.Flags = f.deleted&controlFlags | b.decides(f.fight)
 			if g := b.rules.group(b.name(f.category)); g >= 0 {
 				if until, blue := c.resting(f.fight, b.rules[g].rest); until > 0 {
 					m.Rest = int32(until - c.now().Unix()) //nolint:gosec // a few minutes

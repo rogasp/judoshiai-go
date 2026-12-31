@@ -88,6 +88,7 @@ body:has(.drag){cursor:grabbing}
 .sh table{min-width:0;border:2px solid #000;table-layout:fixed;margin-bottom:2.2em}.sh td,#body .sh .hd{border:1px solid #000;height:2.9cqw;padding:0 .5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #body .sh .hd{border-inline-color:#0000;font-weight:700;text-align:center;padding:0;overflow:visible}.sh .c{text-align:center;padding:0!important;text-overflow:clip!important}
 .sh.wide>div{font-size:1.35cqw;padding-top:4cqw}.sh.wide td{height:2cqw!important}.sh.wide .one td{border-bottom:0}.sh.wide .two td{border-top:0}.sh.wide small{top:7cqw}.sh.wide .no{background:#666}.sh.wide h3{margin-bottom:1em}
+.sh.tree svg{display:block;width:100%;height:auto}
 @media(max-width:700px){.sg{display:block}.cg,.mg{grid-auto-columns:1fr}.wide:not(.sh){overflow-x:auto}.wide>.sh{width:680px}#body .pt button{min-height:44px}.nxt .l{padding-inline-start:4px}}
 @media(pointer:coarse){.cg{--l:40px}.cb{line-height:1.4}}
 .sh.wide .hd{font-size:.8em}
