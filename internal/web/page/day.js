@@ -63,7 +63,7 @@ function paper(c) {
   const top = [make("h3", {}, ...[day.name, day.date, day.place, c.name].filter(Boolean).map((t) => span(t))), make("small", { textContent: `${S("Competitors")}: ${c.n}` })];
   const ends = (w) => [title(S("Results"), w), table(w, head([S("Pos"), S("Name")]), ...s.order.map((o) => make("tr", {}, cell(o.place, "c"), cell(o.who ? `${name(o.who)}, ${club(o.who)}` : "", out(o.who)))))];
   if (s.wide) { // seven: a column for each match
-    const w = [2, 12, ...s.columns.map(() => 72 / 21), 2, 2, 2];
+    const w = [2, 12, ...s.columns.map(() => 67.6 / 21), 2.4, 3.4, 2.6];
     const rows = s.rows.flatMap((r, i) => {
       const cells = (first) => s.columns.map((_n, k) => cell(first ? r.cells[k] : "", s.lines[k].at.includes(i + 1) ? "c" : "c no"));
       return [make("tr", { className: "one" }, cell(r.who ? i + 1 : "", "c"), cell(name(r.who), out(r.who)), ...cells(true), cell(r.wins, "c"), cell(r.points, "c"), cell(r.place, "c")),
