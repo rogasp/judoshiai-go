@@ -46,6 +46,7 @@ type desk struct {
 	kinds  map[int32]Category // changed
 	mats   map[int32]bool     // worked out anew. True: the boards hear of it too.
 	tales  []tale
+	still  bool // Automatic Match Delay is off
 }
 
 type tale struct {
@@ -60,7 +61,7 @@ func (c *Contest) desk() *desk {
 	d := *c.data
 	d.fights, d.Categories = slices.Clone(d.fights), slices.Clone(d.Categories)
 	k := &desk{book: book{&d, c.rules, c.draw}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
-		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}}
+		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load()}
 	maps.Copy(k.last, c.last)
 	maps.Copy(k.order, c.order)
 	maps.Copy(k.won, c.won)
@@ -236,7 +237,9 @@ func (k *desk) arrange(mat int32) {
 	}
 	k.order[mat] = q // the others look at it below
 	if len(q) > 1 && q[1].comment != isNext && q[1].comment != isPreparing {
-		k.spread(mat, q)
+		if !k.still {
+			k.spread(mat, q)
+		}
 	}
 	for i := range k.fights {
 		f := &k.fights[i]
@@ -492,6 +495,17 @@ func (c *Contest) going(category int32) bool {
 		}
 	}
 	return false
+}
+
+// Shift moves a category to a mat and a group, as when it is dragged.
+func (c *Contest) Shift(category, mat, group int32) error {
+	c.mu.Lock()
+	going, name := c.going(category), c.book().name(category)
+	c.mu.Unlock()
+	if going {
+		return Problem{"The category is on now and cannot be moved", name}
+	}
+	return c.EditCategory(category, CategoryEdit{Mat: &mat, Group: &group})
 }
 
 /* results */

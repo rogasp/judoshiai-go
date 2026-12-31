@@ -150,6 +150,7 @@ type Settings struct {
 	System   *int   `json:"system,omitempty"` // one of Systems, chosen with the first competition
 	Password string `json:"password"`         // for other devices, not as it was typed
 	Extra    Extras `json:"extra"`
+	Still    bool   `json:"still"` // Automatic Match Delay is off
 }
 
 // Extras are what JudoShiai does not have. All of it is off until someone turns it on.

@@ -24,8 +24,8 @@ Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä [JudoShiain](https://judoshia
 | [Vaaka](docs/scale.md) | `/weight` | Kokeiltavissa |
 | [Infotaulu](docs/info-board.md) | `/info` | Kokeiltavissa |
 | [Kello](docs/timer.md) | `/timer` | Kokeiltavissa |
-| [Kilpailijat ja sarjat](docs/main.md) | `/main` | Kokeiltavissa |
-| Arvonta, ottelut, tulokset | | Rakenteilla |
+| [Kilpailijat, sarjat ja poolit](docs/main.md) | `/main` | Kokeiltavissa |
+| Pudotuspelit ynnä muut | | Rakenteilla |
 
 Voit vaihtaa yhden näytön kerrallaan. Uudet toiminnot ovat **aluksi pois päältä**.
 

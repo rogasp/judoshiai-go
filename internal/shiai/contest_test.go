@@ -33,6 +33,7 @@ func opened(t *testing.T, path string, s Store) *Contest {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ok(t, c.start())
 	c.now = func() time.Time { return time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { _ = c.close() })
 	return c

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -38,6 +39,7 @@ type Contest struct {
 	won   map[int32]won    // the last match on a mat
 	calls map[int32]call   // what the clocks were told
 	named map[int32]wire.Name
+	still atomic.Bool // the preference Automatic Match Delay is off
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -55,8 +57,18 @@ func open(name string, s Store, draw int, changed func(), log func(int, int32, s
 	if err := c.save(Change{}); err != nil {
 		return nil, err
 	}
-	return c, c.reorder()
+	return c, nil
 }
+
+// start works out the order on the mats. After what the host sets.
+func (c *Contest) start() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.reorder()
+}
+
+// Still sets the preference Automatic Match Delay. It counts from the next change, as in JudoShiai.
+func (c *Contest) Still(off bool) { c.still.Store(off) }
 
 func (c *Contest) load() error {
 	d, err := c.store.Load()
@@ -449,6 +461,7 @@ func (c *Contest) Edit(index int32, e Edit) error {
 	if err := c.save(n); err != nil {
 		return err
 	}
+	c.tellName(index)
 	return c.follow(p.Category)
 }
 
@@ -722,6 +735,9 @@ func (c *Contest) SetGeneral(g General) error {
 	for k, v := range map[string]string{"Competition": clean(g.Name, 200), "Date": g.Date, "Place": clean(g.Place, 200),
 		"Time": clean(g.Time, 40), "NumTatamis": strconv.Itoa(int(g.Mats))} {
 		info[k] = v
+	}
+	if c.data.Info["DateFormat"] == "" { // the first in the list, as after OK in JudoShiai
+		info["DateFormat"] = "%Y-%M-%D"
 	}
 	err := c.save(Change{Info: info})
 	if err == nil && g.System != nil {

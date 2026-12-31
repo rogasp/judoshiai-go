@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -143,7 +143,7 @@ function competitors() {
 
 /* the window */
 function draw() {
-  if (!access?.in || !settings.version) return;
+  if (!access?.in || !settings.version || day.busy()) return;
   if (sort === "status" && !extra().weigh) { sort = "last"; dir = 1; }
   document.title = file ? `JudoShiaiGO - ${file}` : "JudoShiaiGO";
   $("title").textContent = document.title;
@@ -155,12 +155,14 @@ function draw() {
   $("q").placeholder = _("Search name, club, country, category");
   $("q").setAttribute("aria-label", $("q").placeholder);
   $("l-unweighed").textContent = _("No weight");
-  const at = $("body").scrollTop, left = $("body").scrollLeft;
+  const same = $("body").dataset.tab === tab, at = same ? $("body").scrollTop : 0, left = same ? $("body").scrollLeft : 0, sides = same ? [...$("body").querySelectorAll(".pt,.wide")].map((e) => e.scrollLeft) : [];
+  $("body").dataset.tab = tab;
   if (tab === "Log") showLog();
   else if (!list) $("body").replaceChildren(make("div", { className: "none" }, make("p", { textContent: _("No competition is open") }),
     make("div", { className: "go" }, make("button", { type: "button", textContent: _("New Tournament"), onclick: newFile }), make("button", { type: "button", textContent: _("Open Tournament"), onclick: openFile }))));
   else if (tab === "Competitors") $("body").replaceChildren(competitors());
-  else $("body").replaceChildren(make("div", { className: "none" }, make("p", { textContent: _("Not built yet.") })));
+  else if (day.day) $("body").replaceChildren({ Sheets: day.sheets, Categories: day.categories, Matches: day.matches }[tab]?.() ?? day.mat(+tab.slice(7)));
+  $("body").querySelectorAll(".pt,.wide").forEach((e, i) => { e.scrollLeft = sides[i] ?? 0; });
   $("body").scrollTo(left, at);
 }
 async function showLog() {
@@ -173,11 +175,14 @@ async function showLog() {
 /* what is new. The numbers go up: an answer that was late never replaces a newer one */
 let asked = 0, got = 0;
 async function fetchList() {
-  const n = ++asked, r = await fetch("main/list").catch(() => null);
+  const n = ++asked, [r, d] = await Promise.all(["list", "day"].map((p) => fetch(`main/${p}`).catch(() => null)));
   if (r?.status === 401) return location.reload();
-  if (!r?.ok || n < got) return;
+  if (!r?.ok || !d?.ok) return;
+  const [people, matches] = await Promise.all([r.json(), d.json()]);
+  if (n < got) return;
   got = n;
-  list = await r.json();
+  list = people;
+  day.news(matches, list);
   for (const p of list?.people ?? []) p.status = ORDER.indexOf(signs(p).join(" "));
   file = list?.file ?? null;
   const there = new Set([...(list?.people ?? []).map((p) => `p${p.i}`), ...(list?.cats ?? []).map((c) => `c${c.name}`)]);
@@ -221,14 +226,15 @@ const idAt = (e) => e.target.closest?.("[data-id]")?.dataset.id;
 let hold = 0, held = false, last = { id: "", at: 0 }, finger = false;
 // deviation D-34
 function menuAt(e) {
-  const id = idAt(e);
+  if (tab !== "Competitors") return void day.menuAt(e, finger);
+  const id = idAt(e), before = people();
   if (!id) return;
   if (!chosen.has(id)) choose(id);
   $("toast").hidden = true;
-  showMenu(rowMenu(), document.dir === "rtl" ? innerWidth - e.clientX : e.clientX, e.clientY);
+  showMenu(rowMenu(id[0] === "c" ? category(id) : list.cats.find((c) => c.name === person(id).cat), before), document.dir === "rtl" ? innerWidth - e.clientX : e.clientX, e.clientY);
 }
 $("body").addEventListener("contextmenu", (e) => {
-  if (!idAt(e)) return;
+  if (!idAt(e) && (tab === "Competitors" || tab === "Log" || !list)) return;
   e.preventDefault();
   clearTimeout(hold);
   if (!held) menuAt(e);
@@ -240,11 +246,13 @@ $("body").addEventListener("pointerdown", (e) => {
   clearTimeout(hold);
   if (finger && $("menu").hidden) hold = setTimeout(() => { held = true; menuAt(e); }, 550);
 });
+// The finger that opened the menu is lifted: that is not a press on what is below it.
+$("body").addEventListener("click", (e) => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
 for (const n of ["pointerup", "pointercancel"]) $("body").addEventListener(n, () => clearTimeout(hold));
 $("body").addEventListener("scroll", () => clearTimeout(hold));
 $("body").addEventListener("click", (e) => {
   const id = idAt(e);
-  if (held || !id) { held = false; return; }
+  if (!id) return;
   if (e.target.closest(".st")) { choose(id); return showMoves(person(id)); }
   const again = last.id === id && Date.now() - last.at < 450;
   last = { id, at: Date.now() };
@@ -357,8 +365,7 @@ function search() {
 }
 const groupsAll = () => { const at = new Map(list.cats.map((c, i) => [c.name, i])); return list.people.toSorted((a, b) => at.get(a.cat) - at.get(b.cat)); };
 
-function move() {
-  const who = people();
+function move(who = people()) {
   if (!who.length) return;
   const to = select(list.cats.filter((c) => c.name).map((c) => [c.name, c.name]), who[0].cat);
   dialog(_("Move Competitors to Category"), [form(["Category:", to])], async () => {
@@ -386,7 +393,7 @@ async function newFile() {
   });
   name.focus();
 }
-const fresh = () => { open.clear(); chosen.clear(); anchor = null; tab = "Competitors"; draw(); };
+const fresh = () => { day.forget(); open.clear(); chosen.clear(); anchor = null; tab = "Competitors"; draw(); };
 async function openFile() {
   const f = await files(), pick = make("input", { type: "file", accept: ".shi", hidden: true });
   const take = async (name) => {
@@ -494,6 +501,7 @@ $("q").oninput = () => { only.q = $("q").value.trim(); draw(); };
 $("unweighed").onchange = () => { only.unweighed = $("unweighed").checked; draw(); };
 
 /* menus */
+const sheetFollows = () => !!store(localStorage, "main-sheet");
 const not = (name) => [_(name), later(_(name))];
 const no = () => toast(_("No competition is open"));
 // Everything but the files needs a competition.
@@ -502,12 +510,25 @@ const item = (name, act, key) => [_(name), act, undefined, false, touch.matches 
 const newPerson = need(() => { const id = [...chosen].at(-1); editPerson(null, !id ? "?" : id[0] === "c" ? id.slice(1) || "?" : person(id)?.cat || "?"); });
 const newCategory = need(() => editCategory(null));
 const run = (path, text) => need(async () => many(await ask(path), text));
-const rowMenu = () => [
+// Draws the categories chosen, or all of them.
+async function drawing(list) {
+  const r = await ask("draw", { list });
+  if (!r.ok) return toast(tell(r.error));
+  toast((r.n ? `${r.n} ${_("categories drawn")}` : _("Nothing to draw")) + (r.not?.length ? `. ${_("Cannot be drawn by this program yet")}: ${r.not.slice(0, 5).join(", ")}${r.not.length > 5 ? "..." : ""}` : ""));
+}
+const says = async (path, body) => { const r = await ask(path, body); if (!r.ok) toast(tell(r.error)); };
+const chosenCats = (c) => { const all = list.cats.filter((k) => k.i && chosen.has(`c${k.name}`)).map((k) => k.i); return all.length ? all : [c.i]; };
+const drawn = (c) => !!day.day?.cats.find((k) => k.i === c.i)?.n;
+const begun = (c) => !!day.day?.cats.find((k) => k.i === c.i)?.all.done;
+const rowMenu = (c, before) => [
   item("Expand All", () => { open = new Set(list.cats.map((c) => c.name)); draw(); }), item("Collapse All", () => { open.clear(); draw(); }), null,
-  [dots("Move Competitors to Category"), move], item("Remove Competitors", async () => many(await ask("remove", { list: people().map((p) => p.i) }), "removed. They can be restored.")), null,
-  not("Remove Drawing"), not("Edit Drawing"), null,
-  ...["Copy Competitors", "Show Sheet", "Print Selected Sheets (Printer)", "Print Selected Sheets (PDF)", "Print Selected Weigh-in Sheets", "Print Selected Medal Sheets", "Print Selected Accreditation Cards"].map(not), null,
-  not("Move Matches..."), null, not("Random Weigh-In..."), null, not("Color..."),
+  [dots("Move Competitors to Category"), () => move()],
+  ...(!drawn(c) ? [item("Move Competitors Here", async () => { if (before.length) many(await ask("move", { list: before.map((p) => p.i), to: c.name }), "moved to"); }), not("Compose Unofficial Category"), null,
+    item("Draw Selected", () => drawing(chosenCats(c))), not("Draw and Print Selected"), not("Draw Manually"), null]
+    : begun(c) ? [] : [null, item("Remove Drawing", () => says("undraw", { index: c.i })), not("Edit Drawing"), null]),
+  not("Copy Competitors"), ...(drawn(c) ? [] : [item("Remove Competitors", async () => many(await ask("remove", { list: people().map((p) => p.i) }), "removed. They can be restored.")), null]),
+  item("Show Sheet", () => day.showSheet(c.i)), ...["Print Selected Sheets (Printer)", "Print Selected Sheets (PDF)", "Print Selected Weigh-in Sheets", "Print Selected Medal Sheets", "Print Selected Accreditation Cards"].map(not), null,
+  [dots("Move Matches"), later("Move Matches")], null, not("Random Weigh-In..."), null, not("Color..."),
 ];
 setMenus({
   tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), not("Tournament Backup"), not("Validate Database"), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
@@ -516,12 +537,13 @@ setMenus({
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
     item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, not("Print Accreditation Cards")],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
-    not("Init Colors"), not("Show Colors"), null, not("Print All"), not("Print All (PDF)"), not("Print Matches (CSV)"), null, item("Properties", need(() => classes())), null, not("Place to one Tatami"),
-    ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, later(t)]; })],
-  drawing: () => [not("Draw All Categories")],
+    not("Init Colors"), not("Show Colors"), null, not("Print All"), not("Print All (PDF)"), not("Print Matches (CSV)"), null, item("Properties", need(() => classes())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
+    ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
+  drawing: () => [item("Draw All Categories", need(() => drawing([])))],
   results: () => ["Print All (Web And PDF)", "Print Schedule", "Copy to Server", "Run Script", "GDPR"].map(not),
   pref: () => [not("Communication"), item("Language Selection", () => $("lang").click()), not("Club Text Selection"), not("Name Format"), not("Sheet Layout"), item("Show", columns), null,
-    not("Automatic Sheet Update"), not("Mirror Tatami Order"), not("Alpha tatami (eg. A, B, etc.)"), not("Automatic Match Delay"), null, item("Password", password), not("Scale Serial Interface"), not("Move Medal Matches"), null,
+    [_("Automatic Sheet Update"), () => store(localStorage, "main-sheet", sheetFollows() ? "" : "1"), sheetFollows()], not("Mirror Tatami Order"), not("Alpha tatami (eg. A, B, etc.)"),
+    [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), not("Scale Serial Interface"), not("Move Medal Matches"), null,
     [dots("Extra functions"), extras]],
   help: () => [item("Manual", () => dialog(_("Manual"), [make("p", { textContent: _("Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.") })])),
     item("About", () => about("JudoShiaiGO"))],
@@ -552,6 +574,7 @@ function entry() {
     if (r.ok) location.reload(); else { wrong.textContent = tell(r.error); word.select(); }
   } }, make("div", { className: "go" }, word, make("button", { textContent: _("Log in") })), wrong);
 }
+day.start({ draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, later: () => toast(_("Not built yet.")), tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
 await state();
 speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });
 small.onchange = draw;

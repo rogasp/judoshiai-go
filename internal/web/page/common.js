@@ -48,7 +48,7 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
   "Press the clock to start and stop it, and the digits below it for a hold. The question marks say who holds.": "Tryck på klockan för att starta och stoppa, och på siffrorna under den för en fasthållning. Frågetecknen säger vem som håller.",
   "Keys: Space clock, Enter hold, up and down who holds, F1 to F4 the first, F5 to F8 the second, 0 next match, 9 golden score, Ctrl+M hides the menu.": "Tangenter: mellanslag klockan, Enter fasthållning, upp och ner vem som håller, F1 till F4 den första, F5 till F8 den andra, 0 nästa match, 9 golden score, Ctrl+M döljer menyn.", "Hide the menu: Ctrl+M, or touch the name of a mat.": "Dölj menyn: Ctrl+M, eller tryck på mattans namn.",
   "Round": "Omgång", "Round Robin": "Poolmatch", "Repechage": "Återkval", "Silver medal match": "Silvermatch", "At most eight are shown. Type more letters.": "Högst åtta visas. Skriv fler bokstäver.",
-  "Not built yet.": "Inte byggt än.", "No competition is open": "Ingen tävling är öppen", "Type a last name": "Skriv ett efternamn",
+  "The category is on now and cannot be moved": "Kategorin pågår och kan inte flyttas", "Delayed": "Fördröjd", "categories drawn": "kategorier lottade", "Cannot be drawn by this program yet": "Kan inte lottas av det här programmet än", "Nothing to draw": "Det finns inget att lotta", "Place to one Tatami": "Placera på en matta", "Place to %d Tatamis": "Placera på %d mattor", "Move Matches": "Flytta matcher", "Three-way tie detected!": "Tre står lika!", "Tie-breaker draw is Golden Score!": "Omlottningen avgörs med golden score!", "Not built yet.": "Inte byggt än.", "No competition is open": "Ingen tävling är öppen", "Type a last name": "Skriv ett efternamn",
   "Last name is missing": "Efternamn saknas", "saved": "sparad", "moved to": "flyttad till",
   "No such category": "Kategorin finns inte", "The competitor is no longer there": "Den tävlande finns inte längre", "Matches exist. Undo the drawing first.": "Det finns matcher. Ta bort lottningen först.",
   "The name is missing": "Namnet saknas", "No such system": "Systemet finns inte", "No such file": "Filen finns inte",
@@ -74,6 +74,8 @@ const ours = { sv: { "ID / Name:": "ID / Namn:", "Extra functions": "Extra funkt
 // JudoShiai's own words only: English where it has no translation.
 export const own = (text) => lang.texts[text] ?? text;
 export const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
+// The words on the sheets. deviation D-48: in the language of the screen.
+export const sheetText = (text) => lang.sheet[text] ?? text;
 export async function send(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return { ok: r.ok, ...(await r.json().catch(() => ({}))) };

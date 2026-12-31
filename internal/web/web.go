@@ -308,7 +308,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "info": s.Info, "timer": s.Timer, "main": s.Main.Extra})
+		"search": s.Search, "info": s.Info, "timer": s.Timer, "main": s.Main.Extra, "still": s.Main.Still})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

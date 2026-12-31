@@ -296,6 +296,7 @@ const (
 	drawNorwegian     = 5
 	drawBritish       = 6
 	drawUkrainian     = 11
+	drawCanadian      = 13
 )
 
 // Wanted is a system that can be chosen for a category.

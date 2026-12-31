@@ -165,6 +165,29 @@ func (o Options) main(m *http.ServeMux) {
 		}
 		return nil, c.AddCategory(r.CategoryEdit)
 	}))
+	get("day", func(w http.ResponseWriter, _ *http.Request) {
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.Day())
+			return
+		}
+		reply(w, nil)
+	})
+	set("place", contest(o, func(c *shiai.Contest, r struct{ Mats int32 }) (any, error) { return nil, c.PlaceOnMats(r.Mats) }))
+	set("draw", contest(o, func(c *shiai.Contest, r list) (any, error) {
+		n, not, err := c.DrawCategories(r.List)
+		return many{n, not}, err
+	}))
+	set("undraw", contest(o, func(c *shiai.Contest, r struct{ Index int32 }) (any, error) { return nil, c.Undraw(r.Index) }))
+	set("shift", contest(o, func(c *shiai.Contest, r struct{ Index, Mat, Group int32 }) (any, error) {
+		return nil, c.Shift(r.Index, r.Mat, r.Group)
+	}))
+	set("delay", post(func(r struct{ On bool }) (any, error) {
+		if c := o.Main.Contest(); c != nil {
+			c.Still(!r.On)
+		}
+		defer o.Main.Again()
+		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Still = !r.On; return nil })
+	}))
 	set("general", contest(o, func(c *shiai.Contest, r shiai.General) (any, error) {
 		return nil, errors.Join(c.SetGeneral(r), remember(o, c.Draw()))
 	}))

@@ -73,10 +73,19 @@ func run() error {
 		at = ""
 	}
 	folder, listen := filepath.Join(dir, "competitions"), func() (net.Listener, error) { return shiai.Listen(at, wire.Port) }
+	var main *shiai.Host
 	shown := host.Address // what the boards and clocks follow
 	if *trial {
 		listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
-		shown = func() string { return *node }
+		// The made-up competition with its own matches, until something is drawn in the main program.
+		shown = func() string {
+			if main != nil {
+				if c := main.Contest(); c != nil && c.Drawn() {
+					return main.Address()
+				}
+			}
+			return *node
+		}
 		// In a container without room for files the main program is left out.
 		if folder, err = os.MkdirTemp("", "judoshiai-go-"); err != nil {
 			folder = ""
@@ -85,7 +94,6 @@ func run() error {
 			defer os.RemoveAll(folder)
 		}
 	}
-	var main *shiai.Host
 	own := func() string { return "" }
 	if folder != "" {
 		if main, err = shiai.NewHost(ctx, folder, listen); err != nil {
@@ -112,6 +120,7 @@ func run() error {
 			}
 			return c.Answer(q, to)
 		}
+		main.Still = func() bool { return host.Settings().Main.Still }
 		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
 		if *trial {
 			main.Room = 16 << 20
@@ -152,7 +161,12 @@ func run() error {
 			return err
 		}
 		go func() { _ = http.Serve(pages, shiai.Web()) }()
-		board.Web = func() string { return "http://" + pages.Addr().String() }
+		board.Web = func() string {
+			if shown() != *node {
+				return ""
+			}
+			return "http://" + pages.Addr().String()
+		}
 		*node = l.Addr().String()
 	case *node == "":
 		if err := link.Discover(ctx, func() bool { return host.Address() != "" }, host.Found); err != nil {

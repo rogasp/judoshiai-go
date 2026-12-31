@@ -46,6 +46,8 @@ type Host struct {
 	Opened func(file string, system int)
 	// Extra tells which extra functions are on. Set it before a competition is opened.
 	Extra func() Extras
+	// Still tells whether Automatic Match Delay is off.
+	Still func() bool
 
 	mu     sync.Mutex // opening and closing
 	server *server
@@ -342,8 +344,14 @@ func (h *Host) rest() {
 
 func (h *Host) use(name string, s Store, system int) error {
 	c, err := open(name, s, system, h.changed, h.sayOf)
-	if err == nil && h.Extra != nil {
-		c.extra = h.Extra
+	if err == nil {
+		if h.Extra != nil {
+			c.extra = h.Extra
+		}
+		if h.Still != nil {
+			c.Still(h.Still())
+		}
+		err = c.start()
 	}
 	if err != nil {
 		s.Close()
