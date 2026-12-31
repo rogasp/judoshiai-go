@@ -227,7 +227,7 @@ function lift(e) {
     for (const o of document.querySelectorAll(".to-a,.to-b")) o.classList.remove("to-a", "to-b");
     b.classList.add("lift");
     const over = at?.closest?.("[data-match]"), column = !at?.closest?.("h4,.w") && at?.closest?.("[data-column]");
-    if (over === b || !over && !column) return [null, name];
+    if (!over && !column) return [null, name];
     if (!over) return [{ mat: +column.dataset.column, place: column.querySelectorAll("[data-match]").length + 1, after: false }, name];
     const r = over.getBoundingClientRect(), after = r.bottom - y < y - r.top;
     over.classList.add(after ? "to-b" : "to-a");
@@ -455,7 +455,9 @@ export function menuAt(e, finger) {
     if (!m) return false;
     if (!finger && what) { if (what === "2") setTime(c, m); else setScore(c, m, +what); return true; }
     // deviation D-57: the columns are too small for a finger
-    items = [...(finger ? [...[0, 1].map((i) => [`${_("Set score")}: ${side(i)}`, () => setScore(c, m, i)]), item("Set time", () => setTime(c, m)), null] : []), ...comments({ cat: c.i, n: m.n }, "Remove comment", true)];
+    const bye = m.who.includes(1); // then there is nothing to say about when it is fought
+    if (bye && !finger) return false;
+    items = [...(finger ? [...[0, 1].map((i) => [`${_("Set score")}: ${side(i)}`, () => setScore(c, m, i)]), item("Set time", () => setTime(c, m))] : []), ...(finger && !bye ? [null] : []), ...(bye ? [] : comments({ cat: c.i, n: m.n }, "Remove comment", true))];
   } else if (tab.startsWith("Tatami")) {
     const t = +tab.slice(7), here = day.cats.filter((c) => c.mat === t);
     items = [item("Expand All", () => { for (const c of here) { open.add(`${t}g${c.group}`); open.add(`c${c.i}`); } main.draw(); }), item("Collapse All", () => { for (const c of here) { open.delete(`${t}g${c.group}`); open.delete(`c${c.i}`); } main.draw(); })];

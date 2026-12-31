@@ -78,6 +78,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-59 | Main program | When a match gets no points, the second one is named as the previous winner. One who won by *Hantei* in the window *Set score* may be named wrong | Nobody without points is named, and with *Hantei* the one who won | fault | 2026-12-31 |
 | D-60 | Main program | Only one computer can draw by hand | Several can. If the category was changed on another screen meanwhile, the draw is not saved and the window says so | several devices | 2026-12-31 |
 | D-61 | Main program | The rest is not shown on the tab *Matches* | It is counted down at the next match of each mat | toggle: Rest time in Matches | 2026-12-31 |
+| D-62 | Main program | *X*, when the next match on the mat has not got both its athletes: another match than the next one may lose or get the comment *Preparing* | The next one is to be prepared, as otherwise | fault | 2026-12-31 |
 
 ## Changes
 
@@ -85,6 +86,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-62 new, found when JudoShiai was run in random order.
 - D-57 to D-61 new, with the fourth part of the main program: results, order and draw by hand. D-61 was in the program
   before without a toggle, and is now off from the start. Matches that are delayed have their names, as in the original.
 - D-56 new: the time after a rest, found by trying a whole day on one mat.

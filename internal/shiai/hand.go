@@ -362,7 +362,10 @@ func (c *Contest) Again(mat, category, number int32) error {
 		k.pointed(f, 0, 0)
 		k.tell(kind, f)
 		k.decided(f)
-		q := k.order[mat] // the first one is to be prepared again, and the second one is nothing
+		// The first one is to be prepared again, and the second one is nothing.
+		// deviation D-62: also when the first one has not got both its athletes yet. JudoShiai then changes
+		// the match that it last told a clock about, which can be any.
+		q := k.order[mat]
 		for _, i := range []int{1, 0} {
 			if i < len(q) {
 				if o := k.fight(q[i].category, q[i].number); o != nil {

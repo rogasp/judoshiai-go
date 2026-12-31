@@ -109,7 +109,9 @@ in random order and with the same clock and random numbers in both. The windows 
 
 - Nine competitions with 160 steps each: dragging, freezing, delaying, moving rounds, points, scores, times and
   taking back. The same rows in the file and the same order on every mat after each step (`TestByHandAsRecorded`).
-- 200 draws by hand, with scissors and with better draws that were taken or not: the same one in every place after
+  Left out is *X* when the next match lacks an athlete (D-62), and who is named as the winner in the cases of D-59.
+  The tests turn the fault in D-58 on, and it has tests of its own.
+- 193 draws by hand, with scissors and with better draws that were taken or not: the same one in every place after
   each press, and the same matches (`TestDrawByHandAsRecorded`).
 
 The third part, against JudoShiai 4.4.2 in a container:

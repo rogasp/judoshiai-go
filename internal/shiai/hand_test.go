@@ -222,3 +222,35 @@ func TestMoveRounds(t *testing.T) {
 		}
 	}
 }
+
+// deviation D-62: the next match has not got both its athletes when the last one is taken back.
+func TestAgainBeforeOneWithoutAthletes(t *testing.T) {
+	c := copied(t, "day0.shi")
+	n := c.order[1][0]
+	ok(t, c.SetPoints(n.category, n.number, true, 10))
+	at := slices.IndexFunc(c.order[1], func(o next) bool { return o.blue < realPerson && o.white < realPerson })
+	if at < 0 {
+		t.Fatal("all have athletes")
+	}
+	empty := c.order[1][at]
+	ok(t, c.Drop(empty.category, empty.number, 1, 1, false))
+	if first := c.order[1][0]; first.id() != empty.id() {
+		t.Fatalf("%+v is first", first)
+	}
+	second := c.order[1][1]
+	ok(t, c.Again(1, n.category, n.number))
+	comment := func(n next) int32 { return c.desk().fight(n.category, n.number).comment }
+	if comment(n) != isNext || comment(empty) != isPreparing || comment(second) != 0 {
+		t.Errorf("%d, %d and %d", comment(n), comment(empty), comment(second))
+	}
+}
+
+// A match that is dropped where it is stays there.
+func TestDropOnItself(t *testing.T) {
+	c := copied(t, "day1.shi")
+	n := c.order[1][2]
+	ok(t, c.Drop(n.category, n.number, 1, 3, false))
+	if f := c.desk().fight(n.category, n.number); f.mat != 1 || f.order != 1 || f.comment != 0 || c.order[1][2].id() != n.id() {
+		t.Errorf("%+v", f)
+	}
+}
