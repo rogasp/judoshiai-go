@@ -66,13 +66,15 @@ Without the internet the competition goes on as usual, and what has changed is s
 program has been restarted in between. A result that is taken back disappears there too.
 
 What is sent: the name and the day of the competition, the names of the categories, first name, last name and club of those
-who are in them, matches with scores and times, places, and what comes next on each mat. What is not: ID, year of birth, weight,
-grade, country, coach, comments, and categories that are not drawn. The score while a match goes on is not sent either.
+who are in them, their country, matches with scores and times, places, what comes next on each mat, and which kind of bracket it is. Year of birth
+is not sent, but two answers from it are: a child or not, and under 18 or not. Everyone has a number, the row in the file.
+CompDesk does not show country, the two answers or the kind of bracket's number to the audience. Not sent: ID, year of birth, weight,
+grade, coach, comments, and categories that are not drawn. The score while a match goes on is not sent either.
 
 The strictest of these decides about a name, and it is shortened before it leaves the computer:
 
-- *Hide* on the athlete: neither name nor club.
-- *Results, GDPR*: neither name nor club under the limit, and a category under its limit is not sent at all. Here, unlike
+- *Hide* on the athlete: neither name, club nor country. The matches stay, with a blank.
+- *Results, GDPR*: neither name, club nor country under the limit, and a category under its limit is not sent at all. Here, unlike
   in the web pages above, who has no year of birth counts as under the limit.
 - The names of children at CompDesk, until the year after the one they reach the age chosen there. Who has no year of birth counts as a child.
 
@@ -105,7 +107,8 @@ different systems, of which 10 were finished:
 
 The results on the web: every match, winner, score, name and place, and the next matches, were compared between the program and the public answer of
 a CompDesk on the same computer, for nine files with 172 categories and all systems. Also with the network broken, the program
-restarted, results taken back, two programs, and an unapproved club.
+restarted, results taken back, two programs, and an unapproved club. The places are those of the result lists, also with the
+rules of each country. The list of competitors can have a place more, for someone without a win where one is needed.
 
 The first two tests need the files of JudoShiai (`SHIAI_KEY`) and are left out without them.
 
