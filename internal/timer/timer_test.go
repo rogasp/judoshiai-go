@@ -207,22 +207,24 @@ func TestWhatOthersHear(t *testing.T) {
 	h, _, at := setup(t)
 	a := hear(t, at)
 	n := h.mats[1].next
-	_ = report(h, "one", 1, 1, func(s *State) { s.Screen = "show" }, Said{})
+	_ = report(h, "one", 1, 1, nil, Said{})
+	// It is let in when it has heard this. One who comes later does not hear what has begun.
 	a.until(t, wire.LabelMessage, func(l wire.Label) bool { return l.Names[1] == wire.Cut(n.Blue1, 48) })
+	_ = report(h, "one", 1, 2, func(s *State) { s.Screen = "show" }, Said{})
 	a.until(t, wire.LabelStartCompetitors, func(l wire.Label) bool { return l.Text == wire.Cut(n.Blue1, 64) })
-	_ = report(h, "one", 1, 2, func(s *State) { s.Run, s.El = true, 1.5; s.Pts[1] = [5]int32{0, 1, 0, 2, 0} }, Said{})
+	_ = report(h, "one", 1, 3, func(s *State) { s.Run, s.El = true, 1.5; s.Pts[1] = [5]int32{0, 1, 0, 2, 0} }, Said{})
 	a.until(t, wire.LabelPoints, func(l wire.Label) bool { return l.Numbers == [10]int32{0, 0, 0, 0, 0, 0, 1, 0, 2, 0} })
 	a.until(t, wire.LabelTime, func(l wire.Label) bool { return l.Numbers[0] == 1 && l.Numbers[1] == 5 && l.Numbers[2] == 9 })
 	a.until(t, wire.LabelTime, func(l wire.Label) bool { return l.Numbers[2] == 8 }) // runs on without a word from the page
-	_ = report(h, "one", 1, 3, func(s *State) { s.Hold, s.Run, s.Hel, s.Who, s.Score = true, true, 6, 1, 2 }, Said{Text: "Points going to white"})
+	_ = report(h, "one", 1, 4, func(s *State) { s.Hold, s.Run, s.Hel, s.Who, s.Score = true, true, 6, 1, 2 }, Said{Text: "Points going to white"})
 	a.until(t, wire.LabelHoldColour, func(l wire.Label) bool { return l.Numbers == [10]int32{holdFirst, 2, 1} })
 	a.until(t, wire.LabelHoldColour, func(l wire.Label) bool { return l.Numbers == [10]int32{holdDark, 2, 1} })
 
-	_ = report(h, "one", 1, 4, func(s *State) { s.Screen = "ask" }, Said{Winner: 2, Big: "IPPON"})
+	_ = report(h, "one", 1, 5, func(s *State) { s.Screen = "ask" }, Said{Winner: 2, Big: "IPPON"})
 	a.until(t, wire.LabelStartWinner, func(l wire.Label) bool { return l.Winner == 2 })
 
 	// Sides switched: the first on the board is the second in the match.
-	_ = report(h, "one", 1, 5, func(s *State) { s.Screen, s.Switched = "ask", true }, Said{Winner: 1})
+	_ = report(h, "one", 1, 6, func(s *State) { s.Screen, s.Switched = "ask", true }, Said{Winner: 1})
 	a.until(t, wire.LabelStartWinner, func(l wire.Label) bool {
 		return l.Winner == 1 && strings.Split(l.Text, "\t")[0] == strings.Split(n.White1, "\t")[0]
 	})
@@ -234,7 +236,7 @@ func TestWhatOthersHear(t *testing.T) {
 	if !slices.IsSorted(got) || slices.Contains(got, wire.LabelStartCompetitors) {
 		t.Error(got)
 	}
-	_ = report(h, "one", 1, 6, nil, Said{})
+	_ = report(h, "one", 1, 7, nil, Said{})
 	b.until(t, wire.LabelStopWinner, nil)
 }
 
