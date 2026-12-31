@@ -23,6 +23,9 @@ Others
 The flags of the countries, internal/web/page/flag: flag-icons, Copyright 2013 Panayiotis Lipiridis,
 MIT, see internal/web/page/flag/LICENSE.
 
+The letters in the PDF and PNG files, internal/paper: Liberation Sans, Digitized data copyright 2010 Google Corporation,
+Copyright 2012 Red Hat, Inc., SIL Open Font License, see internal/paper/LICENSE-liberation.
+
 The program is built with modernc.org/sqlite, libc, mathutil and memory, github.com/google/uuid,
 github.com/remyoudompheng/bigfft and golang.org/x/sys, BSD, and github.com/dustin/go-humanize, MIT. SQLite
 itself is in the public domain. The licences come with the source of each.

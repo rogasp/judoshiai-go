@@ -80,6 +80,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-61 | Main program | The rest is not shown on the tab *Matches* | It is counted down at the next match of each mat | toggle: Rest time in Matches | 2026-12-31 |
 | D-62 | Main program | *X*, when the next match on the mat has not got both its athletes: another match than the next one may lose or get the comment *Preparing* | The next one is to be prepared, as otherwise | fault | 2026-12-31 |
 | D-63 | Main program | With equal scores the one with fewer shido wins, whatever rules are chosen, though the clock knows better | Not with the rules of 2018 and 2025: nobody has won until there is a score, hansoku-make or *Hantei* | fault | 2026-12-31 |
+| D-64 | Results | Any letter the computer has | In the files (PDF and PNG) the letters of Liberation Sans: Latin, Greek, Cyrillic and Hebrew. Arabic letters in a name become question marks, and with Persian chosen the words on the sheets are English. What is printed from the browser has every letter the browser has | needed | 2026-12-31 |
 
 ## Changes
 
@@ -87,6 +88,7 @@ The newest first. A number is never used again.
 
 ### 2026-12-31
 
+- D-64 new, with the fifth part of the main program: results and printing.
 - D-63 new, found by Roger when a score was set by hand.
 - D-62 new, found when JudoShiai was run in random order.
 - D-57 to D-61 new, with the fourth part of the main program: results, order and draw by hand. D-61 was in the program
