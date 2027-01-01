@@ -196,13 +196,13 @@ func TestChange(t *testing.T) {
 		t.Fatal(f, err)
 	}
 	was := d.Person(12) // someone else, meanwhile
-	s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpSetWeight, Index: 12, Weight: 31000, Deleted: was.Deleted | 0x200 | wire.JudogiOK}})
+	s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpSetWeight, Index: 12, Weight: 31000, Deleted: was.Deleted | 0x400 | wire.JudogiOK}})
 	until(t, "weighed", func() bool { return d.Person(12).Weight == 31000 })
 	if _, err := s.Save(11, Competitor{Last: text("Wrong")}); err != errNobody {
 		t.Error("only the one in the form", err)
 	}
 	f, err = s.Save(12, Competitor{Club: text(" Nya klubben ")})
-	if p := d.Person(12); err != nil || p.Club != "Nya klubben" || p.Weight != 31000 || p.Deleted != was.Deleted|0x200|wire.JudogiOK || p.Last != was.Last {
+	if p := d.Person(12); err != nil || p.Club != "Nya klubben" || p.Weight != 31000 || p.Deleted != was.Deleted|0x400|wire.JudogiOK || p.Last != was.Last {
 		t.Fatalf("%v %+v", err, p)
 	}
 	if _, err := s.Save(0, Competitor{First: text("Ada")}); err != errName {

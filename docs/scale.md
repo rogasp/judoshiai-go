@@ -91,6 +91,7 @@ operation 1). JudoShiai does not answer it, so we ask for the competitor again a
 - The message has room for 31 bytes in names and clubs and 19 in the other texts. With a real JudoShiai a longer club or
   comment is cut when anything about that competitor is saved here, as on JudoShiai's own page.
 - Nothing is kept in line while the connection is down.
+- Ten wrong passwords in a minute, from all screens together, and nobody gets in until a minute has passed.
 
 ## How it was compared
 
