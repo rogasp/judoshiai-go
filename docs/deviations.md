@@ -128,6 +128,12 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-133 | Info board | A long name runs on over the other athlete and the next mat, and after a long category the number of the match is cut off | It ends at the edge of its own place. The number is kept in the text, and is cut only when there is no room | fault | 2027-01-01 |
 | D-134 | Info board | A mat that is chosen but has never been heard of is filled with blue boxes and `#0` | It is empty under its heading | fault | 2027-01-01 |
 | D-135 | Info board | The athlete with number 1000 in the file has no name | Has one | fault | 2027-01-01 |
+| D-136 | Main program | *Edit* for one category deletes the weights of the other gender when both have the same age text | Only the gender that is edited changes. It is refused when the other gender, or another group, already has that text and would be written over | fault | 2027-01-01 |
+| D-137 | Main program | *Apply* under *Initialize* counts at once, also when *Cancel* follows, until the program is started again | It fills the window and nothing is saved before *OK* | fault | 2027-01-01 |
+| D-138 | Main program | New times from *Edit* for one category reach the clock with the next match only. From *Categories, Properties* they do at once | At once from both | fault | 2027-01-01 |
+| D-139 | Main program | 16 boxes for weights in one row, and 16 age groups, most of them empty. An age text longer than there is room for spoils the memory | Those that are used and an empty one, and a button for a new age group. Up to 16 as there. At most 21 bytes. Where the list has no columns the colour of a category is at the end of its row | browser | 2027-01-01 |
+| D-140 | Main program | *OK* writes every property again | Only those that were changed in this window, so that two can work at the same time | several devices | 2027-01-01 |
+| D-141 | Main program | Black chosen as a colour is white the next time the file is opened | Almost black is saved | fault | 2027-01-01 |
 
 ## Changes
 
@@ -135,6 +141,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-136 to D-141 new, with the properties of the competition and of the age groups, and the colours. D-136 and D-137 were
+  tried in JudoShiai, D-138, D-141 and the long age text in D-139 are read in its code.
 - D-118 new, found by Roger when somebody stepped off the scale.
 - D-130 to D-135 new, found when the info board was laid beside the real JudoInfo, one screen at a time. The numbers
   between are not used.

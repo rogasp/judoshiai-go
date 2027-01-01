@@ -22,6 +22,8 @@ const rounds = (r) => {
   const half = r & 0x1000 ? " 1" : r & 0x2000 ? " 2" : "", kind = ["", "Round Robin", "Repechage", "Semifinal", "Bronze", "Silver medal match", "Final"][(r >> 8) & 15];
   return !r ? "" : !kind ? `${_("Round")} ${r & 255}` : _(kind) + (kind === "Semifinal" || kind === "Bronze" ? half : "");
 };
+// The colours of the competition stand in this order: 16 for categories, 8 for rounds, and then one for each kind.
+const shade = (r, all) => { const kind = (r >> 8) & 15; return kind ? all[[0, 32, 24, 33, 34, 35, 36][kind]] : all[16 + (r & 255) % 8]; };
 const now = () => day.now + Math.floor((performance.now() - heard) / 1000);
 
 // news takes in how it stands. A result shows its sheet, when Automatic Sheet Update is on.
@@ -390,6 +392,11 @@ export function matches() {
        wait = at ? at.until - now() : 0;
     const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
     e.append(person(m, 0), person(m, 1));
+    const all = main.colours();
+    if (all) {
+      e.style.background = c?.color ?? "";
+      if (round) e.append(make("i", { style: `background:${shade(m.round, all)}` }));
+    }
     Object.assign(e.dataset, { match: m.cat, n: m.n, col: t, place: k + 1 });
     return e;
   };

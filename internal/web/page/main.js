@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), props = await import("./properties.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -117,6 +117,10 @@ function catRow(c, wide) {
     e = rowOf("tr", `c${c.name}`, catClass(c), ...shownColumns().map(([k, , , m]) => make("td", { className: `${m ?? ""}${k === "year" && c.all.length < 3 ? " few" : ""}` }, ...(at[k] ?? []))));
   } else e = rowOf("div", `c${c.name}`, catClass(c), make("span", {}, ...name), make("small", {}, extra().count ? weighed(c) : `[${c.all.length}]${c.paper ? "P" : ""}`, ` ${mat(c)}`));
   if (c.is) e.dataset.is = c.is;
+  if (coloured() && c.i) { // in the column Club, and at the end of the row where there are no columns
+    const at = wide ? e.children[shownColumns().findIndex(([k]) => k === "club")] : e;
+    if (at) at.style[wide ? "background" : "borderInlineEnd"] = wide ? c.color : `14px solid ${c.color}`;
+  }
   e.setAttribute("aria-expanded", String(!!isOpen(c)));
   return e;
 }
@@ -375,7 +379,7 @@ function editCategory(c) {
     if (c && body.name && open.has(c.name)) open.add(name.value.trim());
     const r = await ask("category", body);
     return r.ok ? "" : tell(r.error);
-  }, [_("Print"), saveAnd(() => { const k = list.cats.find((k) => k.name === name.value.trim()); if (k?.i) results.sheets("sheets", [k]); })], [_("Edit"), () => note(_("Not built yet."))]);
+  }, [_("Print"), saveAnd(() => { const k = list.cats.find((k) => k.name === name.value.trim()); if (k?.i) results.sheets("sheets", [k]); })], [_("Edit"), () => c?.i && !c.team ? props.edit(c) : note(_(c ? "Not built yet." : "Save it first."))]);
   if (!touch.matches || !c) name.focus();
 }
 function search() {
@@ -445,47 +449,7 @@ async function openFile() {
   $("box-ok").hidden = true;
   $("box-cancel").hidden = false;
 }
-async function properties() {
-  const [g, all] = await Promise.all([fetch("main/general").then((r) => r.json()), files()]);
-  let reset = null;
-  const f = { name: input(g.name), date: input(g.date || new Date().toLocaleDateString("sv"), { type: "date" }), place: input(g.place), time: input(g.time), mats: input(g.mats, { type: "number", min: 1, max: 20 }) };
-  const general = form(["Tournament:", f.name], ["Date:", f.date], ["Place:", f.place], ["Start time:", f.time], ["Number of tatamis:", f.mats]), none = make("p", { textContent: _("Not built yet."), hidden: true });
-  const system = select(all.systems.map((s, i) => [i, _(s)]), all.system), said = make("p", { role: "status" });
-  const start = make("div", { className: "init", hidden: true }, make("div", {}, make("label", { htmlFor: system.id = "reset", textContent: _("Reset to") }), system,
-    make("button", { type: "button", textContent: _("Apply"), onclick: () => { reset = whole(system); said.textContent = `${_(all.systems[reset])}: ${_("the rules change when you press OK. The ages and weights are reset under Categories, Properties.")}`; } })),
-  make("div", {}, make("span", { textContent: _("Categories") }), make("button", { type: "button", textContent: _("Properties"), onclick: () => classes(reset ?? all.system) })), said);
-  const tabs = ["General", "Initialize", "Rules", "Pool settings", "Team event", "Default systems", "Grade names", "Statistics", "Color"].map((t, i) => make("button", { type: "button", textContent: _(t), aria: { role: "tab", "aria-selected": String(!i) }, onclick: () => {
-    tabs.forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
-    general.hidden = i !== 0;
-    start.hidden = i !== 1;
-    none.hidden = i < 2;
-  } }));
-  dialog(_("Tournament properties"), [make("div", { className: "sub", aria: { role: "tablist" } }, ...tabs), general, start, none], async () => {
-    const r = await ask("general", { name: f.name.value, date: f.date.value, place: f.place.value, time: f.time.value, mats: whole(f.mats), ...(reset === null ? {} : { system: reset }) });
-    return r.ok ? "" : tell(r.error);
-  });
-}
-// The ages and weights. It may stand on top of the other dialog, as in JudoShiai.
-async function classes(system) {
-  system ??= (await files()).system;
-  const all = (await fetch("main/classes").then((r) => r.json())) ?? [], groups = new Map(), top = $("over"), wrong = make("p", { role: "alert" });
-  for (const c of all) {
-    const k = `${c.Flags & 3} ${c.Name}`;
-    if (!groups.has(k)) groups.set(k, { women: (c.Flags & 3) === 2, name: c.Name, age: c.Age, weights: [] });
-    groups.get(k).weights.push(c.WeightText);
-  }
-  const head = (...t) => make("tr", {}, ...t.map((x) => make("th", { textContent: _(x).replace(/:$/, "") })));
-  const rows = (women) => [...groups.values()].filter((g) => g.women === women).map((g) => make("tr", {}, ...[g.name, g.age, g.weights.join("  ")].map((t) => make("td", { textContent: t }))));
-  const again = async () => {
-    const r = await ask("classes", { system });
-    if (r.ok) top.close(); else wrong.textContent = tell(r.error);
-  };
-  top.replaceChildren(make("h1", { textContent: _("Categories") }), make("div", { className: "classes" },
-    ...[["Men", false], ["Women", true]].flatMap(([t, w]) => [make("h2", { textContent: _(t) }), make("table", {}, head("Age text:", "Highest age:", "Weight"), ...rows(w))]),
-    make("p", { textContent: _("Not built yet: changing them one by one.") }), wrong),
-  make("div", { className: "act" }, make("button", { type: "button", textContent: _("Reset to Defaults"), onclick: again }), make("button", { type: "button", textContent: _("Cancel"), onclick: () => top.close() })));
-  top.showModal();
-}
+const properties = () => props.properties();
 const sure = (title, text, act) => dialog(title, [make("p", { textContent: _(text) })], async () => { await act(); return ""; });
 const quit = () => sure(_("Quit"), "Close the competition? Then JudoShiai can open the file.", async () => { const r = await ask("close"); if (!r.ok) toast(tell(r.error)); });
 
@@ -532,6 +496,7 @@ $("q").oninput = () => { only.q = $("q").value.trim(); draw(); };
 $("unweighed").onchange = () => { only.unweighed = $("unweighed").checked; draw(); };
 
 /* menus */
+const coloured = () => !!store(localStorage, "main-colors");
 const sheetFollows = () => !!store(localStorage, "main-sheet");
 const not = (name) => [_(name), later(_(name))];
 const no = () => toast(_("No competition is open"));
@@ -565,7 +530,7 @@ const rowMenu = (c, before) => [
     const shown = groups().flatMap((k) => k.people), some = shown.filter((p) => chosen.has(`p${p.i}`) || chosen.has(`c${p.cat}`));
     results.cards((some.length ? some : shown.filter((p) => p.cat === c.name)).map((p) => p.i));
   }), null,
-  [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, not("Color..."),
+  [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, ...(c.i ? [[dots("Color"), () => props.paint(chosenRows(c))]] : [not("Color...")]),
 ];
 setMenus({
   tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), not("Tournament Backup"), not("Validate Database"), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
@@ -574,7 +539,7 @@ setMenus({
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
     item("Delete Removed", need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted")))), null, not("Bar Code Search"), null, item("Print Accreditation Cards", need(() => results.cards([])))],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
-    not("Init Colors"), not("Show Colors"), null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => classes())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
+    item("Init Colors", need(() => says("paint"))), [_("Show Colors"), () => { store(localStorage, "main-colors", coloured() ? "" : "1"); draw(); }, coloured()], null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => props.groups())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
   drawing: () => [item("Draw All Categories", need(() => drawing([])))],
   results: () => [item("Print All (Web And PDF)", need(() => results.site())), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), item("GDPR", need(() => results.limits())), ...(extra().online ? [[dots("Show on the web"), need(() => online.open())]] : [])],
@@ -611,8 +576,9 @@ function entry() {
     if (r.ok) location.reload(); else { wrong.textContent = tell(r.error); word.select(); }
   } }, make("div", { className: "go" }, word, make("button", { textContent: _("Log in") })), wrong);
 }
-day.start({ print: (c) => results.sheets("sheets", [c]), draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
+day.start({ print: (c) => results.sheets("sheets", [c]), draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, colours: () => coloured() ? list.colors : null, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
 online.start({ dialog, form, select, input, ask, tell });
+props.start({ dialog, form, select, input, check, ask, tell, toast });
 results.start({ dialog, form, select, input, ask, toast, drawing, belts: () => !hidden.has("belt") });
 await state();
 speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });

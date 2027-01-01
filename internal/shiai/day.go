@@ -37,6 +37,7 @@ type DayCat struct {
 	Index   int32       `json:"i"`
 	Name    string      `json:"name"`
 	System  string      `json:"system"`
+	Color   string      `json:"color"`
 	Mat     int32       `json:"mat"`
 	Group   int32       `json:"group"`
 	Count   int32       `json:"n"`       // athletes in the draw
@@ -227,7 +228,7 @@ func (c *Contest) nextUp(n next) NextUp {
 }
 
 func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
-	r := DayCat{Index: k.Index, Name: k.Name, System: b.describe(b.rules, b.draw, k, n), Mat: k.Mat, Group: k.Group, Count: k.Count,
+	r := DayCat{Index: k.Index, Name: k.Name, System: b.describe(b.rules, b.draw, k, n), Color: k.shade(), Mat: k.Mat, Group: k.Group, Count: k.Count,
 		Seconds: 180, Yuko: b.yukoCounts(k.Name), Going: c.going(k.Index), Matches: []DayMatch{}}
 	if g := b.rules.group(k.Name); g >= 0 {
 		r.Seconds = max(r.Seconds, b.rules[g].times.match)

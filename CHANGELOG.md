@@ -21,6 +21,9 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
+- **All properties of the competition** can be changed: date format, rules, points, pools, team events, default systems, grade names and colours. *Cancel* takes back what *Apply* filled in (D-137, D-140).
+- **Age groups, times and weights** can be changed, under *Categories, Properties* and with *Edit* in the window of a category. Women and men with the same age text both stay, and the clock gets new times at once (D-136, D-138, D-139).
+- **Colours** of the categories and the rounds: *Show Colors* and *Init Colors* in the menu *Categories*, and *Color...* in the row menu (D-141).
 - **Judogi control**, at `/judogi`: scan or type the number, then OK or NOK. A sign blinks on the clock for the one who is not approved (D-81 to D-89).
 - **The scale on a cable**, with the four kinds that JudoWeight knows. The page says when the cable is out, and finds the scale again by itself (D-110 to D-113). Tried with a made-up scale only.
 - **Labels after the weigh-in**, plain or from an SVG template (D-114, D-115).

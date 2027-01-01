@@ -21,6 +21,9 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Nytt
 
+- **Alla egenskaper för tävlingen** går att ändra: datumformat, regler, poäng, pooler, lagtävling, standardsystem, grader och färger. *Avbryt* ångrar det som *Verkställ* fyllde i (D-137, D-140).
+- **Åldersgrupper, tider och vikter** går att ändra, under *Kategorier, Egenskaper* och med *Redigera* i fönstret för en klass. Damer och herrar med samma ålderstext finns båda kvar, och klockan får nya tider direkt (D-136, D-138, D-139).
+- **Färger** på klasserna och omgångarna: *Visa färger* och *Initiera färger* i menyn *Kategorier*, och *Färg...* i radmenyn (D-141).
 - **Dräktkontroll**, på `/judogi`: skanna eller skriv numret, sedan OK eller NOK. En skylt blinkar på klockan för den som inte är godkänd (D-81 till D-89).
 - **Vågen med kabel**, för de fyra typer som JudoWeight kan. Sidan säger till när kabeln är ur, och hittar vågen igen av sig själv (D-110 till D-113). Bara provat med en låtsasvåg.
 - **Etiketter efter invägningen**, enkla eller från en SVG-mall (D-114, D-115).
