@@ -164,7 +164,7 @@ function competitors() {
   $("shown").textContent = `${all.reduce((n, c) => n + c.people.length, 0)} ${_("competitors")}`;
   if (!wide) return make("div", { className: "lst" }, ...rows);
   const head = shownColumns().map(([k, t]) => {
-    const e = make("th", {}, make("button", { type: "button", textContent: _(t), onclick: () => { dir = k === sort ? -dir : 1; sort = k; draw(); } }));
+    const e = make("th", {}, make("button", { type: "button", textContent: _(t), onclick: () => { if (AWAY.includes(k)) return; /* the original does not sort on these either */ dir = k === sort ? -dir : 1; sort = k; draw(); } }));
     if (k === sort) e.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
     if (k !== "last") e.draggable = true;
     e.ondragstart = (d) => { dragged = k; d.dataTransfer.effectAllowed = "move"; d.dataTransfer.setData("text/plain", _(t)); };

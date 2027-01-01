@@ -42,7 +42,7 @@ export async function look() {
   const body = make("div", { className: "looks" }, make("div", {}, group("Club Text Selection", clubs, shortRow), group("Name Format", names), group("Sheet Layout", weightsRow, gradeRow, wideRow)),
     make("div", {}, ...(drawn.length ? [make("label", { className: "row" }, make("span", { textContent: `${_("Example")}:` }), which), shown] : [make("p", { textContent: _("Draw a category to see an example here.") })])));
   body.addEventListener("change", show);
-  main.dialog(_("Names, clubs and sheets"), [body, make("p", { textContent: _("It counts for the whole competition: every screen, the printouts, the clocks and the web pages.") })], async () => {
+  main.dialog(_("Names, clubs and sheets"), [body, make("p", { textContent: _("It counts for the whole competition: the lists, the info boards, the printouts and the web pages. The clock has a choice of its own.") })], async () => {
     const r = await change(is());
     return r.ok ? "" : main.tell(r.error);
   });

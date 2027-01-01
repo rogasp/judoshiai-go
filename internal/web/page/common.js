@@ -25,7 +25,7 @@ const ours = { sv: {
   "Surname Name, Country/Club": "Efternamn Namn, Land/Klubb", "Country/Club,  Surname Name": "Land/Klubb, Efternamn Namn", "Weights Visible": "Visa vikter", "Grade Visible": "Visa grad", "Pool Style 2": "Poolstil 2",
   "Alpha tatami (eg. A, B, etc.)": "Bokstäver för matchområden (A, B, C)", "Example": "Exempel", "Names, clubs and sheets": "Klubbtext, namnform och bladens utseende",
   "Draw a category to see an example here.": "Lotta en klass, så visas ett exempel här.",
-  "It counts for the whole competition: every screen, the printouts, the clocks and the web pages.": "Gäller hela tävlingen: alla skärmar, utskrifterna, klockorna och webbsidorna.", "Page": "Sida", "Next page": "Nästa sida",
+  "It counts for the whole competition: the lists, the info boards, the printouts and the web pages. The clock has a choice of its own.": "Gäller hela tävlingen: listorna, infotavlorna, utskrifterna och webbsidorna. Klockan har ett eget val.", "Page": "Sida", "Next page": "Nästa sida",
   "Zoom in": "Zooma in", "Zoom out": "Zooma ut", "Whole sheet": "Hela", "The category is not there any more, or there is no contact.": "Klassen finns inte längre, eller så saknas kontakt med programmet.",
   "Use Belt Colors": "Använd bältesfärger", "Bar code search": "Sök på streckkod", "Type the barcode:": "Streckkod:", "Nobody with that number": "Ingen tävlande hittades",
   "The number is not in this competition. The field is empty and ready for the next card.": "Numret finns inte i den här tävlingen. Rutan är tom och redo för nästa kort.",

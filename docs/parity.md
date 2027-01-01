@@ -128,7 +128,7 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 
 ## Deviations
 
-All 138 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80, D-93, D-94, D-96.
+All 139 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80, D-93, D-94, D-96.
 
 
 ## JudoShiai
@@ -352,8 +352,8 @@ All 138 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: Country/Club,  Surname Name | `judoshiai/menus.c:949` |  | `internal/web/page/clubs.js` | Web pages and sheets compared in seven combinations |
 | Menu: Pool Style 2 | `judoshiai/menus.c:950` |  | `internal/web/page/clubs.js` | Web pages compared |
 | Menu: Mirror Tatami Order | `judoshiai/menus.c:955` |  | `internal/web/page/day.js` | Seen in the original: only the tab Categories |
-| Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/shiai/movemedals.go` | TestMedalsKey: three choices in two competitions |
-| Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/shiai/movemedals.go` | TestMedalsKey |
+| Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/shiai/movemedals.go` | TestMedalsKey: three choices in two competitions. D-165 |
+| Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/shiai/movemedals.go` | TestMedalsKey. D-165 |
 
 ### JudoShiai: E, left out (14)
 
@@ -782,7 +782,7 @@ All 138 in deviations.md have a mark in the code. Those that are not named in a 
 | Message RESULT | `common/comm.h:162` | Protocol | `internal/wire/wire.go:6` | As above |
 | Message DUMMY | `common/comm.h:167` | Protocol | `internal/wire/wire.go:6` |  |
 | Message MATCH_INFO | `common/comm.h:168` | Protocol | `internal/wire/wire.go:6` | Real JudoInfo |
-| Message NAME_INFO | `common/comm.h:169` | Protocol | `internal/wire/wire.go:6` | Real JudoInfo and JudoTimer. The club as Club Text Selection says |
+| Message NAME_INFO | `common/comm.h:169` | Protocol | `internal/wire/wire.go:6` | Real JudoInfo and JudoTimer, with the club only. The other choices of Club Text Selection follow the code and were not run against them |
 | Port 2310: The programs | `common/comm.h:113` | Protocol |  | Real JudoTimer, JudoInfo and JudoWeight |
 | Found by itself on the network (SSDP) | `common/ip.c:90` | Communication Node | `internal/link/discover.go:4` | Real programs found ours again after a restart |
 

@@ -372,6 +372,13 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Still = !r.On; return nil })
 	}))
 	// How names, clubs and mats are written. What was chosen for the medal matches stays.
+	again := func() error { // what is out there follows at once
+		if o.Results == nil {
+			return nil
+		}
+		_, err := o.Results.Again()
+		return err
+	}
 	set("format", postFrom(8192, func(q *http.Request, r shiai.Format) (any, error) {
 		if err := r.Check(); err != nil {
 			return nil, err
@@ -386,11 +393,7 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		o.Main.Note(source(q), was.Differ(r)...)
 		o.Main.Rewrite()
-		if o.Results != nil { // what is out there follows at once
-			_, err := o.Results.Again()
-			return nil, err
-		}
-		return nil, nil
+		return nil, again()
 	}))
 	// Where the medal matches go. What was chosen is there the next time.
 	set("medals", postFrom(1024, func(q *http.Request, r struct{ List [4]shiai.Medal }) (any, error) {
@@ -408,12 +411,24 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 	}))
 	// The clubs to choose from while typing: those in clubs.txt and those of the competition.
 	get("clubs", func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]any{"list": o.Main.Known()}) })
-	set("clubs", postFrom(1<<16, func(_ *http.Request, r struct{ List []shiai.Club }) (any, error) {
-		return nil, o.Main.KeepClubs(r.List)
+	set("clubs", postFrom(1<<16, func(q *http.Request, r struct{ List []shiai.Club }) (any, error) {
+		was := map[string]shiai.Club{}
+		for _, c := range o.Main.Clubs() {
+			was[c.Name] = c
+		}
+		if err := o.Main.KeepClubs(r.List); err != nil {
+			return nil, err
+		}
+		var said []shiai.Entry
+		for _, c := range r.List {
+			said = append(said, shiai.Entry{Kind: "Settings", About: c.Name, What: "Club list", Was: was[c.Name].Short + " > " + was[c.Name].Town, Now: c.Short + " > " + c.Town})
+		}
+		o.Main.Note(source(q), said...)
+		return nil, again()
 	}))
 	set("merge", postFrom(1024, func(q *http.Request, r struct{ From, To string }) (any, error) {
 		n, not, err := o.Main.MergeClubs(source(q), r.From, r.To)
-		return many{n, not}, err
+		return many{n, not}, errors.Join(err, again())
 	}))
 	set("properties", contest(o, func(c *shiai.Contest, r struct {
 		System *int

@@ -592,6 +592,8 @@ func (c *Contest) MergeClubs(from, to string) (int, []string, error) {
 	if err == nil {
 		c.mu.Lock()
 		defer c.mu.Unlock()
+		c.copy()
+		c.log(logInfo, 0, "Clubs merged: "+from+" -> "+to)
 		for _, i := range who {
 			c.tellName(i)
 		}

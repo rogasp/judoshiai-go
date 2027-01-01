@@ -8,7 +8,7 @@ const { leaf, picture } = await import("./leaf.js" + VERSION);
 const { $, make, _, speakFirst } = common;
 
 const cat = +new URLSearchParams(location.search).get("cat"), STEP = 1.2, MOST = 3;
-let page = 0, zoom = 1, pages = 1, was = null, asked = 0;
+let name = "", page = 0, zoom = 1, pages = 1, was = null, asked = 0;
 
 async function news() {
   const n = ++asked, p = await leaf(cat, page), key = JSON.stringify([p, common.lang.code]);
@@ -16,6 +16,7 @@ async function news() {
   was = key;
   if (!p) return $("body").replaceChildren(make("p", { textContent: _("The category is not there any more, or there is no contact.") }));
   pages = p.pages;
+  name = p.name;
   document.title = $("title").textContent = `${p.name}${pages > 1 ? ` ${page + 1}/${pages}` : ""}`;
   $("turn").hidden = pages < 2;
   $("turn").textContent = `${_("Page")} ${page + 1}/${pages}`;
@@ -39,7 +40,7 @@ $("bigger").onclick = () => size(zoom * STEP);
 $("whole").onclick = () => size(1);
 $("turn").onclick = turn;
 $("body").onclick = () => { if (pages > 1) turn(); };
-$("print").onclick = () => open(`main/print?${new URLSearchParams({ kind: "sheets", list: cat, name: document.title, lang: common.lang.code })}`, "_blank");
+$("print").onclick = () => open(`main/print?${new URLSearchParams({ kind: "sheets", list: cat, name, lang: common.lang.code })}`, "_blank");
 
 speakFirst({}, () => {
   $("print").textContent = _("Print");

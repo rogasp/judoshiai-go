@@ -74,7 +74,7 @@ func (c *Contest) MoveMedals(to [4]Medal) error {
 					continue
 				}
 				f.mat, f.comment = m.Mat, 0
-				if m.Delay && !f.fought() {
+				if m.Delay && !f.fought() { // deviation D-165
 					f.comment = isWaiting
 				}
 			}
