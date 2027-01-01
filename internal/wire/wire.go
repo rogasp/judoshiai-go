@@ -36,15 +36,19 @@ const (
 // What an EditCompetitor message asks for or tells.
 const (
 	OpGet       = 0
+	OpSet       = 1
 	OpSetWeight = 2
 	OpGetByID   = 8
 	OpConfirm   = 32
 )
 
-// Bits in EditCompetitor.Deleted. The field also holds gender and more: change only these two.
+// Bits in EditCompetitor.Deleted. The field holds more than these: change only what is meant.
 const (
-	JudogiOK  = 0x20
-	JudogiNOK = 0x40
+	HansokuMake = 0x02
+	JudogiOK    = 0x20
+	JudogiNOK   = 0x40
+	Male        = 0x80
+	Female      = 0x100
 )
 
 const (
@@ -164,6 +168,18 @@ func Cut(s string, size int) string {
 		n--
 	}
 	return s[:n]
+}
+
+// Same is how the other side reads this: long texts are cut.
+func Same(e EditCompetitor) (out EditCompetitor, err error) {
+	err = errors.New("nothing")
+	var d Decoder
+	d.Feed(Encode(Message{Type: TypeEditCompetitor, Edit: &e}), func(m Message, wrong error) {
+		if err = wrong; err == nil {
+			out = *m.Edit
+		}
+	})
+	return
 }
 
 // Encode makes the bytes to send, framed.

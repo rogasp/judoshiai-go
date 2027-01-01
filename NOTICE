@@ -18,6 +18,8 @@ Many files follow one of the originals closely. The first lines of a file say wh
 The translations in internal/web/page/texts.json, the words in internal/shiai/words.json and the language flags in
 internal/web/page/flags come from JudoShiai.
 
+The example of a label, internal/web/page/weight-label.svg, is a copy from JudoShiai, under the same license.
+
 These are copies, and are written beside the web pages with the results: internal/results/static, with style.css,
 coach.html, coach.js and the pictures from JudoShiai. coach.js has been changed, its first lines say how.
 

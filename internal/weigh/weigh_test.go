@@ -59,7 +59,7 @@ func TestWeighs(t *testing.T) {
 		t.Fatal("one OK, one weight")
 	}
 	until(t, "the answer", func() bool { return s.View().Answer != nil })
-	if a := *s.View().Answer; a != (Seen{"Milo Låtsasholm", "Judoklubben Mallen/SWE", "32.50", "U11-34", true, 2}) {
+	if a := *s.View().Answer; a != (Seen{"Milo Låtsasholm", "Judoklubben Mallen/SWE", "32.50", "U11-34", true, 2, Label{"Milo", "Låtsasholm", "Judoklubben Mallen", "SWE"}}) {
 		t.Fatalf("%+v", a)
 	}
 	if p := d.Person(12); p.Weight != 32500 || p.Deleted != 128|wire.JudogiNOK {
@@ -156,7 +156,8 @@ func TestNoManual(t *testing.T) {
 	_ = h.Change(func(x *Settings) error { x.NoManual = true; return nil })
 	s.Enter("T-1")
 	until(t, "a name", func() bool { return s.View().Name != "?" })
-	s.SetScale(31200)
+	s.SetScale("31.20")
+	s.SetScale("31.30") // it has moved on when OK is pressed
 	if s.OK("28", 0) || !s.OK("31.20", 0) {
 		t.Fatal("only what the scale says")
 	}

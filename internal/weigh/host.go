@@ -27,6 +27,11 @@ type Settings struct {
 
 	// Everything JudoShiai does not have is off until the organiser turns it on. (deviation D-01)
 	Search bool `json:"search"`
+	// Edit lets the screens change competitors. (deviation D-116)
+	Edit bool `json:"edit"`
+	// Serial is the scale chosen last, MainSerial that of the main program.
+	Serial     Serial `json:"serial"`
+	MainSerial Serial `json:"mainSerial"`
 	// Info is what the screens with the info board may choose from.
 	Info info.Extras `json:"info"`
 	// Timer is what the screens with the clocks have.
@@ -45,6 +50,9 @@ type Host struct {
 	Placed func(index int32) (in string, red bool, ask any, ok bool)
 	Decide func(ask any, to string) error
 
+	// Desk is the physical scale at the main program.
+	Desk *Cable
+
 	dir   string
 	start time.Time
 
@@ -56,6 +64,12 @@ type Host struct {
 	// Its own lock: a station holds its lock while it reads the settings.
 	stationsMu sync.Mutex
 	stations   map[string]*Station
+
+	cablesMu sync.Mutex
+	cables   map[string]*Cable // by device
+
+	wordMu sync.Mutex
+	wrong  []time.Time
 }
 
 // MaxStations leaves room for the timers: JudoShiai takes 32 programs in all.
@@ -66,7 +80,8 @@ const keepStation = 10 * time.Minute
 // NewHost reads the settings in dir. With an empty dir nothing is saved.
 func NewHost(dir string) (*Host, error) {
 	h := &Host{Own: func() string { return "" }, Placed: func(int32) (string, bool, any, bool) { return "", false, nil, false },
-		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{}}
+		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{},
+		cables: map[string]*Cable{}, Desk: newCable(func(string) {})}
 	if dir == "" {
 		return h, nil
 	}
@@ -111,6 +126,29 @@ func (h *Host) Change(f func(*Settings) error) error {
 	h.settings = next
 	h.changes++
 	return nil
+}
+
+const mostWrong = 10 // passwords a minute, from all screens together
+
+// Word tells whether a password is the right one. JudoWeight's sum is short, so nobody may try for long.
+func (h *Host) Word(given string, sum uint32) bool {
+	if sum == 0 {
+		return true
+	}
+	h.wordMu.Lock()
+	defer h.wordMu.Unlock()
+	now := time.Now()
+	for len(h.wrong) > 0 && now.Sub(h.wrong[0]) > time.Minute {
+		h.wrong = h.wrong[1:]
+	}
+	if len(h.wrong) >= mostWrong {
+		return false
+	}
+	if PasswordSum(given) != sum {
+		h.wrong = append(h.wrong, now)
+		return false
+	}
+	return true
 }
 
 // started keeps the numbers from Revision apart from those of an earlier run.
@@ -161,6 +199,7 @@ func (h *Host) Station(name string) *Station {
 	for k, s := range h.stations {
 		if s.idle(keepStation) {
 			s.stop()
+			h.use(s.cable, false, Serial{})
 			delete(h.stations, k)
 		}
 	}

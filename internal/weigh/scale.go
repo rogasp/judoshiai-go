@@ -62,3 +62,14 @@ func (s *ScaleReader) done(c byte) bool {
 	}
 	return false
 }
+
+// Ask is the character that makes the scale say its weight, sent once a second. 0 for none.
+func (s *ScaleReader) Ask() byte {
+	switch s.Kind {
+	case ScaleStathmos, ScaleAP1:
+		return 0x05
+	case ScaleMyWeight:
+		return 0x0d
+	}
+	return 0
+}

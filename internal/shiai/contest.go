@@ -401,6 +401,22 @@ func noName(s string) bool { s = strings.TrimSpace(s); return s == "" || s == "?
 
 func (c *Contest) year() int32 { return int32(c.now().Year()) } //nolint:gosec // a year
 
+// free is the first number nobody has.
+func (c *Contest) free() (int32, error) {
+	used := map[int32]bool{}
+	for _, o := range c.data.People {
+		used[o.Index] = true
+	}
+	i := int32(firstPerson)
+	for used[i] {
+		i++
+	}
+	if i > lastPerson {
+		return 0, Problem{"No room for more competitors", ""}
+	}
+	return i, nil
+}
+
 // Add takes in a new athlete and gives the number.
 func (c *Contest) Add(e Edit) (int32, error) {
 	c.mu.Lock()
@@ -419,14 +435,9 @@ func (c *Contest) Add(e Edit) (int32, error) {
 	p.Last = strings.ToUpper(p.Last)
 	first, size := utf8.DecodeRuneInString(p.First)
 	p.First = string(unicode.ToUpper(first)) + p.First[size:]
-	used := map[int32]bool{}
-	for _, o := range c.data.People {
-		used[o.Index] = true
-	}
-	for p.Index = firstPerson; used[p.Index]; p.Index++ {
-	}
-	if p.Index > lastPerson {
-		return 0, Problem{"No room for more competitors", ""}
+	var err error
+	if p.Index, err = c.free(); err != nil {
+		return 0, err
 	}
 	if p.RegCategory == "" && p.Weight > 10000 {
 		p.RegCategory = c.rules.correct(c.year()-p.BirthYear, p.Weight, p.gender(), "", true)

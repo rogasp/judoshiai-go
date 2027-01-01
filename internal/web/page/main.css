@@ -123,3 +123,4 @@ body:has(.drag){cursor:grabbing}
 .adr{display:flex;gap:8px;margin:5px 0;flex-wrap:wrap}.adr output{flex:1;min-width:13em;background:#f6f5f4;border:1px solid #cdc7c2;border-radius:5px;padding:6px 8px;overflow-wrap:anywhere}
 .web :is(.adr,p)>button{min-height:max(32px,calc(var(--h) - 4px));padding:0 14px;border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}
 dialog:has(.web){max-width:min(96vw,600px)}
+.scale{display:flex;gap:4px}.scale button{min-width:84px;height:var(--h);border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}

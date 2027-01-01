@@ -127,15 +127,21 @@ func Handler(o Options) http.Handler {
 		}
 		return map[string]bool{"sent": s.Pick(r.Index)}, nil
 	}))
+	o.scale(m)
 	m.HandleFunc("POST /extras", post(func(r struct {
-		Search   bool
-		Password string
+		Search, Edit *bool
+		Password     string
 	}) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+			if !o.Host.Word(r.Password, s.Password) {
 				return errors.New("password")
 			}
-			s.Search = r.Search
+			if r.Search != nil {
+				s.Search = *r.Search
+			}
+			if r.Edit != nil {
+				s.Edit = *r.Edit
+			}
 			return nil
 		})
 	}))
@@ -170,7 +176,7 @@ func Handler(o Options) http.Handler {
 		Password string
 	}) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+			if !o.Host.Word(r.Password, s.Password) {
 				return errors.New("password")
 			}
 			s.NoManual = r.Off
@@ -179,7 +185,7 @@ func Handler(o Options) http.Handler {
 	}))
 	m.HandleFunc("POST /password", post(func(r struct{ Old, New string }) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if weigh.PasswordSum(r.Old) != s.Password {
+			if s.Password == 0 && r.Old != "" || !o.Host.Word(r.Old, s.Password) {
 				return errors.New("password")
 			}
 			s.Password = weigh.PasswordSum(r.New)
@@ -219,7 +225,7 @@ var ownFile = regexp.MustCompile(`"((?:\.\./)?[a-z]+\.(?:js|css))"`)
 func (o Options) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "private, no-cache")
@@ -312,7 +318,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "info": s.Info, "timer": s.Timer, "main": s.Main.Extra, "still": s.Main.Still})
+		"search": s.Search, "edit": s.Edit, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "main": s.Main.Extra, "still": s.Main.Still})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

@@ -14,6 +14,9 @@ the hall. Every screen is a web page, so there is nothing to install on the othe
 >
 > Nothing has been used at a real competition yet, so do not run one on it alone.
 
+The scale reads a weighing scale on a serial cable and prints labels. That has been tried with a made-up scale only,
+not yet with a real one.
+
 The scale, the info board and the clock are ready to try, together with
 [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1 to 4.4.2 (tried with 4.4.2). The main program is being
 built.
@@ -31,7 +34,7 @@ built.
 
 Change one screen at a time: start with the scale, keep the rest.
 
-New functions, such as searching by last name on the scale or large buttons for the clock, are **off from
+New functions, such as searching by last name or changing competitors on the scale, or large buttons for the clock, are **off from
 the start**. Turn them on under Preferences, *Extra functions...*
 
 | The scale | The info board |

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -318,12 +318,13 @@ function editPerson(p, inCategory = "?") {
     regCategory: input(p.reg), category: select([...new Set(["?", ...list.cats.map((c) => c.name)])].map((c) => [c, c]), p.cat), weight: input(kg(p.weight), { inputMode: "decimal" }),
     seeding: select([[0, _("No seeding")], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, n])], p.seeding), clubSeeding: input(p.clubSeeding, num), id: input(p.id), coachID: input(p.coach),
     gender: select([[0, "?"], [1, _("Male")], [2, _("Female")]], p.gender), control: select([[0, "?"], [1, _("OK")], [2, _("NOK")]], p.control), hansokuMake: check(p.out), hide: check(p.hide) };
-  let who = p.i;
+  let who = p.i, live = null;
+  const weight = settings.mainScale ? make("div", { className: "scale" }, f.weight, live = make("button", { type: "button", textContent: "---", onclick: () => { f.weight.value = live.textContent; } })) : f.weight;
   const comment = p.comment.map((c) => input(c)), numbers = new Set(["birthYear", "belt", "seeding", "clubSeeding", "gender", "control"]);
   const value = (k) => numbers.has(k) ? whole(f[k]) : f[k].type === "checkbox" ? f[k].checked : f[k].value.trim();
   const before = Object.fromEntries(Object.keys(f).map((k) => [k, value(k)])), said = comment.map((c) => c.value).join("\n");
   dialog(_("Competitor") + (isNew ? "" : ` [${p.i}]`), [form(["Last Name:", f.last], ["First Name:", f.first], ["Year of Birth:", f.birthYear], ["Grade:", f.belt], ["Club:", f.club], ["Country:", f.country],
-    ["Reg. Category:", f.regCategory], ["Category:", f.category], ["Weight:", f.weight], ["Seeding:", f.seeding], ["Club Seeding:", f.clubSeeding], ["Id:", f.id], ["Coach Id:", f.coachID],
+    ["Reg. Category:", f.regCategory], ["Category:", f.category], ["Weight:", weight], ["Seeding:", f.seeding], ["Club Seeding:", f.clubSeeding], ["Id:", f.id], ["Coach Id:", f.coachID],
     ["Gender:", f.gender], ["Control:", f.control], ["Hansoku-make:", f.hansokuMake], ["Comment:", ...comment], ["Hide name:", f.hide])], async () => {
     if (!value("last")) { f.last.focus(); return _("Type a last name"); }
     // Only what was changed here: someone else may be changing the rest, or the scale the weight.
@@ -344,7 +345,22 @@ function editPerson(p, inCategory = "?") {
     who = r.index;
     return "";
   }, [_("Print"), saveAnd(() => results.cards([who]))]);
+  if (live) { // the physical scale, as long as the window is open
+    f.weight.setAttribute("aria-label", _("Weight:"));
+    let first = null, warned = "";
+    const events = new EventSource("main/scale");
+    events.onmessage = (e) => {
+      const v = JSON.parse(e.data);
+      first ??= v.reading;
+      live.textContent = v.reading > first && v.state === "ok" ? v.weight : "---";
+      live.title = cable.state(v.state, v.device);
+      if (live.title) note(live.title); else if ($("box-note").textContent === warned) note("");
+      warned = live.title;
+    };
+    $("box").addEventListener("close", () => events.close(), { once: true });
+  }
   if (isNew) f.last.focus();
+  else if (live) live.focus();
   else if (!touch.matches) { f.weight.focus(); f.weight.select(); }
 }
 function editCategory(c) {
@@ -564,7 +580,7 @@ setMenus({
   results: () => [item("Print All (Web And PDF)", need(() => results.site())), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), item("GDPR", need(() => results.limits())), ...(extra().online ? [[dots("Show on the web"), need(() => online.open())]] : [])],
   pref: () => [not("Communication"), item("Language Selection", () => $("lang").click()), not("Club Text Selection"), not("Name Format"), not("Sheet Layout"), item("Show", columns), null,
     [_("Automatic Sheet Update"), () => store(localStorage, "main-sheet", sheetFollows() ? "" : "1"), sheetFollows()], not("Mirror Tatami Order"), not("Alpha tatami (eg. A, B, etc.)"),
-    [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), not("Scale Serial Interface"), not("Move Medal Matches"), null,
+    [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), item("Scale Serial Interface", async () => { await load(); cable.dialog(settings.mainSerial, settings.mainScale, async (is) => { const r = await ask("serial", is); await load(); return r; }); }), not("Move Medal Matches"), null,
     [dots("Extra functions"), extras]],
   help: () => [item("Manual", () => dialog(_("Manual"), [make("p", { textContent: _("Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.") })])),
     item("About", () => about("JudoShiaiGO"))],

@@ -97,6 +97,14 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
+| D-110 | Scale | One scale for each JudoWeight, on its own computer | The scale belongs to the screen where *In Use* is ticked, and that can be a tablet: the cable is in the computer that runs the program. Each screen can have a port of its own. If two want the same one, the last one gets it and the other one says so. The port can be chosen only on that computer, or with the password if there is one | several devices | 2027-01-01 |
+| D-111 | Scale, main program | Says nothing when the port cannot be opened. If the cable has been out the scale is dead until the dialog is opened again, the last weight stays on the button, and the program uses a whole processor | Says what is wrong under the weight, shows `---`, and goes on by itself when the cable is back | fault | 2027-01-01 |
+| D-112 | Scale, main program | Opens whatever is written as *Device* | Only names of serial ports: `COM1`, `/dev/ttyUSB0`, `/dev/serial/by-id/...` and such. The name comes from a web page, and must not open any other file. `COM10` and higher work as they are | several devices | 2027-01-01 |
+| D-113 | Scale | With *Automatic send* every weight from the scale moves the cursor to *OK*. With a scale that says its weight all the time no ID can be typed | The weight is filled in only when there is a competitor, and the cursor is not taken from someone who is typing an ID or choosing the control | fault | 2027-01-01 |
+| D-114 | Scale | *No margins* makes the label as large as the paper but still begins it at the margin, so the right and lower edges are lost | It begins at the edge of the paper | fault | 2027-01-01 |
+| D-115 | Scale | The template is a file on the computer, and a text in it longer than 15 letters becomes rubbish | Each screen has a template of its own, kept in the browser, and the texts can be long. `weight-label.svg` comes with the program. A file with a script is not taken, and nothing is fetched from the net for a template. A label is printed once for each *OK*, by the screen where it was pressed, also when the connection has been away | browser, fault | 2027-01-01 |
+| D-116 | Scale | Competitors can be searched, corrected and added on JudoShiai's own web page for the scale, without a password, but not in JudoWeight | A tab *Competitor* with the same fields and the same messages. Only what was changed is sent on top of what JudoShiai has then, and we look afterwards whether it was saved: JudoShiai does not say. Its own page clears *Hide name*, this one does not | toggle: Change competitors at the scale | 2027-01-01 |
+| D-117 | Main program | When a competitor is changed at a scale, everything in the message goes into the file: the category and *Hide name* as that screen has them, long names as they were cut for the message, and one who has been removed comes back | The category and *Hide name* stay, so do long texts that were not changed, and nobody comes back | fault | 2027-01-01 |
 
 ## Changes
 
@@ -104,6 +112,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-110 to D-117 new, with the cable to the scale, the labels and changing competitors at the scale. The numbers between
+  are kept for other parts.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31

@@ -36,6 +36,9 @@ type View struct {
 	Real    string `json:"real"`
 	Control int    `json:"control"` // 0 not checked, 1 OK, 2 NOK
 	Scale   string `json:"scale"`
+	Reading int    `json:"reading"` // goes up with each weight from the scale
+	Cable   string `json:"cable"`   // how the scale is, empty when it is not in use here
+	Device  string `json:"device"`
 	Answer  *Seen  `json:"answer"`
 	Found   *Found `json:"found"`
 	Ask     any    `json:"ask"` // the category is wrong: what to choose from
@@ -66,6 +69,15 @@ type Seen struct {
 	Category string `json:"category"`
 	Moved    bool   `json:"moved"` // another category than the one entered in: red
 	Control  int    `json:"control"`
+	Label    Label  `json:"label"`
+}
+
+// Label is what a template for the label can have that is not above.
+type Label struct {
+	First   string `json:"first"`
+	Last    string `json:"last"`
+	Club    string `json:"club"`
+	Country string `json:"country"`
 }
 
 // Station is one screen where athletes are weighed. Each has its own connection, as each JudoWeight
@@ -86,12 +98,21 @@ type Station struct {
 	watch   map[chan struct{}]bool
 	left    time.Time
 	stop    context.CancelFunc
+
+	cable  *Cable
+	shown  map[string]bool // what the scale has said since this athlete came
+	key    uint32          // the password given on this screen
+	waits  map[*wait]bool
+	form   int32 // who is open in the form for changes
+	saving sync.Mutex
 }
 
 func newStation(h *Host) *Station {
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Station{host: h, stop: stop, watch: map[chan struct{}]bool{}, left: time.Now(),
-		view: View{Light: Yellow, Name: "?", Scale: "---"}}
+		view: View{Light: Yellow, Name: "?"}, shown: map[string]bool{}, waits: map[*wait]bool{}}
+	s.cable = newCable(s.SetScale)
+	scale, _ := s.cable.Watch()
 	s.link = link.New(rand.Int32N(1<<30)+1, wire.AppWeight, h.address, s.got,
 		func(l Light) {
 			s.mu.Lock()
@@ -108,6 +129,10 @@ func newStation(h *Host) *Station {
 			select {
 			case <-ctx.Done():
 				return
+			case <-scale:
+				s.mu.Lock()
+				s.tell()
+				s.mu.Unlock()
 			case <-t.C:
 				if v := s.View(); v.Light != last.Light || v.Waiting != last.Waiting {
 					last = v
@@ -128,6 +153,8 @@ func (s *Station) View() View {
 	v := s.view
 	v.Waiting = s.link.Waiting()
 	v.Rev = s.host.Revision()
+	c := s.cable.View()
+	v.Scale, v.Reading, v.Cable, v.Device = c.Weight, c.Reading, c.State, c.Device
 	// deviation D-02
 	overdue := func(t time.Time) bool { return !t.IsZero() && time.Since(t) > late }
 	if v.Light == Green && (overdue(s.asked) || (s.sent > 0 && overdue(s.sentAt))) {
@@ -208,8 +235,14 @@ func (s *Station) found(l wire.Lookup) {
 		return
 	}
 	s.search = ""
-	f := &Found{Name: l.Name, Hits: []Match{}, Full: len(l.Hits) == wire.Hits}
-	for _, h := range l.Hits {
+	f := &Found{Name: l.Name, Hits: matched(l.Hits), Full: len(l.Hits) == wire.Hits}
+	s.view.Found = f
+	s.tell()
+}
+
+func matched(hits []wire.Hit) []Match {
+	all := []Match{}
+	for _, h := range hits {
 		m := Match{Index: h.Index}
 		part := strings.SplitN(h.Full, ", ", 3)
 		m.Last = part[0]
@@ -222,10 +255,9 @@ func (s *Station) found(l wire.Lookup) {
 				m.Club, m.Category = m.Club[:i], m.Club[i+2:]
 			}
 		}
-		f.Hits = append(f.Hits, m)
+		all = append(all, m)
 	}
-	s.view.Found = f
-	s.tell()
+	return all
 }
 
 func (s *Station) ask(id string, picked int32) {
@@ -236,6 +268,7 @@ func (s *Station) ask(id string, picked int32) {
 	s.search, s.view.Found, s.view.Ask = "", nil, nil
 	s.view.Name, s.view.Weight, s.view.Real, s.view.Control, s.view.Busy = "?", "?", Text(s.host.Correct(0)), 0, true
 	s.view.Serial++
+	s.shown = map[string]bool{s.cable.View().Weight: true}
 	s.link.Send(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}})
 	s.tell()
 }
@@ -244,7 +277,7 @@ func (s *Station) ask(id string, picked int32) {
 func (s *Station) OK(weight string, control int) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.saved.Index < firstIndex || s.host.Settings().NoManual && weight != s.view.Weight && weight != s.view.Scale {
+	if s.saved.Index < firstIndex || s.host.Settings().NoManual && weight != s.view.Weight && !s.shown[weight] {
 		return false
 	}
 	m := s.saved
@@ -271,6 +304,7 @@ func (s *Station) OK(weight string, control int) bool {
 }
 
 func (s *Station) got(m wire.Message) {
+	s.answered(m)
 	if m.Lookup != nil {
 		s.found(*m.Lookup)
 		return
@@ -292,6 +326,7 @@ func (s *Station) got(m wire.Message) {
 			s.view.Busy = !s.asked.IsZero()
 			s.view.Answer = &Seen{Name: e.First + " " + e.Last, Club: e.Club + "/" + e.Country, Weight: Text(int(e.Weight)),
 				Category: e.EstimCategory, Control: control(e.Deleted),
+				Label: Label{e.First, e.Last, e.Club, e.Country},
 				Moved: e.RegCategory != "" && e.EstimCategory != "" && e.RegCategory != e.EstimCategory}
 			s.weighed = e.Index
 			s.view.Ask = s.placed()
@@ -356,12 +391,14 @@ func (s *Station) Decide(to string) error {
 	return nil
 }
 
-// SetScale shows what the physical scale says.
-func (s *Station) SetScale(grams int) {
+// SetScale remembers what the scale says. It may have changed when OK is pressed, and with No manual edit
+// any weight it has said for this athlete is right.
+func (s *Station) SetScale(weight string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.view.Scale = Text(grams)
-	s.tell()
+	if len(s.shown) < 1000 {
+		s.shown[weight] = true
+	}
 }
 
 func control(deleted int32) int {

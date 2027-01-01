@@ -64,6 +64,18 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		stream(w, r, changed, func() any { return view{o.Main.View(), o.Host.Revision()} })
 	})
+	// The physical scale at the main program. The page listens while the window of a competitor is open.
+	get("scale", func(w http.ResponseWriter, r *http.Request) {
+		changed, stop := o.Host.Desk.Watch()
+		defer stop()
+		stream(w, r, changed, func() any { return o.Host.Desk.View() })
+	})
+	set("serial", post(func(r serialForm) (any, error) {
+		if o.Demo {
+			return nil, errors.New("trial")
+		}
+		return nil, o.Host.UseMain(r.Used, r.Serial)
+	}))
 	get("list", func(w http.ResponseWriter, _ *http.Request) {
 		if c := o.Main.Contest(); c != nil {
 			reply(w, c.List())

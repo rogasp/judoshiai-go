@@ -145,6 +145,19 @@ func (s *Shiai) edit(e wire.EditCompetitor) {
 			out = *p
 		}
 		out.Operation = wire.OpGet
+	case wire.OpSet:
+		e.Operation = 0
+		for i, p := range s.people {
+			if p.Index == e.Index {
+				s.people[i] = &e
+				return
+			}
+		}
+		if e.Index == 0 && len(s.people) < 500 {
+			e.Index = s.people[len(s.people)-1].Index + 1
+			s.people = append(s.people, &e)
+		}
+		return
 	case wire.OpSetWeight:
 		for _, p := range s.people {
 			if p.Index == e.Index {
