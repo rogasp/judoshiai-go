@@ -22,6 +22,10 @@ The handbook says that the names of the match that is on are red in the bracket.
 part is switched off in its source too. The picture is made anew when the next match comes up, not when a name
 is changed.
 
+The age limits and *Do not show the name* are for the web pages with the results. JudoShiai does not use them for
+this picture, nor for the names of the matches, and neither do we. The grade is always on the picture from our own
+main program: whether it is hidden is kept by the screen where that was chosen.
+
 Until a mat has had its first winner the box for it is green. Mats are ticked in the menu only when somebody has
 chosen them, and the last one taken away gives back the mats that have matches.
 
@@ -53,7 +57,7 @@ Against JudoShiai 4.4.2 with 104 made-up athletes on three mats: 60 of 60 rows t
 before and after played matches; brackets, flags and the file too. The three views were compared with
 pictures of the real JudoInfo. Team events are only tested with made-up messages.
 
-On 1 January 2027 again, with up to seven real JudoInfo beside ours, on a made-up server, on JudoShiai 4.4.2 and
-on our own main program: all views, all rounds, one to four mats, brackets, results, a match moved to another mat,
-frozen matches, new names, JudoShiai away and back. The file is the same byte for byte. Not tried: a real
-television, a competition day.
+On 1 January 2027 again, with up to seven real JudoInfo beside ours. On a made-up server: all views, all rounds, one
+to four mats, letters for the mats, rests and long names. On JudoShiai 4.4.2: results, brackets, JudoShiai away and
+back, and the file, the same byte for byte. On our own main program: results, a match moved to another mat, a match
+set as the next, frozen matches and new names. Not tried: a real television, a competition day.
