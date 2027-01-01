@@ -364,7 +364,7 @@ export function matches() {
     return div(`q ${m.why[side]}`, ...(p ? [span(p.first), make("b", { textContent: p.last }), span(p.from)] : []));
   };
   const box = (m, k, t) => {
-    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${named(c?.mat ?? 0)}${round ? `:${round}` : ""}` : round : `T${named(c?.mat ?? 0)}`;
+    const c = category(m.cat), round = rounds(m.round), own = named(c?.mat ?? 0), name = t ? m.mat ? `T${own}${round ? `:${round}` : ""}` : round : round ? `T${m.mat ? named(m.mat) : own}:${round}` : `T${own}`;
     const at = t && k === 0 && settings.main?.rest ? day.mats[t - 1] : null, // deviation D-61
        wait = at ? at.until - now() : 0;
     const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));

@@ -17,6 +17,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 - "Three matches for two" in an older file now gives Best of 3.
 - Everybody gets the rest between matches that is set. JudoShiai forgets it for some athletes (D-95).
 - *Remove Drawing* leaves teams and systems of one's own alone, as this program cannot draw them again yet (D-90).
+- Under *Delayed* in *Matches* stand the round, and the mat that the match has been moved to, such as "T1:Final", as in JudoShiai.
 - The info board has the bracket and the flags from this program itself, and long names end at their own place (D-130 to D-135).
 
 ### New

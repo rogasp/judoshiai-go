@@ -17,6 +17,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - "Tre matcher för två" i en äldre fil ger nu Bäst av 3.
 - Alla får den vilotid mellan matcherna som är inställd. JudoShiai glömmer den för en del tävlande (D-95).
 - *Ta bort lottning* rör inte lag och egna system, eftersom programmet inte kan lotta om dem än (D-90).
+- Under *Fördröjd* i *Matcher* står omgången, och det matchområde som matchen är flyttad till, till exempel "T1:Final", som i JudoShiai.
 - Infotavlan får träd och flaggor från det här programmet, och långa namn slutar vid sin egen ruta (D-130 till D-135).
 
 ### Nytt
