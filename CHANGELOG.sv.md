@@ -21,7 +21,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Nytt
 
-- **Alla egenskaper för tävlingen** går att ändra: datumformat, regler, poäng, pooler, lagtävling, standardsystem, grader och färger. *Avbryt* ångrar det som *Verkställ* fyllde i (D-137, D-140).
+- **Alla egenskaper för tävlingen** går att ändra: datumformat, regler, poäng, pooler, lagtävling, standardsystem, grader och färger. *Avbryt* ångrar det som *Verkställ* fyllde i. Lagtävling sparas, men lag går inte att köra än (D-137, D-140).
 - **Åldersgrupper, tider och vikter** går att ändra, under *Kategorier, Egenskaper* och med *Redigera* i fönstret för en klass. Damer och herrar med samma ålderstext finns båda kvar, och klockan får nya tider direkt (D-136, D-138, D-139).
 - **Färger** på klasserna och omgångarna: *Visa färger* och *Initiera färger* i menyn *Kategorier*, och *Färg...* i radmenyn (D-141).
 - **Dräktkontroll**, på `/judogi`: skanna eller skriv numret, sedan OK eller NOK. En skylt blinkar på klockan för den som inte är godkänd (D-81 till D-89).
@@ -35,7 +35,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - Tryck på namnet i stället för att skanna, i dräktkontrollen (D-86).
 - Ändra tävlande vid vågen (D-116).
 - Töm vikten när vågen är tom (D-118).
-- Ett frågetecken vid reglerna 2017, 2018 och 2025 berättar vad de innebär (D-142).
+- *Förklara reglerna*: ett frågetecken vid 2017, 2018 och 2025 berättar vad reglerna innebär, och påminner om att klockan har ett eget val (D-142).
 - Visa resultaten på nätet medan tävlingen pågår, på CompDesks livesida. Kräver ett konto (D-79). Standardsidor som ser ut som JudoShiais är förberedda men går inte att välja än (D-80).
 
 ## 2026-12-31
