@@ -281,8 +281,7 @@ func (s *Station) got(m wire.Message) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	number, _ := strconv.Atoi(leadingNumber(s.savedID))
-	ours := s.savedID != "" && (int32(number) == e.Index || s.savedID == e.ID) && (s.picked == 0 || s.picked == e.Index)
+	ours := s.savedID != "" && (wire.Atoi(s.savedID) == e.Index || s.savedID == e.ID) && (s.picked == 0 || s.picked == e.Index)
 	if e.Operation == wire.OpConfirm {
 		if s.sent == 0 {
 			return
@@ -372,18 +371,6 @@ func control(deleted int32) int {
 		return 2
 	}
 	return 0
-}
-
-// leadingNumber is what C's atoi would read.
-func leadingNumber(s string) string {
-	n := 0
-	if n < len(s) && (s[n] == '-' || s[n] == '+') {
-		n++
-	}
-	for n < len(s) && s[n] >= '0' && s[n] <= '9' {
-		n++
-	}
-	return s[:n]
 }
 
 func logLine(m wire.EditCompetitor) string {
