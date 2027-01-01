@@ -70,11 +70,11 @@ func mainPage(t *testing.T, demo bool) (*asker, *asker, *weigh.Host) {
 func TestMainNeedsPassword(t *testing.T) {
 	hall, tablet, h := mainPage(t, false)
 	hall.want(200, "POST", "/main/new", `{"name":"Cup"}`)
-	paths := []string{"events", "list", "general", "log", "files"}
+	paths := []string{"events", "list", "general", "properties", "preset?system=1", "classes", "log", "files"}
 	for _, p := range paths {
 		tablet.want(401, "GET", "/main/"+p, "")
 	}
-	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category general comment drop freeze rounds points again score time hand draft") {
+	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category properties classes paint comment drop freeze rounds points again score time hand draft") {
 		tablet.want(401, "POST", "/main/"+p, "{}")
 	}
 	tablet.want(403, "POST", "/main/password", `{"password":"mine now"}`)

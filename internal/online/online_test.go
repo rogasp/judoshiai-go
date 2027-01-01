@@ -346,9 +346,8 @@ func TestKeeper(t *testing.T) {
 	ok(t, h.host.Open("a.shi", 2))
 	h.is(t, "online")
 	// A new name while it is open is a corrected one. In a file that comes back it is a question.
-	g := h.host.Contest().General()
-	g.Name = "Corrected"
-	ok(t, h.host.Contest().SetGeneral(g))
+	_, err = h.host.Contest().SetProperties(nil, map[string]string{"Competition": "Corrected"})
+	ok(t, err)
 	h.is(t, "online")
 	ok(t, h.host.Open("b.shi", 2))
 	h.is(t, "not-paired")

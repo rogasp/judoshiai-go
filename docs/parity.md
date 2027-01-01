@@ -17,8 +17,8 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 72 | 46 | 68 | 16 | 13 | 215 |
-| The file .shi | 8 | 14 | 42 | 0 | 2 | 66 |
+| JudoShiai | 72 | 63 | 51 | 16 | 13 | 215 |
+| The file .shi | 8 | 49 | 7 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
 | JudoWeight | 2 | 9 | 5 | 1 | 1 | 18 |
@@ -26,7 +26,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Network | 7 | 7 | 42 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **90** | **190** | **200** | **44** | **39** | **563** |
+| **All** | **90** | **242** | **148** | **44** | **39** | **563** |
 
 ## Faults found
 
@@ -156,7 +156,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Start with a file: `judoshiai <file.shi>` | `judoshiai/main.c:617` |  |  | A double click on a file opens the program |
 | Ctrl+Q | `judoshiai/menus.c:204` |  |  | Small; the browser may keep the key |
 
-### JudoShiai: C, not built, known (68)
+### JudoShiai: C, not built, known (51)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -174,8 +174,6 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: Bar Code Search | `judoshiai/menus.c:888` |  | `internal/web/page/main.js:559` | Grey, but on no list for part 6. Opens the athlete whose number is read from the card |
 | Menu: New Team | `judoshiai/menus.c:893` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: New Team Category | `judoshiai/menus.c:894` | Team Events | `internal/web/page/main.js:560` |  |
-| Menu: Init Colors | `judoshiai/menus.c:897` |  | `internal/web/page/main.js:561` | Grey, but on no list for part 6 |
-| Menu: Show Colors | `judoshiai/menus.c:898` |  | `internal/web/page/main.js:561` | Grey, but on no list for part 6 |
 | Menu: Copy to Server | `judoshiai/menus.c:914` | Upload Results to a Server | `internal/web/page/main.js:564` | FTP and SFTP, password or key, and a log file |
 | Menu: Run Script | `judoshiai/menus.c:915` |  | `internal/web/page/main.js:564` | Runs the scripts that come with the program, in Lua and Lisp |
 | Menu: Communication | `judoshiai/menus.c:923` |  | `internal/web/page/main.js:565` | Grey, but on no list for part 6. Shows which programs are connected |
@@ -203,33 +201,18 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/web/page/main.js:567` | Grey, but on no list for part 6. Sends finals, bronze matches and the last of a pool to a mat of their own, and delays them |
 | Menu: Scale Serial Interface | `judoshiai/menus.c:968` |  | `internal/web/page/main.js:567` | Also shows the weight live in the window of the athlete |
 | Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/web/page/main.js:567` | Grey, but on no list for part 6. Sends finals, bronze matches and the last of a pool to a mat of their own, and delays them |
-| Window of a category: Edit, for one class of its own | `judoshiai/competitors.c:672` |  | `internal/web/page/main.js:362` | Goes with editing the category properties |
 | Live weight from a scale in the window of an athlete | `judoshiai/competitors.c:794` |  |  | Needs the serial scale and the message SCALE |
 | Tatami tab: put another athlete in a match of a team | `judoshiai/matches.c:4393` | Team Events |  |  |
 | Row menu: Compose Unofficial Category | `judoshiai/popup-menu.c:754` |  | `internal/web/page/main.js:542` | Grey, but on no list for part 6. A name from gender, age and weight, such as `U13-38,5` |
 | Row menu: Copy Competitors | `judoshiai/popup-menu.c:797` |  | `internal/web/page/main.js:545` | Grey, but on no list for part 6. Makes a second row of the athlete, for a start in two categories |
 | Row menu: Random Weigh-In | `judoshiai/popup-menu.c:395` |  | `internal/web/page/main.js:552` | Grey, but on no list for part 6. Picks a number of athletes at random, from each chosen category or from all of them |
-| Row menu: Color | `judoshiai/popup-menu.c:863` |  | `internal/web/page/main.js:552` | Grey, but on no list for part 6. A colour for a category |
-| Properties, tab Rules | `judoshiai/properties.c:1443` | New Tournament | `internal/web/page/main.js:441` | Not built yet. |
-| Properties, tab Pool settings | `judoshiai/properties.c:1444` | New Tournament | `internal/web/page/main.js:441` | Not built yet. |
-| Properties, tab Team event | `judoshiai/properties.c:1445` | New Tournament | `internal/web/page/main.js:441` | Not built yet. With team events |
-| Properties, tab Default systems | `judoshiai/properties.c:1396` | New Tournament | `internal/web/page/main.js:441` | Not built yet. |
-| Properties, tab Grade names | `judoshiai/properties.c:1447` | New Tournament | `internal/web/page/main.js:441` | Not built yet. The names are followed. The French and English ones for Canada do not come by themselves |
-| Properties, tab Statistics | `judoshiai/properties.c:1448` | New Tournament | `internal/web/page/main.js:441` | Not built yet. What goes into the statistics |
-| Properties, tab Color | `judoshiai/properties.c:1449` | New Tournament | `internal/web/page/main.js:441` | Not built yet. Colours of the categories |
-| Category properties: Age text and highest age | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. |
-| Category properties: Match, rest, golden score and repechage time | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. |
-| Category properties: Pin times | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. |
-| Category properties: Weights and their texts | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. |
-| Category properties: Layout of the clock for an age group | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. The clock can have a layout of its own for each group |
-| Category properties: Four exceptions from the rules | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. Followed from the file, see CatOpts |
 | System: Custom | `judoshiai/judoshiai.h:161` | Supported Competition Systems | `internal/shiai/rules.go:478` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
 | Team events as a whole | `judoshiai/match-data.c:3387` | Team Events | `internal/shiai/pool.go:250` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
 | Own template for the cards, with bar code and QR code | `judoshiai/print.c:33` | Accreditation Card Customization |  | Ours has the standard card |
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
 | Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
 
-### JudoShiai: B, built, compared with the code (46)
+### JudoShiai: B, built, compared with the code (63)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -242,7 +225,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: Help | `judoshiai/menus.c:864` |  | `internal/web/page/main.js:554` | Heading of a menu |
 | Menu: New Tournament | `judoshiai/menus.c:866` | New Tournament | `internal/web/page/main.js:397` | One folder, D-35 |
 | Menu: Open Tournament | `judoshiai/menus.c:867` |  | `internal/web/page/main.js:409` | One folder, D-35 |
-| Menu: Properties | `judoshiai/menus.c:869` | New Tournament | `internal/web/page/main.js:432` | The window, for the tabs General and Initialize. The other tabs are rows of their own |
+| Menu: Properties | `judoshiai/menus.c:869` | New Tournament | `internal/web/page/main.js:432` | The window. Its tabs are rows of their own |
 | Menu: Quit | `judoshiai/menus.c:874` |  | `internal/web/page/main.js:555` | Closes the competition and not the program. No Ctrl+Q |
 | Menu: New Competitor | `judoshiai/menus.c:876` | Add One Competitor | `internal/web/page/main.js:525` | Ins instead of Ctrl+N, D-33 |
 | Menu: Search Competitor | `judoshiai/menus.c:877` |  | `internal/web/page/main.js:365` | Same rule: the beginning of the last name |
@@ -251,7 +234,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: Delete Removed | `judoshiai/menus.c:887` |  | `internal/shiai/contest.go:544` | Asks first, the original does not: U-02 |
 | Menu: New Category | `judoshiai/menus.c:892` | New Category | `internal/web/page/main.js:526` |  |
 | Menu: Remove Empty | `judoshiai/menus.c:895` |  | `internal/shiai/contest.go:681` | Read side by side: teams without members go too, in both |
-| Menu: Properties | `judoshiai/menus.c:902` | New Tournament | `internal/web/page/main.js:432` | The window, for the tabs General and Initialize. The other tabs are rows of their own |
+| Menu: Properties | `judoshiai/menus.c:902` | New Tournament | `internal/web/page/main.js:432` | The window. Its tabs are rows of their own |
 | Menu: Automatic Sheet Update | `judoshiai/menus.c:927` |  | `internal/web/page/main.js:566` | For each screen |
 | Menu: Language Selection | `judoshiai/menus.c:930` |  | `internal/web/page/main.js:565` |  |
 | Menu: Password | `judoshiai/menus.c:954` |  | `internal/web/page/main.js:567` | Another password: for our own pages, not for port 8088; D-38 |
@@ -279,6 +262,23 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Row menu: Expand All and Collapse All | `judoshiai/popup-menu.c:707` |  | `internal/web/page/main.js:540` |  |
 | Tatami tab, menu: Expand All, Collapse All and Remove comment | `judoshiai/matches.c:3340` |  | `internal/web/page/day.js:467` |  |
 | Categories tab, menu: Unfreeze, Move Matches and Show Sheet | `judoshiai/category-graph.c:721` | Controlling the Matches | `internal/web/page/day.js:451` |  |
+| Menu: Init Colors | `judoshiai/menus.c:897` |  | `internal/shiai/properties.go` | TestPaint. Opened in the original afterwards: the same colours |
+| Menu: Show Colors | `judoshiai/menus.c:898` |  | `internal/web/page/day.js` | Compared by eye with the original on the same file. Remembered by each screen |
+| Window of a category: Edit, for one class of its own | `judoshiai/competitors.c:672` |  | `internal/web/page/properties.js` | D-136, D-138. TestAges |
+| Row menu: Color | `judoshiai/popup-menu.c:863` |  | `internal/shiai/properties.go` | TestPaint. Opened in the original afterwards: the same colours |
+| Properties, tab Rules | `judoshiai/properties.c:1443` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
+| Properties, tab Pool settings | `judoshiai/properties.c:1444` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
+| Properties, tab Team event | `judoshiai/properties.c:1445` | New Tournament | `internal/web/page/properties.js` | Can be set and is saved. Followed when team events are built |
+| Properties, tab Default systems | `judoshiai/properties.c:1396` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
+| Properties, tab Grade names | `judoshiai/properties.c:1447` | New Tournament | `internal/web/page/properties.js` | The French and English ones for Canada do not come by themselves |
+| Properties, tab Statistics | `judoshiai/properties.c:1448` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
+| Properties, tab Color | `judoshiai/properties.c:1449` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
+| Category properties: Age text and highest age | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
+| Category properties: Match, rest, golden score and repechage time | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
+| Category properties: Pin times | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
+| Category properties: Weights and their texts | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
+| Category properties: Layout of the clock for an age group | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | Saved and sent to JudoTimer. Our own clock cannot change layout yet |
+| Category properties: Four exceptions from the rules | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
 
 ### JudoShiai: A, the same, compared (72)
 
@@ -378,54 +378,19 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 ## The file .shi
 
 
-### The file .shi: C, not built, known (42)
+### The file .shi: C, not built, known (7)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Custom systems stored in the file | `judoshiai/custom-category.c:688` |  |  | Ours never writes to tables it does not know, so they stay |
 | Property three_matches_for_two | `judoshiai/properties.c:198` |  | `internal/shiai/pool.go:62` | Followed, and turned into Best of 3 when the file is opened, as in the original. No window |
-| Property WinNeededForMedal | `judoshiai/properties.c:206` |  | `internal/shiai/medals.go` | Followed when it is in the file, but there is no window for changing it. F-3 |
-| Property SeededToFixedPlaces | `judoshiai/properties.c:212` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
-| Property SeededDontGetAutomaticByes | `judoshiai/properties.c:218` |  | `internal/shiai/draw.go:388` | Followed when it is in the file, but there is no window for changing it |
-| Property UseFirstPlacesOnly | `judoshiai/properties.c:224` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
-| Property GoldenScoreWinGives1Point | `judoshiai/properties.c:237` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2017 | `judoshiai/properties.c:243` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2018 | `judoshiai/properties.c:250` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2025 | `judoshiai/properties.c:257` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat1 | `judoshiai/properties.c:264` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat2 | `judoshiai/properties.c:271` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat3 | `judoshiai/properties.c:278` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat4 | `judoshiai/properties.c:285` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat5 | `judoshiai/properties.c:292` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat6 | `judoshiai/properties.c:299` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
-| Property DPool2CarriedForwardPoints | `judoshiai/properties.c:306` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
-| Property TwoPoolBronzes | `judoshiai/properties.c:312` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it. Together with the medal rule: F-3 |
-| Property Resolve3WayTiesByScoreType | `judoshiai/properties.c:318` |  | `internal/shiai/pool.go:459` | Followed when it is in the file, but there is no window for changing it |
-| Property Resolve3WayTiesByTime | `judoshiai/properties.c:324` |  | `internal/shiai/pool.go:460` | Followed when it is in the file, but there is no window for changing it |
-| Property Resolve3WayTiesByWeights | `judoshiai/properties.c:330` |  | `internal/shiai/pool.go:461` | Followed when it is in the file, but there is no window for changing it |
-| Property TieBreakerDetected | `judoshiai/properties.c:336` |  | `internal/shiai/day.go:273` | Followed when it is in the file, but there is no window for changing it |
-| Property MixPoolMatchesIntoRounds | `judoshiai/properties.c:342` |  | `internal/shiai/desk.go:285` | Followed when it is in the file, but there is no window for changing it |
-| Property SwitchGis | `judoshiai/properties.c:348` |  | `internal/shiai/pool.go:201` | Followed when it is in the file, but there is no window for changing it |
-| Property GradeNames | `judoshiai/properties.c:354` |  | `internal/shiai/contest.go:920` | Followed when it is in the file, but there is no window for changing it |
-| Property CatOpts | `judoshiai/properties.c:361` |  | `internal/shiai/pool.go:71` | Exceptions for an age group. Followed. No window for changing it |
-| Property UseConf2 | `judoshiai/properties.c:368` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
-| Property IpponValue | `judoshiai/properties.c:374` |  | `internal/shiai/pool.go:130` | Followed when it is in the file, but there is no window for changing it |
-| Property WazaariValue | `judoshiai/properties.c:380` |  | `internal/shiai/pool.go:132` | Followed when it is in the file, but there is no window for changing it |
-| Property YukoValue | `judoshiai/properties.c:386` |  | `internal/shiai/pool.go:135` | Followed when it is in the file, but there is no window for changing it |
-| Property HanteiValue | `judoshiai/properties.c:392` |  | `internal/shiai/pool.go:140` | Followed when it is in the file, but there is no window for changing it |
-| Property IpponValue2 | `judoshiai/properties.c:398` |  | `internal/shiai/pool.go:130` | Followed when it is in the file, but there is no window for changing it |
-| Property WazaariValue2 | `judoshiai/properties.c:404` |  | `internal/shiai/pool.go:132` | Followed when it is in the file, but there is no window for changing it |
-| Property YukoValue2 | `judoshiai/properties.c:410` |  | `internal/shiai/pool.go:135` | Followed when it is in the file, but there is no window for changing it |
-| Property HanteiValue2 | `judoshiai/properties.c:416` |  | `internal/shiai/pool.go:140` | Followed when it is in the file, but there is no window for changing it |
-| Property ExtraMatchInTeamsPointsTie | `judoshiai/properties.c:470` |  |  | Team events |
-| Property IgnorePointsInTeamEvent | `judoshiai/properties.c:476` |  |  | Team events |
-| Property SkipUnnecessaryMatches | `judoshiai/properties.c:482` |  |  | Team events |
-| Property ExtraMatchGoldenScore | `judoshiai/properties.c:490` |  |  | Team events |
-| Property ExtraMatchIfOneCompMissing | `judoshiai/properties.c:497` |  |  | Team events |
-| Property Colors | `judoshiai/properties.c:505` |  |  | Kept in the file, not used and cannot be changed |
-| Property KeepLosersPoints | `judoshiai/properties.c:512` |  | `internal/shiai/pool.go:321` | Followed when it is in the file, but there is no window for changing it |
+| Property ExtraMatchInTeamsPointsTie | `judoshiai/properties.c:470` |  |  | Can be set in the window and is saved. Followed when team events are built |
+| Property IgnorePointsInTeamEvent | `judoshiai/properties.c:476` |  |  | Can be set in the window and is saved. Followed when team events are built |
+| Property SkipUnnecessaryMatches | `judoshiai/properties.c:482` |  |  | Can be set in the window and is saved. Followed when team events are built |
+| Property ExtraMatchGoldenScore | `judoshiai/properties.c:490` |  |  | Can be set in the window and is saved. Followed when team events are built |
+| Property ExtraMatchIfOneCompMissing | `judoshiai/properties.c:497` |  |  | Can be set in the window and is saved. Followed when team events are built |
 
-### The file .shi: B, built, compared with the code (14)
+### The file .shi: B, built, compared with the code (49)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -433,7 +398,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Gives an older file the columns it lacks | `judoshiai/db.c:538` |  | `internal/shiai/file.go:138` | TestOldFile |
 | Property Competition | `judoshiai/properties.c:158` |  | `internal/shiai/print.go:110` |  |
 | Property Date | `judoshiai/properties.c:165` |  | `internal/shiai/print.go:110` |  |
-| Property DateFormat | `judoshiai/properties.c:170` |  | `internal/shiai/given.go:183` | Read, and the first one is written; cannot be chosen in our window |
+| Property DateFormat | `judoshiai/properties.c:170` |  | `internal/shiai/given.go:183` | Followed, and chosen in the window |
 | Property Place | `judoshiai/properties.c:175` |  | `internal/shiai/print.go:111` |  |
 | Property Time | `judoshiai/properties.c:180` |  | `internal/shiai/print.go:76` |  |
 | Property NumTatamis | `judoshiai/properties.c:185` |  | `internal/shiai/contest.go:710` |  |
@@ -443,6 +408,41 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Table matches, 15 columns | `judoshiai/db.c:101` |  | `internal/shiai/file.go:57` | Same columns in the same order |
 | Table info, 2 columns | `judoshiai/db.c:120` |  | `internal/shiai/file.go:61` | Same columns in the same order |
 | Table catdef, 14 columns | `judoshiai/db.c:126` |  | `internal/shiai/file.go:62` | Same columns in the same order |
+| Property WinNeededForMedal | `judoshiai/properties.c:206` |  | `internal/shiai/medals.go` | Followed, and changed in the window. F-3 |
+| Property SeededToFixedPlaces | `judoshiai/properties.c:212` |  | `internal/shiai/pool.go:62` | Followed, and changed in the window |
+| Property SeededDontGetAutomaticByes | `judoshiai/properties.c:218` |  | `internal/shiai/draw.go:388` | Followed, and changed in the window |
+| Property UseFirstPlacesOnly | `judoshiai/properties.c:224` |  | `internal/shiai/pool.go:62` | Followed, and changed in the window |
+| Property GoldenScoreWinGives1Point | `judoshiai/properties.c:237` |  | `internal/shiai/pool.go:62` | Followed, and changed in the window |
+| Property Rules2017 | `judoshiai/properties.c:243` |  | `internal/shiai/pool.go:62` | Followed, and changed in the window |
+| Property Rules2018 | `judoshiai/properties.c:250` |  | `internal/shiai/pool.go:62` | Followed, and changed in the window |
+| Property Rules2025 | `judoshiai/properties.c:257` |  | `internal/shiai/pool.go:63` | Followed, and changed in the window |
+| Property DefaultCat1 | `judoshiai/properties.c:264` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DefaultCat2 | `judoshiai/properties.c:271` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DefaultCat3 | `judoshiai/properties.c:278` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DefaultCat4 | `judoshiai/properties.c:285` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DefaultCat5 | `judoshiai/properties.c:292` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DefaultCat6 | `judoshiai/properties.c:299` |  | `internal/shiai/rules.go:425` | Followed, and changed in the window |
+| Property DPool2CarriedForwardPoints | `judoshiai/properties.c:306` |  | `internal/shiai/pool.go:63` | Followed, and changed in the window |
+| Property TwoPoolBronzes | `judoshiai/properties.c:312` |  | `internal/shiai/pool.go:63` | Followed, and changed in the window. Together with the medal rule: F-3 |
+| Property Resolve3WayTiesByScoreType | `judoshiai/properties.c:318` |  | `internal/shiai/pool.go:459` | Followed, and changed in the window |
+| Property Resolve3WayTiesByTime | `judoshiai/properties.c:324` |  | `internal/shiai/pool.go:460` | Followed, and changed in the window |
+| Property Resolve3WayTiesByWeights | `judoshiai/properties.c:330` |  | `internal/shiai/pool.go:461` | Followed, and changed in the window |
+| Property TieBreakerDetected | `judoshiai/properties.c:336` |  | `internal/shiai/day.go:273` | Followed, and changed in the window |
+| Property MixPoolMatchesIntoRounds | `judoshiai/properties.c:342` |  | `internal/shiai/desk.go:285` | Followed, and changed in the window |
+| Property SwitchGis | `judoshiai/properties.c:348` |  | `internal/shiai/pool.go:201` | Followed, and changed in the window |
+| Property GradeNames | `judoshiai/properties.c:354` |  | `internal/shiai/contest.go:920` | Followed, and changed in the window |
+| Property CatOpts | `judoshiai/properties.c:361` |  | `internal/shiai/pool.go:71` | Exceptions for an age group. Followed. Changed in the window |
+| Property UseConf2 | `judoshiai/properties.c:368` |  | `internal/shiai/pool.go:63` | Followed, and changed in the window |
+| Property IpponValue | `judoshiai/properties.c:374` |  | `internal/shiai/pool.go:130` | Followed, and changed in the window |
+| Property WazaariValue | `judoshiai/properties.c:380` |  | `internal/shiai/pool.go:132` | Followed, and changed in the window |
+| Property YukoValue | `judoshiai/properties.c:386` |  | `internal/shiai/pool.go:135` | Followed, and changed in the window |
+| Property HanteiValue | `judoshiai/properties.c:392` |  | `internal/shiai/pool.go:140` | Followed, and changed in the window |
+| Property IpponValue2 | `judoshiai/properties.c:398` |  | `internal/shiai/pool.go:130` | Followed, and changed in the window |
+| Property WazaariValue2 | `judoshiai/properties.c:404` |  | `internal/shiai/pool.go:132` | Followed, and changed in the window |
+| Property YukoValue2 | `judoshiai/properties.c:410` |  | `internal/shiai/pool.go:135` | Followed, and changed in the window |
+| Property HanteiValue2 | `judoshiai/properties.c:416` |  | `internal/shiai/pool.go:140` | Followed, and changed in the window |
+| Property Colors | `judoshiai/properties.c:505` |  | `internal/shiai/properties.go` | Followed, and changed in the window. D-141 |
+| Property KeepLosersPoints | `judoshiai/properties.c:512` |  | `internal/shiai/pool.go:321` | Followed, and changed in the window |
 
 ### The file .shi: A, the same, compared (8)
 
@@ -898,8 +898,8 @@ Every key the programs save in their own files. They say again what is in the ta
 
 | Program | Status | Keys | Why |
 | --- | --- | --- | --- |
-| judoshiai | B | `autoarrange`, `automatic_sheet_update`, `drawsystem`, `gdprcatage`, `gdprcompage`, `language`, `printlanguagestr`, `showcolumns` | kept in our own settings |
-| judoshiai | C | `alphatatami`, `mirror`, `beltcolors`, `gradevisible`, `weightvisible`, `poolstyle`, `printheaders`, `logofile`, `sheetfont`, `svgdir`, `printsvg`, `clubtext`, `namelayout`, `showcolors`, `customdir`, `medalmatchdelays`, `medalmatchtatamis`, `serialbaudrate`, `serialdevice`, `serialtype`, `ftppassword`, `ftppath`, `ftpport`, `ftpproto`, `ftpserver`, `ftpuser`, `sshprivkeyfile`, `sshpubkeyfile`, `webpassword` | with its grey row in the menu, or port 8088 |
+| judoshiai | B | `autoarrange`, `automatic_sheet_update`, `drawsystem`, `gdprcatage`, `gdprcompage`, `language`, `printlanguagestr`, `showcolors`, `showcolumns` | kept in our own settings |
+| judoshiai | C | `alphatatami`, `mirror`, `beltcolors`, `gradevisible`, `weightvisible`, `poolstyle`, `printheaders`, `logofile`, `sheetfont`, `svgdir`, `printsvg`, `clubtext`, `namelayout`, `customdir`, `medalmatchdelays`, `medalmatchtatamis`, `serialbaudrate`, `serialdevice`, `serialtype`, `ftppassword`, `ftppath`, `ftpport`, `ftpproto`, `ftpserver`, `ftpuser`, `sshprivkeyfile`, `sshpubkeyfile`, `webpassword` | with its grey row in the menu, or port 8088 |
 | judoshiai | D | `clubabbr`, `ordercompcol` | see the rows about club names and columns |
 | judoshiai | E | `nodeipaddress`, `win_x_pos`, `win_y_pos`, `win_width`, `win_height` | not needed: the browser, or a hidden menu |
 | judotimer | B | `color`, `confirmmatch`, `displayfont`, `displaylayout`, `fullscreen`, `judogicontrol`, `language`, `namelayout`, `nodeipaddress`, `notexts`, `rules`, `showcompetitornames`, `stopippon`, `tatami` | kept for each screen |

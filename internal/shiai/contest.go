@@ -738,42 +738,6 @@ type General struct {
 	Place string `json:"place"`
 	Time  string `json:"time"`
 	Mats  int32  `json:"mats"`
-	// System is given when the rules shall be those of another drawing system: Initialize, Reset to, Apply.
-	System *int `json:"system,omitempty"`
-}
-
-// SetGeneral saves it.
-func (c *Contest) SetGeneral(g General) error {
-	if _, err := time.Parse(time.DateOnly, g.Date); g.Date != "" && err != nil {
-		return Problem{"The date is not right", ""}
-	}
-	if g.Mats < 1 || g.Mats > mostMats {
-		return Problem{"The number of mats is not right", ""}
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if err := c.fresh(); err != nil {
-		return err
-	}
-	info := map[string]string{}
-	if g.System != nil {
-		if *g.System < 0 || *g.System >= len(Systems) {
-			return Problem{"No such system", ""}
-		}
-		info = c.reset(*g.System)
-	}
-	for k, v := range map[string]string{"Competition": clean(g.Name, 200), "Date": g.Date, "Place": clean(g.Place, 200),
-		"Time": clean(g.Time, 40), "NumTatamis": strconv.Itoa(int(g.Mats))} {
-		info[k] = v
-	}
-	if c.data.Info["DateFormat"] == "" { // the first in the list, as after OK in JudoShiai
-		info["DateFormat"] = "%Y-%M-%D"
-	}
-	err := c.save(Change{Info: info})
-	if err == nil && g.System != nil {
-		c.draw = *g.System
-	}
-	return err
 }
 
 // What JudoShiai sets when the rules are reset. The points for ippon and the rest are left as they are.
@@ -794,10 +758,7 @@ func (c *Contest) reset(draw int) map[string]string {
 	if draw == drawFinnish {
 		new["UseIjfPoints"] = "1"
 	}
-	three := slices.ContainsFunc(c.data.fights, func(f fight) bool {
-		return slices.ContainsFunc(c.data.Categories, func(k Category) bool { return k.Index == f.category && k.System == 11 })
-	})
-	if three { // a drawn best of three keeps its sides
+	if c.bestOf3Drawn() { // a drawn best of three keeps its sides
 		delete(new, "SwitchGis")
 	}
 	return new
@@ -811,8 +772,9 @@ func (c *Contest) Classes() []Class {
 }
 
 // ResetClasses gives the ages and weights of a drawing system. The categories there are and the
-// athletes in them stay, as in JudoShiai.
-func (c *Contest) ResetClasses(draw int) error {
+// athletes in them stay, as in JudoShiai. year is the rules chosen in the window under this one, not saved yet: how long a
+// hold has to be follows them. The drawing system itself changes with the window under this one.
+func (c *Contest) ResetClasses(draw int, year map[string]string) error {
 	if draw < 0 || draw >= len(Systems) {
 		return Problem{"No such system", ""}
 	}
@@ -821,12 +783,15 @@ func (c *Contest) ResetClasses(draw int) error {
 	if err := c.fresh(); err != nil {
 		return err
 	}
-	err := c.save(Change{Classes: classesOf(draw, func(item string) string { return c.data.info(c.draw, item) })})
-	if err == nil {
-		c.draw = draw
-		c.changed()
+	if err := c.save(Change{Classes: classesOf(draw, func(item string) string {
+		if v, ok := year[item]; ok {
+			return v
+		}
+		return c.data.info(c.draw, item)
+	})}); err != nil {
+		return err
 	}
-	return err
+	return c.reorder()
 }
 
 // classesOf are the ages and weights of a drawing system. How long a hold has to be follows the rules, but
@@ -862,7 +827,7 @@ func (c *Contest) General() General {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	i := c.data.Info
-	return General{i["Competition"], i["Date"], i["Place"], i["Time"], c.mats(), nil}
+	return General{Name: i["Competition"], Date: i["Date"], Place: i["Place"], Time: i["Time"], Mats: c.mats()}
 }
 
 /* for the screens */
@@ -875,6 +840,7 @@ type List struct {
 	Grades     []string  `json:"grades"`
 	Systems    []Wanted  `json:"systems"`
 	Removed    int       `json:"removed"`
+	Colors     []string  `json:"colors"` // 16 for categories, 8 for rounds and one for each of the other kinds
 	Categories []CatRow  `json:"cats"`
 	People     []ManyRow `json:"people"`
 }
@@ -892,6 +858,7 @@ type CatRow struct {
 	Team   bool   `json:"team"`
 	Short  bool   `json:"short,omitempty"` // drawn before all of its competitors came
 	Paper  bool   `json:"paper,omitempty"` // its sheet is printed
+	Color  string `json:"color"`
 }
 
 // ManyRow is an athlete in the list.
@@ -969,7 +936,7 @@ func (c *Contest) List() List {
 	remember := c.extra().Weigh
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
+	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Colors: c.data.palette(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
 	count := map[string]int32{}
 	is := c.statuses()
 	place, drawn, real := c.places(), map[int32]bool{}, map[string]bool{}
@@ -1013,7 +980,7 @@ func (c *Contest) List() List {
 		s, n := is[k.Index], count[k.Name]
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
 			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0,
-			Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index]}
+			Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index], Color: k.shade()}
 		switch {
 		case k.Deleted&poolTie != 0 || c.tie(k):
 			r.Is = "tie"

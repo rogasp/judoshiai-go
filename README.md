@@ -58,7 +58,7 @@ tools/go.sh build -o judoshiai-go .    # Go in a container. With your own Go: go
 
 Open <http://localhost:4390>. The demo has made-up athletes and matches that play by themselves, and
 saves nothing. On the scale, try the IDs T-1, T-2, T-3, T-42 and T-81. In the judogi
-control, try T-100, T-101 and up.
+control, choose a mat first, under Preferences.
 
 In the hall:
 

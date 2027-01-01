@@ -83,6 +83,23 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		reply(w, nil)
 	})
+	get("properties", func(w http.ResponseWriter, _ *http.Request) {
+		if c := o.Main.Contest(); c != nil {
+			reply(w, c.Properties())
+			return
+		}
+		reply(w, nil)
+	})
+	get("preset", func(w http.ResponseWriter, r *http.Request) {
+		draw, err := strconv.Atoi(r.URL.Query().Get("system"))
+		if c := o.Main.Contest(); c != nil && err == nil {
+			if info, err := c.Preset(draw); err == nil {
+				reply(w, info)
+				return
+			}
+		}
+		reply(w, nil)
+	})
 	get("general", func(w http.ResponseWriter, _ *http.Request) {
 		if c := o.Main.Contest(); c != nil {
 			reply(w, c.General())
@@ -91,9 +108,10 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		reply(w, nil)
 	})
 	get("log", func(w http.ResponseWriter, _ *http.Request) { reply(w, o.Main.Log()) })
-	get("classes", func(w http.ResponseWriter, _ *http.Request) {
+	get("classes", func(w http.ResponseWriter, r *http.Request) {
 		if c := o.Main.Contest(); c != nil {
-			reply(w, c.Classes())
+			category, _ := strconv.ParseInt(r.URL.Query().Get("cat"), 10, 32)
+			reply(w, c.Ages(int32(category)))
 			return
 		}
 		reply(w, nil)
@@ -292,11 +310,31 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		defer o.Main.Again()
 		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Still = !r.On; return nil })
 	}))
-	set("general", contest(o, func(c *shiai.Contest, r shiai.General) (any, error) {
-		return nil, errors.Join(c.SetGeneral(r), remember(o, c.Draw()))
+	set("properties", contest(o, func(c *shiai.Contest, r struct {
+		System *int
+		Set    map[string]string
+	}) (any, error) {
+		said, err := c.SetProperties(r.System, r.Set)
+		return map[string]string{"said": said}, errors.Join(err, remember(o, c.Draw()))
 	}))
-	set("classes", contest(o, func(c *shiai.Contest, r struct{ System int }) (any, error) {
-		return nil, errors.Join(c.ResetClasses(r.System), remember(o, c.Draw()))
+	// The ages and weights: all of them again, or only those that were changed.
+	set("classes", contest(o, func(c *shiai.Contest, r struct {
+		System  *int
+		Rules   map[string]string
+		Changes []shiai.AgeChange
+		Options *string
+		Alone   bool
+	}) (any, error) {
+		if r.System == nil {
+			return nil, c.SetAges(r.Changes, r.Options, r.Alone)
+		}
+		return nil, errors.Join(c.ResetClasses(*r.System, r.Rules), remember(o, c.Draw()))
+	}))
+	set("paint", contest(o, func(c *shiai.Contest, r struct {
+		List  []int32
+		Color string
+	}) (any, error) {
+		return nil, c.Paint(r.List, r.Color)
 	}))
 }
 

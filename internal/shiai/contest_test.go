@@ -177,10 +177,10 @@ func TestCategories(t *testing.T) {
 	if n != 1 || len(c.List().Categories) != 1 { // Egen
 		t.Errorf("%d removed, left %+v", n, c.List().Categories)
 	}
-	said(t, c.SetGeneral(General{Mats: 0}), "The number of mats is not right")
-	said(t, c.SetGeneral(General{Mats: 2, Date: "1 maj"}), "The date is not right")
-	g := General{"Cup", "2026-05-01", "Hallen", "09:00", 5, nil}
-	ok(t, c.SetGeneral(g))
+	said(t, set(c, General{Mats: 0}, nil), "The number of mats is not right")
+	said(t, set(c, General{Mats: 2, Date: "1 maj"}, nil), "The date is not right")
+	g := General{"Cup", "2026-05-01", "Hallen", "09:00", 5}
+	ok(t, set(c, g, nil))
 	if c.General() != g {
 		t.Error(c.General())
 	}
@@ -532,7 +532,7 @@ func TestReset(t *testing.T) {
 			t.Fatal("not Swedish")
 		}
 	}
-	ok(t, c.SetGeneral(General{Name: "X", Mats: 5, System: &finnish}))
+	ok(t, set(c, General{Name: "X", Mats: 5}, &finnish))
 	i := c.data.Info
 	if i["DefaultCat4"] != "0 8 0 3 0" || i["UseIjfPoints"] != "1" || i["IpponValue"] != "200" || i["NumTatamis"] != "5" || i["Competition"] != "X" || c.Draw() != finnish {
 		t.Error(i)
@@ -540,7 +540,7 @@ func TestReset(t *testing.T) {
 	if c.data.Classes[0].Name == "M" {
 		t.Error("the ages and weights have a button of their own")
 	}
-	ok(t, c.ResetClasses(finnish))
+	ok(t, c.ResetClasses(finnish, nil))
 	if !slices.ContainsFunc(c.data.Classes, func(k Class) bool { return k.Name == "M" }) || slices.ContainsFunc(c.data.Classes, func(k Class) bool { return k.Name == "H" }) {
 		t.Error(c.data.Classes)
 	}
@@ -556,12 +556,12 @@ func TestReset(t *testing.T) {
 	canadian := 13
 	c.data.Categories = append(c.data.Categories, Category{Index: 10099, Name: "Z", System: 11})
 	c.data.fights = append(c.data.fights, fight{category: 10099})
-	ok(t, c.SetGeneral(General{Mats: 5, System: &canadian}))
+	ok(t, set(c, General{Mats: 5}, &canadian))
 	if c.data.Info["SwitchGis"] != "0" || c.data.Info["SeededDontGetAutomaticByes"] != "1" {
 		t.Error("the sides of a drawn best of three")
 	}
 	none := 14
-	said(t, c.SetGeneral(General{Mats: 5, System: &none}), "No such system")
-	said(t, c.ResetClasses(-1), "No such system")
-	ok(t, c.ResetClasses(swedish))
+	said(t, set(c, General{Mats: 5}, &none), "No such system")
+	said(t, c.ResetClasses(-1, nil), "No such system")
+	ok(t, c.ResetClasses(swedish, nil))
 }

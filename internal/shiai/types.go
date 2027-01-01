@@ -165,5 +165,6 @@ type Extras struct {
 	Rest   bool `json:"rest"`   // the rest is counted down on the tab Matches (deviation D-61)
 	Site   bool `json:"site"`   // a new page with the results, for phones too (deviation D-73)
 	Online bool `json:"online"` // the results are shown on the web while the competition goes on (deviation D-79)
+	Rules  bool `json:"rules"`  // what the rules of a year mean is told in the properties (deviation D-142)
 	Weigh  bool `json:"weigh"`  // the scale asks when the category is wrong, and the list shows who has moved or has to
 }
