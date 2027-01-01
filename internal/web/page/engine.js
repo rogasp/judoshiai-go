@@ -31,6 +31,14 @@ const fresh = () => ({
   past: [],
 });
 
+// Whether the first and the second row before the match have the sign for a judogi that is not approved. The sign
+// follows the athlete when the sides are switched.
+// deviation D-89
+export function signs(s) {
+  const missing = s.control === null ? [false, false] : JUDOGI.map((ok) => !(s.control & ok));
+  return s.switched ? missing.reverse() : missing;
+}
+
 export class Engine {
   // emit(what, value): "result", "cancel" (the rest was cut short), "beep"
   constructor(emit = () => {}, state = {}) {

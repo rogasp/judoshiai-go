@@ -2,7 +2,7 @@
 // node --test tests/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Engine, FIRST, SECOND } from "../internal/web/page/engine.js";
+import { Engine, signs, FIRST, SECOND } from "../internal/web/page/engine.js";
 
 const match = (number = 1, more = {}) => ({ tatami: 1, category: 10001, number, minutes: 1 << 20, matchTime: 120, gsTime: 0, repTime: 0, restTime: 0,
   ippon: 20, wazaari: 10, yuko: 5, cat1: "U11-30", blue1: "Testlund\tHugo\tGER\tJC Musterstadt", white1: "Mönstergren\tTor\tSWE\tProvköping",
@@ -227,6 +227,14 @@ test("several golden scores: the last one's time as JudoTimer, or all of them (d
 });
 
 /* the judogi control */
+
+test("the sign is at the one who is not approved, also with the sides switched (deviation D-89)", () => {
+  const t = start({ judogi: true }, { flags: 0x800 });
+  assert.deepEqual(signs(t.e.s), [false, true]);
+  t.e.s.switched = true;
+  assert.deepEqual(signs(t.e.s), [true, false]);
+  assert.deepEqual(signs(start({}).e.s), [false, false]);
+});
 
 test("a sign is shown until both judogi are approved, when the control is required", () => {
   let t = start({ judogi: true });

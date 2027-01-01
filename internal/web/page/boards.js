@@ -2,7 +2,7 @@
 // What a clock looks like. The places and colours follow judotimer/main.c in JudoShiai, see NOTICE.
 const query = new URL(import.meta.url).search;
 const { make, _, own, lang } = await import("./common.js" + query);
-const { person, FIRST, SECOND } = await import("./engine.js" + query);
+const { person, signs, FIRST, SECOND } = await import("./engine.js" + query);
 
 export const white = "#fff";
 const YUKO = 2, IPPON = 4, LETTER = ["-", "", "Y", "W", "I"], WORD = ["", "", "Yuko", "Waza-ari", "Ippon", "Shido"];
@@ -262,7 +262,7 @@ export function past({ what, who: w, minus }) {
 /* the winner, and who is to fight: these fill the screen */
 // Who is not approved by the judogi control, when it is required. It blinks at the end of the row.
 // deviation D-88
-const unapproved = (s, w) => (s.control !== null && !(s.control & (((w === FIRST) !== s.switched) ? 0x800 : 0x2000))
+const unapproved = (s, w) => (signs(s)[w - 1]
   ? [make("img", { className: "ctl", src: w === FIRST ? "judogi-white.svg" : "judogi-blue.svg", alt: _("Judogi not approved") })] : []);
 const line = (part, background, color, ...texts) => {
   const e = make("div", { className: "l" }, ...texts.map((textContent) => make("span", { textContent })));

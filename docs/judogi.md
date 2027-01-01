@@ -14,7 +14,8 @@ right button on the matches asks for all of them again.
 
 The mark belongs to the match, not to the athlete: the judogi is controlled again before the next one. Scan again to
 correct a mark. An *OK* for the judogi at the scale counts as approved in every match. A *NOK* at the scale is not
-shown here.
+shown here. A mark made at the scale after the draw is seen when the matches are sent again, as in JudoShiai: use the
+right button on the matches.
 
 The program (`internal/judogi`) has one connection to the main program, as program type JUDOGI, for all the screens,
 and only while one of them is open. The main program can be JudoShiai or ours (`internal/shiai/judogi.go`), and ours
