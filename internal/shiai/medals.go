@@ -27,8 +27,10 @@ func (b book) results(k Category) []SheetEnd {
 		return known(list)
 	}
 	list := b.inOrder(p, k.Name)
+	need, two := b.isFor("WinNeededForMedal", k.Name), b.isFor("TwoPoolBronzes", k.Name)
 	for i := range list {
-		if at := p.place[i+1]; p.who[at] == nil || p.who[at].Deleted&HansokuMake != 0 || p.wins[at] == 0 && b.isFor("WinNeededForMedal", k.Name) {
+		// With two bronzes in a pool the first four are in the list also without a win, as in JudoShiai.
+		if at := p.place[i+1]; p.who[at] == nil || p.who[at].Deleted&HansokuMake != 0 || p.wins[at] == 0 && need && !(two && i < 4) {
 			list[i].Who = 0
 		}
 	}

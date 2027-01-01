@@ -207,9 +207,7 @@ func many(t *testing.T, before []byte, draw int, opened, played []string, lost .
 			a := p.athlete(e.Who)
 			got = append(got, fmt.Sprintf("%d %s %s", e.Place, a.First, a.Last))
 		}
-		if w := ends[k.Name]; !slices.Equal(got, w) && p.isFor("TwoPoolBronzes", k.Name) && p.isFor("WinNeededForMedal", k.Name) && p.ranked(k) != nil && len(w) > len(got) && slices.Equal(got, w[:len(got)]) {
-			d.known["F-3"]++
-		} else if !slices.Equal(got, w) {
+		if w := ends[k.Name]; !slices.Equal(got, w) {
 			d.add("results "+kindOf(k), "%s\n  got %q\n want %q", about(), got, w)
 		}
 		if k.System == 0 {

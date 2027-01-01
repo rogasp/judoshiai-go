@@ -30,7 +30,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 ## Faults found
 
-Found when the two were laid side by side, and corrected on the same day but for F-3.
+Found when the two were laid side by side, and corrected on the same day.
 
 - **F-1. Older files counted other points in a pool. Corrected 2027-01-01.** Older versions wrote the points for a win as a
   choice, such as `UsePts_10_7_5_1`. 4.4.2 turns that into `IpponValue` 20, `WazaariValue` 14 and `YukoValue` 10 when it opens the
@@ -41,8 +41,8 @@ Found when the two were laid side by side, and corrected on the same day but for
 - **F-2. *Medal only if a contest was won*, as an exception for one age group, was not followed. Corrected 2027-01-01.** The
   lists of results now follow the exception. The medal sheet does not, in either program: it asks for the whole
   competition only. Of two exceptions for the same rule only the first counts, as in the original.
-- **F-3. The same rule together with *Two pool bronzes*. A choice to make.** The lists of results are as they were. The medal sheet
-  follows the original since F-5. See the table below.
+- **F-3. The same rule together with *Two pool bronzes*. Corrected 2027-01-01.** The first four in a pool are then in the lists of results
+  with or without a win, as in the original. Ours left out those without a win. See the table below.
 - **F-4. "Three matches for two" in older files. Corrected 2027-01-01.** When the file is opened, a drawn category with two gets the system
   Best of 3 and the rule is turned off, as in 4.4.2. Categories that are not drawn, and exceptions for an age group, are left as they are.
   If such a category had been drawn with one match, both programs wait for two more that are not there.
@@ -63,20 +63,13 @@ Seen in JudoShiai 4.4.2.
 
 | The one without a win | Lists of results, paper and web | The sheet, paper and web | Medal sheet | File of the matches (CSV) |
 | --- | --- | --- | --- | --- |
-| Pool of 2, last | **2nd** | 2nd | no medal | no places at all |
-| Best of 3, last | **2nd** | 2nd | no medal | no places at all |
-| Pool of 3, last | **3rd** | 3rd | bronze | no places at all |
-| Pool of 4, last | **3rd** | 3rd | no medal | no places at all |
+| Pool of 2, last | 2nd | 2nd | no medal | no places at all |
+| Best of 3, last | 2nd | 2nd | no medal | no places at all |
+| Pool of 3, last | 3rd | 3rd | bronze | no places at all |
+| Pool of 4, last | 3rd | 3rd | no medal | no places at all |
 | Pool of 5, last | not in the list | 5th | no medal | no places at all |
 
-In ours everything is the same but the first column in bold: there the one without a win is not in the list. With only
-*Medal only if a contest was won* on, the original leaves them out of the list too, in every size. Both programs then agree.
-
-Until the choice is made, ours does not agree with itself in one case: the last one in a pool of 3 has a bronze on the medal sheet, as in
-the original, and is not in the list of results. Before 2027-01-01 ours gave no bronze there either.
-
-The choice: **(a)** as the original, so that the list has the first four with or without a win, or **(b)** as now, without them, with a number in
-deviations.md. With (b) the bronze in a pool of 3 has to be decided too.
+Ours is the same in every column. With only *Medal only if a contest was won* on, both programs leave the one without a win out of the list, in every size.
 
 ### How F-1 to F-5 were looked for
 
@@ -100,7 +93,7 @@ Six of them are in the repository and run with the other tests (TestManyAsRecord
 - Results by clock and by points, both out, hansoku-make on an athlete, every code for how a match ended, and competitions that were not finished.
 
 Not compared: other forms of knockout for 32, 64 and 128 than those above, team events, systems of one's own, the settings that are only for teams, the look of anything but the text on a sheet, and results that
-are changed after the next match is fought. Only the differences with a number in [deviations.md](deviations.md) (D-44, D-53, D-54, D-65, D-78 and D-91 to D-96) and F-3 are left out of the comparison.
+are changed after the next match is fought. Only the differences with a number in [deviations.md](deviations.md) (D-44, D-53, D-54, D-65, D-78 and D-91 to D-96) are left out of the comparison.
 
 A mat with a match in a team event or a system of one's own gets no matches at all in ours, for clocks and boards,
 until that match is fought or moved. That is known, but an organiser with one such category feels it on the whole mat.
@@ -280,7 +273,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Row menu: Show Sheet | `judoshiai/popup-menu.c:812` |  | `internal/web/page/main.js:546` | In the tab, U-03 |
 | Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | The names and medals are compared in TestManyAsRecorded, the look by eye; D-65, D-91, D-92. F-5, corrected |
 | Category properties: Reset to Defaults | `judoshiai/set-categories.c:1225` | Category Properties | `internal/shiai/contest.go:798` | TestReset |
-| Who gets a place in the results | `judoshiai/write-results.c:416` |  | `internal/shiai/medals.go` | TestManyAsRecorded. Differs in one case, which waits for a choice: F-3 |
+| Who gets a place in the results | `judoshiai/write-results.c:416` |  | `internal/shiai/medals.go` | TestManyAsRecorded |
 | Schedule on paper | `judoshiai/print.c:1614` |  | `internal/shiai/schedule.go:4` | D-67 |
 | Statistics in the results | `judoshiai/write-results.c:41` | Online Results | `internal/shiai/site.go:164` | Part of the 557 files. Which columns are chosen in the tab Statistics, not built |
 | Row menu: Expand All and Collapse All | `judoshiai/popup-menu.c:707` |  | `internal/web/page/main.js:540` |  |
