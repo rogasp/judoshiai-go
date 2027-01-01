@@ -109,11 +109,14 @@ func connect(path string) (*file, error) {
 
 func (f *file) Close() error { return errors.Join(f.conn.Close(), f.db.Close()) }
 
-// OpenFile opens a .shi file. An older one gets the columns it lacks, as when JudoShiai opens it.
-func OpenFile(path string) (Store, error) { return openFile(path, func(string) error { return nil }) }
+// OpenFile opens a .shi file to see what is in it. An older one gets the columns it lacks, as when JudoShiai opens it.
+func OpenFile(path string) (Store, error) {
+	return openFile(path, -1, func(string) error { return nil })
+}
 
-// openFile lets copied take the file as it was, before anything is written.
-func openFile(path string, copied func(string) error) (Store, error) {
+// openFile lets copied take the file as it was, before anything is written. With a drawing system the settings are made
+// complete, as JudoShiai does each time it opens a competition.
+func openFile(path string, draw int, copied func(string) error) (Store, error) {
 	if s, err := os.Stat(path); err != nil {
 		return nil, err
 	} else if s.IsDir() {
@@ -132,7 +135,11 @@ func openFile(path string, copied func(string) error) (Store, error) {
 		f.Close()
 		return nil, fmt.Errorf("no copy: %w", err)
 	}
-	if err := f.upgrade(); err != nil {
+	err = f.upgrade()
+	if err == nil && draw >= 0 {
+		err = f.complete(draw)
+	}
+	if err != nil {
 		f.Close()
 		return nil, fmt.Errorf("not a competition from JudoShiai: %w", err)
 	}

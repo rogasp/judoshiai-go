@@ -326,8 +326,8 @@ func (s *site) results() {
 		if !k.ours() {
 			continue
 		}
-		for i, o := range s.printer.book.order(k) {
-			if a := s.athlete(o.Who); a != nil && i < 8 && (s.given || s.counts(k, a)) {
+		for i, o := range s.printer.book.results(k) {
+			if s.athlete(o.Who) != nil && i < 8 {
 				s.ends[k.Index] = append(s.ends[k.Index], o)
 				s.place[o.Who] = o.Place
 			}

@@ -94,7 +94,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-75 | Results | *Automatic Web Page Update* renews the sheets, the next matches and the files for the coaches. The lists of results, competitors and medals are as they were until *Print All* is chosen again | All of it is renewed, about a second after a change. Only files that have changed are written, and each one is replaced whole. It stops when another competition is opened | fault | 2026-12-31 |
 | D-76 | Results | Touching a name on a sheet does not work the first time the pages are written, nor on the second page of a sheet, and without statistics *Matches* under a sheet leads nowhere | It works on every page of a sheet, and the link is there when its page is | fault | 2026-12-31 |
 | D-77 | Results | Anything can be written as an extra link | Only web addresses: a script in a link would run for whoever presses it | fault | 2026-12-31 |
-| D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
+| D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then. When it is fought the score is there and at the ring | Empty until the match is fought | fault | 2026-12-31 |
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
 | D-81 | Judogi control | A place where nobody is known yet is yellow, as if it were chosen, when nobody is chosen | Only the one who is chosen is yellow | fault | 2027-01-01 |
@@ -106,6 +106,13 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
 | D-88 | Clock | A picture of a judogi with a line through it blinks when the control is required and an athlete is not approved | The same sign, drawn by us. It is still on a screen that is set to show less motion | browser | 2027-01-01 |
 | D-89 | Clock | The sign for a judogi that is not approved stays on its row when the sides are switched and the names change places, so it is shown at the wrong athlete | It follows the athlete | fault | 2027-01-01 |
+| D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team event, a team, or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
+| D-91 | Results | In Best of 3 the second has no silver on the medal sheet when both matches were won with TT, two throws for waza-ari: the sheet has that number down as "did not go on". The list of results has the second | Only KG counts as "did not go on" | fault | 2027-01-01 |
+| D-92 | Results | When both are out in the final, the medal sheet gives gold to one of them and silver to the other, and after a semifinal where both were out a medal can go to someone who was not third, or to the same person twice. The lists of results do not | Both from the final have silver, as on the sheet, and the bronzes are those in the results | fault | 2027-01-01 |
+| D-93 | Sheets | *No Repechage* with 33 to 64: on the sheet the two from the final are also the two thirds, and those who lost the semifinals come under them | The thirds are those who lost the semifinals, as in the lists of results | fault | 2027-01-01 |
+| D-94 | Sheets | After four pools, numbers of other matches stand under some of the lines on the last page | No such numbers | fault | 2027-01-01 |
+| D-95 | Main program | Some athletes never get their rest between matches: the program cannot find when they last had one. Which ones depends on the names in the competition. With made-up names, one competition in four had such athletes | Everybody gets the rest that is set for the category | fault | 2027-01-01 |
+| D-96 | Sheets | When both are out in a semifinal and there is no repechage, or the *modified* one, their names are written under the table of results, without a place. The lists of results do not have them | Not written there | fault | 2027-01-01 |
 | D-110 | Scale | One scale for each JudoWeight, on its own computer | The scale belongs to the screen where *In Use* is ticked, and that can be a tablet: the cable is in the computer that runs the program. Each screen can have a port of its own. If two want the same one, the last one gets it and the other one says so. The port can be chosen only on that computer, or with the password if there is one | several devices | 2027-01-01 |
 | D-111 | Scale, main program | Says nothing when the port cannot be opened. If the cable has been out the scale is dead until the dialog is opened again, the last weight stays on the button, and the program uses a whole processor | Says what is wrong under the weight, shows `---`, and goes on by itself when the cable is back | fault | 2027-01-01 |
 | D-112 | Scale, main program | Opens whatever is written as *Device* | Only names of serial ports: `COM1`, `/dev/ttyUSB0`, `/dev/serial/by-id/...` and such. The name comes from a web page, and must not open any other file. `COM10` and higher work as they are | several devices | 2027-01-01 |
@@ -128,10 +135,12 @@ The newest first. A number is never used again.
 ### 2027-01-01
 
 - D-130 to D-135 new, found when the info board was laid beside the real JudoInfo, one screen at a time. The numbers
-  between are kept for other parts.
+  between are not used.
 - D-110 to D-117 new, with the cable to the scale, the labels and changing competitors at the scale. The numbers between
-  are kept for other parts.
+  are not used.
 - D-81 to D-89 new, with the judogi control. D-07 is for it too.
+- D-90 to D-96 new, found when JudoShiai was run with many random competitions and settings. D-91 to D-96 are faults of
+  the original, in the medal sheet, on sheets and in the rest between matches, D-90 protects what this program cannot make again.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31
