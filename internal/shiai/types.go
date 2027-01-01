@@ -163,14 +163,15 @@ type Settings struct {
 
 // Extras are what JudoShiai does not have. All of it is off until someone turns it on.
 type Extras struct {
-	Bar    bool `json:"bar"`    // search while typing, and only those without a weight (deviation D-40)
-	Count  bool `json:"count"`  // how many of a category are weighed (deviation D-41)
-	Place  bool `json:"place"`  // the place has a column of its own (deviation D-51)
-	Rest   bool `json:"rest"`   // the rest is counted down on the tab Matches (deviation D-61)
-	Site   bool `json:"site"`   // a new page with the results, for phones too (deviation D-73)
-	Online bool `json:"online"` // the results are shown on the web while the competition goes on (deviation D-79)
-	Rules  bool `json:"rules"`  // what the rules of a year mean is told in the properties (deviation D-142)
-	Log    bool `json:"log"`    // everything that is changed is logged, with the program and the screen (deviation D-149)
-	Check  bool `json:"check"`  // a warning in the database check opens the competitor (deviation D-150)
-	Weigh  bool `json:"weigh"`  // the scale asks when the category is wrong, and the list shows who has moved or has to
+	Bar     bool `json:"bar"`     // search while typing, and only those without a weight (deviation D-40)
+	Count   bool `json:"count"`   // how many of a category are weighed (deviation D-41)
+	Place   bool `json:"place"`   // the place has a column of its own (deviation D-51)
+	Rest    bool `json:"rest"`    // the rest is counted down on the tab Matches (deviation D-61)
+	Site    bool `json:"site"`    // a new page with the results, for phones too (deviation D-73)
+	Online  bool `json:"online"`  // the results are shown on the web while the competition goes on (deviation D-79)
+	Rules   bool `json:"rules"`   // what the rules of a year mean is told in the properties (deviation D-142)
+	Log     bool `json:"log"`     // everything that is changed is logged, with the program and the screen (deviation D-149)
+	Check   bool `json:"check"`   // a warning in the database check opens the competitor (deviation D-150)
+	Several bool `json:"several"` // other computers work in the same competition and can take it over (deviation D-151)
+	Weigh   bool `json:"weigh"`   // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

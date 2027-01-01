@@ -41,6 +41,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - *Förklara reglerna*: ett frågetecken vid 2017, 2018 och 2025 berättar vad reglerna innebär, och påminner om att klockan har ett eget val (D-142).
 - *Utökad logg*: allt som ändras, från vad till vad, i vilket program och från vilken enhet. Med sök, filter och sortering (D-149).
 - *Öppna från kontrollen*: tryck på en varning i *Validera databas* för att öppna den tävlande (D-150).
+- *Flera huvudprogram*: flera datorer arbetar i samma tävling. En är huvuddator och har filen, de andra får kopior hela tiden och kan ta över om den stannar. Det sker aldrig av sig självt, och den gamla huvuddatorn stänger tävlingen när den kommer tillbaka (D-151 till D-154).
 - Visa resultaten på nätet medan tävlingen pågår, på CompDesks livesida. Kräver ett konto (D-79). Standardsidor som ser ut som JudoShiais är förberedda men går inte att välja än (D-80).
 
 ## 2026-12-31

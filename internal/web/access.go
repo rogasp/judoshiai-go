@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"judoshiaigo/internal/several"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/weigh"
 )
@@ -37,14 +38,21 @@ type access struct {
 	host *weigh.Host
 	main *shiai.Host
 	demo bool
+	// other main programs, nil without them
+	several *several.Keeper
 
 	mu       sync.Mutex // held while a password is checked: one at a time
-	sessions map[[32]byte]time.Time
+	sessions map[[32]byte]session
 	wrong    []time.Time
 }
 
+type session struct {
+	until time.Time
+	node  string // another main program (deviation D-151), empty for a screen
+}
+
 func newAccess(o Options) *access {
-	return &access{host: o.Host, main: o.Main, demo: o.Demo, sessions: map[[32]byte]time.Time{}}
+	return &access{host: o.Host, main: o.Main, demo: o.Demo, sessions: map[[32]byte]session{}}
 }
 
 // local is someone at this very computer. Behind something that passes others on, the name is another.
@@ -69,25 +77,20 @@ func (a *access) allowed(r *http.Request) bool {
 	if a.demo || local(r) {
 		return true
 	}
+	_, ok := a.session(r)
+	return ok
+}
+
+// session is who a cookie belongs to.
+func (a *access) session(r *http.Request) (session, bool) {
 	c, err := r.Cookie(sessionName)
 	if err != nil {
-		return false
+		return session{}, false
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	until, ok := a.sessions[sha256.Sum256([]byte(c.Value))]
-	return ok && time.Now().Before(until)
-}
-
-// only lets those in who may use it.
-func (a *access) only(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if !a.allowed(r) {
-			http.Error(w, "password", http.StatusUnauthorized)
-			return
-		}
-		next(w, r)
-	}
+	s, ok := a.sessions[sha256.Sum256([]byte(c.Value))]
+	return s, ok && time.Now().Before(s.until)
 }
 
 func sum(password string, salt []byte, rounds int) ([]byte, error) {
@@ -114,32 +117,41 @@ func matches(password, kept string) bool {
 	return errors.Join(err1, err2, err3) == nil && subtle.ConstantTimeCompare(got, key) == 1
 }
 
+// enter gives a key to whoever has the password.
+func (a *access) enter(password, node string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now()
+	for len(a.wrong) > 0 && now.Sub(a.wrong[0]) > time.Minute {
+		a.wrong = a.wrong[1:]
+	}
+	if len(a.wrong) >= mostWrong {
+		return "", errors.New("Too many attempts. Wait a minute.")
+	}
+	if !matches(password, a.host.Settings().Main.Password) {
+		a.wrong = append(a.wrong, now)
+		return "", errors.New("Wrong password!")
+	}
+	for k, s := range a.sessions {
+		if now.After(s.until) || node != "" && s.node == node {
+			delete(a.sessions, k)
+		}
+	}
+	if len(a.sessions) >= mostSessions {
+		clear(a.sessions)
+	}
+	key := rand.Text() + rand.Text()
+	a.sessions[sha256.Sum256([]byte(key))] = session{now.Add(sessionTime), node}
+	return key, nil
+}
+
 // login gives the device a session for the day.
 func (a *access) login(w http.ResponseWriter, r *http.Request) {
 	post(func(in struct{ Password string }) (any, error) {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		now := time.Now()
-		for len(a.wrong) > 0 && now.Sub(a.wrong[0]) > time.Minute {
-			a.wrong = a.wrong[1:]
+		key, err := a.enter(in.Password, "")
+		if err != nil {
+			return nil, err
 		}
-		if len(a.wrong) >= mostWrong {
-			return nil, errors.New("Too many attempts. Wait a minute.")
-		}
-		if !matches(in.Password, a.host.Settings().Main.Password) {
-			a.wrong = append(a.wrong, now)
-			return nil, errors.New("Wrong password!")
-		}
-		for k, until := range a.sessions {
-			if now.After(until) {
-				delete(a.sessions, k)
-			}
-		}
-		if len(a.sessions) >= mostSessions {
-			clear(a.sessions)
-		}
-		key := rand.Text() + rand.Text()
-		a.sessions[sha256.Sum256([]byte(key))] = now.Add(sessionTime)
 		http.SetCookie(w, &http.Cookie{Name: sessionName, Value: key, Path: "/main", MaxAge: int(sessionTime / time.Second), HttpOnly: true,
 			SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil})
 		return nil, nil

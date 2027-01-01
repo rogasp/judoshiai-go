@@ -53,6 +53,7 @@ type contest struct {
 	note   func(Source, []Entry) // for the log of everything, nil when that is off (deviation D-149)
 	wide   func() bool           // whether note is wanted
 	forget func([]int32) error   // athletes who are deleted for good
+	writes atomic.Int64          // goes up each time the file is another
 	still  atomic.Bool           // the preference Automatic Match Delay is off
 }
 
@@ -106,6 +107,7 @@ func (c *Contest) fresh() error {
 	if err := c.load(); err != nil {
 		return err
 	}
+	c.writes.Add(1)
 	if c.wide() {
 		c.note(Source{App: appOther}, differences(old, c.data, was, c.book(), nil))
 	}
@@ -229,6 +231,7 @@ func (c *Contest) saveFrom(n Change, fights []fight) (err error) {
 		c.log(logError, 0, "Not saved: "+err.Error())
 		return Problem{"Not saved", err.Error()}
 	}
+	c.writes.Add(1)
 	d := c.data
 	for _, p := range n.Update {
 		if i := slices.IndexFunc(d.People, func(o Person) bool { return o.Index == p.Index }); i >= 0 {

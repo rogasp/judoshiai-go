@@ -21,6 +21,7 @@ import (
 	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
+	"judoshiaigo/internal/several"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/weigh"
@@ -40,6 +41,7 @@ type Options struct {
 	Main    *shiai.Host
 	Results *results.Keeper // the web pages with the results, nil without them
 	Online  *online.Keeper  // nil: not in the trial
+	Several *several.Keeper // other main programs in the same competition, nil: not in the trial
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -205,6 +207,14 @@ func Handler(o Options) http.Handler {
 // pageFile is a page with the files' own fingerprint in their addresses. Something between us and
 // the browser may keep a file for hours whatever we say; a new version must never meet an old file.
 func pageFile(files fs.FS, name string) []byte {
+	b, err := fs.ReadFile(files, name)
+	if err != nil {
+		panic(err)
+	}
+	return ownFile.ReplaceAll(b, fmt.Appendf(nil, `"$1?v=%s"`, fingerprint(files)))
+}
+
+func fingerprint(files fs.FS) string {
 	sum := sha256.New()
 	own, err := fs.Glob(files, "*.*")
 	if err != nil {
@@ -217,11 +227,7 @@ func pageFile(files fs.FS, name string) []byte {
 		}
 		sum.Write(b)
 	}
-	b, err := fs.ReadFile(files, name)
-	if err != nil {
-		panic(err)
-	}
-	return ownFile.ReplaceAll(b, fmt.Appendf(nil, `"$1?v=%x"`, sum.Sum(nil)[:6]))
+	return fmt.Sprintf("%x", sum.Sum(nil)[:6])
 }
 
 var mainLink = regexp.MustCompile(`<a href="main">.*</a>\n`)
@@ -306,6 +312,11 @@ func postFrom[T any](limit int64, do func(*http.Request, T) (any, error)) http.H
 
 func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	s := o.Host.Settings()
+	if o.Several != nil {
+		if extra, still, ok := o.Several.Theirs(); ok { // what is turned on goes with the competition
+			s.Main.Extra, s.Main.Still = extra, still
+		}
+	}
 	type row struct {
 		Real    string `json:"real"`
 		Display string `json:"display"`

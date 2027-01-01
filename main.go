@@ -26,6 +26,7 @@ import (
 	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
+	"judoshiaigo/internal/several"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
 	"judoshiaigo/internal/web"
@@ -80,6 +81,7 @@ func run() error {
 	var main *shiai.Host
 	var pages *results.Keeper
 	var sending *online.Keeper
+	var others *several.Keeper
 	shown := host.Address // what the boards and clocks follow
 	if *trial {
 		listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
@@ -135,7 +137,12 @@ func run() error {
 			pages.Dir, pages.Room = filepath.Join(folder, "results"), main.Left
 			err = example(main)
 		} else {
-			reopen(host, main)
+			name, _ := os.Hostname()
+			if others, err = several.New(ctx, several.Options{Dir: filepath.Join(dir, "others"), Name: name, Port: *port, Lan: *lan, Build: web.Build(version), Main: main, Host: host}); err != nil {
+				return err
+			}
+			host.Via, main.Before = others.Via, others.Before
+			reopen(host, main, others.Opened)
 		}
 		if err != nil {
 			return err
@@ -234,7 +241,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Judogi: control, Main: main, Results: pages, Online: sending, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Judogi: control, Main: main, Results: pages, Online: sending, Several: others, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {
@@ -259,12 +266,13 @@ func example(main *shiai.Host) error {
 }
 
 // reopen opens the competition that was open when the program stopped, and remembers from now on.
-func reopen(host *weigh.Host, main *shiai.Host) {
+func reopen(host *weigh.Host, main *shiai.Host, told func(file string)) {
 	was, system := host.Settings().Main, 0
 	if was.System != nil {
 		system = *was.System
 	}
 	main.Opened = func(file string, system int) {
+		told(file)
 		if err := host.Change(func(s *weigh.Settings) error {
 			s.Main.File = file
 			if file != "" {

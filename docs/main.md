@@ -52,6 +52,26 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 
 What is not built is grey in the menus and says so.
 
+## Several main programs
+
+An extra function, off from the start: *Preferences, Extra functions..., Several main programs*. Turn it on on each computer.
+
+1. All the computers run the same version, started with `--lan`. The main computer has a password (*Preferences, Password*) and the competition open.
+2. On the other one: *Tournament, Connect to the main computer...*, with the address that *Connected computers...* shows on the
+   main computer, and its password. A competition open there is closed, its file stays.
+3. Work on any of them. The file is only on the main computer. What is only done there says so.
+
+When the main computer does not answer, a red line says since when. You can look at what was shown before but not change anything. If the computer
+has stopped for good, press *Take over...* on one of the others. Compare with the protocols at the mats: what was done after
+the copy is missing. Tablets that had opened pages from the old computer have to open them from the new one. JudoTimer and
+JudoWeight look for the new one by themselves, but when a cable was pulled out they may hang on to the old one: start them again. An address that was typed in has to be changed.
+
+When the old main computer is back it asks the others first, closes the competition and offers to connect. Its file is older now. It is not opened by itself
+again, also when the other computer is off, and by hand only after a question. That works as long as the
+computers keep their addresses on the network. Two competitions are never put together into one.
+
+The connection is not encrypted, like everything else between the programs: use the hall's own closed network.
+
 ## Scales, boards and clocks
 
 A physical scale can also be connected to this program: *Preferences, Scale Serial Interface...*, see
