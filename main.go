@@ -155,10 +155,19 @@ func run() error {
 	board.Allowed = func() info.Extras { return host.Settings().Info }
 	board.Web = func() string {
 		ip, _, err := net.SplitHostPort(host.Address())
-		if err != nil || own() != "" { // our own has no sheets yet
+		if err != nil {
 			return ""
 		}
 		return "http://" + net.JoinHostPort(ip, "8088")
+	}
+	board.Own = func() info.Own {
+		if main == nil || own() == "" || shown() != own() {
+			return nil
+		}
+		if c := main.Contest(); c != nil {
+			return c
+		}
+		return nil // not a nil Contest in an Own
 	}
 	clocks := timer.New(ctx, shown)
 	clocks.Revision = host.Revision

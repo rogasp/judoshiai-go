@@ -61,6 +61,8 @@ type Row struct {
 	White    *Person `json:"white"`
 	Rest     int     `json:"rest,omitempty"`  // seconds of rest left
 	Start    int64   `json:"start,omitempty"` // about when, seconds since 1970
+
+	file string // the category as JudoInfo writes it to its file
 }
 
 // Mat is one column.
@@ -84,11 +86,18 @@ type slot struct {
 	have    bool
 }
 
+// Own is the competition of our own main program. What the matches do not have comes straight from it.
+type Own interface {
+	Countries() map[int32]string
+	Bracket(category, number int32, lang string) ([]byte, error)
+}
+
 // Board is what we know of the matches.
 type Board struct {
 	Allowed  func() Extras
 	Revision func() int64
 	Web      func() string // JudoShiai's own web pages, "http://address:8088"
+	Own      func() Own    // our own main program, nil when another one is followed
 
 	link *link.Link
 	now  func() time.Time
@@ -100,28 +109,24 @@ type Board struct {
 	pace      [mats]pace
 	alpha     bool
 	names     map[int32]wire.Name
+	old       map[int32]bool // names from before the connection broke: shown, and asked for again
 	asked     map[int32]time.Time
 	answers   int
 	countries map[int32]string
 	all       time.Time
 	watch     map[chan struct{}]struct{}
 
-	sheets [mats]sheet
+	sheets map[string]*sheet
 }
 
 // New makes a board that connects to address.
 func New(address func() string) *Board {
 	b := &Board{light: link.Yellow, now: time.Now, watch: map[chan struct{}]struct{}{}, countries: map[int32]string{},
-		Allowed: func() Extras { return Extras{} }, Revision: func() int64 { return 0 }, Web: func() string { return "" }}
-	b.forget()
+		names: map[int32]wire.Name{0: {}}, old: map[int32]bool{}, asked: map[int32]time.Time{}, sheets: map[string]*sheet{},
+		Allowed: func() Extras { return Extras{} }, Revision: func() int64 { return 0 }, Web: func() string { return "" }, Own: func() Own { return nil }}
 	b.link = link.New(rand.Int32N(1<<30)+1, wire.AppInfo, address, b.got, b.lamp,
 		wire.Message{Type: wire.TypeSettingsReq}, wire.Message{Type: wire.TypeAllReq})
 	return b
-}
-
-func (b *Board) forget() {
-	b.names = map[int32]wire.Name{0: {}}
-	b.asked = map[int32]time.Time{}
 }
 
 // Run keeps the connection until ctx ends.
@@ -143,8 +148,11 @@ func (b *Board) Run(ctx context.Context) {
 func (b *Board) lamp(l link.Light) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if l == link.Green { // it may be another competition now
-		b.forget()
+	if l == link.Green { // it may be another competition now (deviation D-131)
+		for n := range b.names {
+			b.old[n] = n != 0
+		}
+		clear(b.asked)
 	}
 	b.light = l
 	b.tell()
@@ -162,6 +170,7 @@ func (b *Board) got(m wire.Message) {
 		n := *m.Name
 		n.Index &= nameMask
 		b.names[n.Index] = n
+		delete(b.old, n.Index)
 		delete(b.asked, n.Index)
 		b.answers++
 	case wire.TypeSettings:
@@ -196,7 +205,7 @@ func category(m wire.Match) int32 {
 	return c & nameMask
 }
 
-// missing lists the names the board needs. The caller holds the lock.
+// missing lists the names the board needs. Athlete number 1000 is one like the others (deviation D-135). The caller holds the lock.
 func (b *Board) missing() []int32 {
 	var out []int32
 	for t := range b.mats {
@@ -206,7 +215,7 @@ func (b *Board) missing() []int32 {
 			}
 			for i, n := range []int32{category(s.Match), s.Blue, s.White} {
 				n &= nameMask
-				if _, ok := b.names[n]; ok || (i > 0 && n < firstRow) || n == 0 || (i == 2 && p == 0) {
+				if _, ok := b.names[n]; ok && !b.old[n] || (i > 0 && n < firstRow) || n == 0 || (i == 2 && p == 0) {
 					continue
 				}
 				if time.Since(b.asked[n]) > askAgain {
@@ -228,8 +237,13 @@ func (b *Board) askName() {
 	}
 	others := b.answers
 	b.answers = 0
-	if others > 5 && rand.IntN(4) != 0 {
-		return
+	for _, x := range []struct{ more, oneOf int }{{10, 8}, {5, 4}, {2, 2}} { // as JudoInfo
+		if others > x.more {
+			if rand.IntN(x.oneOf) != 0 {
+				return
+			}
+			break
+		}
 	}
 	if want := b.missing(); len(want) > 0 {
 		n := want[rand.IntN(len(want))]
@@ -272,7 +286,7 @@ func (b *Board) View() View {
 			}
 			m.Rows = append(m.Rows, b.row(t, p, s, now, allowed))
 		}
-		if len(m.Rows) > 0 || m.Live {
+		if len(m.Rows) > 0 || m.Live { // nothing is made up for a mat that has never had a match (deviation D-134)
 			v.Mats = append(v.Mats, m)
 		}
 	}
@@ -286,6 +300,9 @@ func (b *Board) row(t, p int, s slot, now time.Time, allowed Extras) Row {
 	}
 	r := Row{Category: name, Label: name + " #" + itoa(int(s.Number)), First: s.Number == 1, Round: s.Round, Blue: b.person(s.Blue),
 		Key: itoa(int(s.Category)) + "-" + itoa(int(s.Number))}
+	if n, ok := b.names[s.Category&nameMask]; ok {
+		r.file = n.Last
+	}
 	if s.Category&teamPart != 0 {
 		if r.Label = name + " #" + itoa(int(s.Category>>16&0xff)); s.Number == 999 {
 			r.Label = "*" + r.Label
@@ -320,7 +337,7 @@ func (b *Board) Text(mat, rows int) string {
 			cells := make([]string, 7)
 			if i < len(m.Rows) {
 				r := m.Rows[i]
-				cells[0] = r.Category
+				cells[0] = r.file
 				for j, p := range []*Person{r.Blue, r.White} {
 					if p != nil {
 						copy(cells[1+3*j:], []string{p.Last, p.First, p.Club})

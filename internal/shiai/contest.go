@@ -669,12 +669,18 @@ func (c *Contest) EditCategory(index int32, e CategoryEdit) error {
 			}
 		}
 	}
+	var err error
 	if k.Mat == old.Mat && k.Group == old.Group {
-		return c.save(n)
+		err = c.save(n)
+	} else {
+		d := c.desk()
+		d.moved(old, k)
+		err = c.finish(d, n)
 	}
-	d := c.desk()
-	d.moved(old, k)
-	return c.finish(d, n)
+	if err == nil && k.Name != old.Name {
+		c.tell(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: index, Last: k.Name}})
+	}
+	return err
 }
 
 // RemoveEmpty takes away the categories without athletes.

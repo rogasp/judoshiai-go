@@ -97,6 +97,12 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
+| D-130 | Info board | The bracket of a category in two or four pools changes to the last page three to seven matches before the pools are ended, and is not there at all for some of two small pools | The page that the match stands on | fault | 2027-01-01 |
+| D-131 | Info board | A name from before the connection broke stays until the program is started again, also when it is another competition | It stays on the screen too, but is asked for again at once | fault | 2027-01-01 |
+| D-132 | Info board | The bracket comes from the web server of JudoShiai (port 8088), in the language of the main program | Our own main program draws it, and gives the countries for the flags, without that port. The few words on it are in the language of the screen | several devices | 2027-01-01 |
+| D-133 | Info board | A long name runs on over the other athlete and the next mat, and after a long category the number of the match is cut off | It ends at the edge of its own place. The number is kept in the text, and is cut only when there is no room | fault | 2027-01-01 |
+| D-134 | Info board | A mat that is chosen but has never been heard of is filled with blue boxes and `#0` | It is empty under its heading | fault | 2027-01-01 |
+| D-135 | Info board | The athlete with number 1000 in the file has no name | Has one | fault | 2027-01-01 |
 
 ## Changes
 
@@ -104,6 +110,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-130 to D-135 new, found when the info board was laid beside the real JudoInfo, one screen at a time. The numbers
+  between are kept for other parts.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31
