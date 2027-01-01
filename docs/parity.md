@@ -1,12 +1,12 @@
 # JudoShiai 4.4.2 and JudoShiaiGO, item by item
 
 Read 2027-01-01, from the source of JudoShiai 4.4.2 and its handbook, against the branch `feat/standard-pages` (5274cb0).
-The items come from the source: every text in a menu, every saved setting, every property and column in the file, the
+The items come from the source: the texts in the menus and on the buttons (looked for twice, in two ways), every saved setting, every property and column in the file, the
 messages, ports and web addresses, the keys of the clock, the systems and the rules of the countries. Then the windows, the
 mouse and what the handbook tells of. Each one was looked for in our code.
 
 - **A** The same, and compared with the original when it runs, or with files and answers recorded from it. The note says which test.
-  For most of them the functions were compared, and the windows not pressed.
+  For most of them the functions were compared, and the windows not pressed. Paper was laid beside that of the original by eye.
 - **B** Built. Compared with the code of the original only, not with the program.
 - **C** Not built, and known. Either in the plan for part 6 or grey in the menu. The note says when it is in the menu but on no list.
 - **D** Missing or different, and not known before.
@@ -17,16 +17,16 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 71 | 44 | 68 | 16 | 10 | 209 |
+| JudoShiai | 72 | 46 | 68 | 16 | 13 | 215 |
 | The file .shi | 0 | 14 | 42 | 8 | 2 | 66 |
-| JudoTimer | 1 | 74 | 10 | 10 | 11 | 106 |
+| JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
 | JudoWeight | 2 | 9 | 5 | 1 | 1 | 18 |
 | JudoProxy | 0 | 0 | 0 | 7 | 0 | 7 |
 | Network | 7 | 7 | 42 | 7 | 4 | 67 |
-| Other programs | 1 | 0 | 31 | 2 | 2 | 36 |
+| Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **82** | **186** | **200** | **52** | **33** | **553** |
+| **All** | **82** | **190** | **200** | **52** | **39** | **563** |
 
 ## Faults found
 
@@ -37,7 +37,9 @@ where every match is fought.
   `UsePts_10_7_5_1`. 4.4.2 turns that into `IpponValue` 20, `WazaariValue` 14 and `YukoValue` 10 when it opens the file. Ours
   finds no such value and counts 200, 20 and 2. *Seen:* in a pool of five, two athletes had three wins each. The one with
   three waza-ari won in the original (42 points to 40), the one with an ippon and two yuko in ours (204 to 60). Another winner.
-  `judoshiai/properties.c`, `reset_props_1`; `internal/shiai/rules.go`, `info`.
+  The same function also fills in a property that is there but empty. Ours reads that as 0. *Seen:* three athletes in a circle with
+  the same wins and points, and the three `Resolve3WayTies...` empty: the original took the shortest time (20, 19, 18), ours did not (19, 20, 18).
+  Whether real files have such empty ones is not known. `judoshiai/properties.c`, `reset_props_1`; `internal/shiai/rules.go`, `info`.
 - **F-2. *Medal only if a contest was won*, as an exception for one age group, is not followed.** The list of such exceptions
   in `internal/shiai/pool.go` (`forGroup`) lacks it, and `internal/shiai/print.go` (`counts`) asks for the whole competition only.
   *Seen:* with the exception on, the original leaves out the last one in the pool, without a win. Ours gives the fifth place.
@@ -68,6 +70,7 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 - **U-06** At the clock the name format, the mat and the correction of the time are windows. In the original they are menus.
 - **U-07** *Manual* is a few lines. The original opens the handbook.
 - **U-08** *View Log* at the clock shows results only.
+- **U-09** *Quit* in the main program closes the competition. The original closes the program.
 
 ## Not gone through
 
@@ -78,7 +81,10 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 - The windows were not pressed beside each other, neither in the main program nor at the clock. B for a window means that the same
   fields and rules are in the code.
 - Languages: that the same ones are there. Not every text.
-- No file with a team event or a system of one's own was run. What is said about them is from the code.
+- No real file with a team event or a system of one's own was run. One was made by hand, without the original, and opened in ours. Opening, *Draw All*,
+  *Create Categories*, *Remove Empty* and a result in another category on the same mat left every such row, and a table we do not know, as they were.
+  *Place to 3 Tatamis* gave the member categories a mat, as the code of the original seems to do too. *Remove Drawing* takes away the matches of a system of one's own, and ours cannot draw it again.
+- The fields in the windows were not listed one by one. They are judged with the window they are in.
 - Small things GTK does by itself: how a list scrolls, focus and the like.
 
 ## Deviations
@@ -183,7 +189,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
 | Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
 
-### JudoShiai: B, built, compared with the code (44)
+### JudoShiai: B, built, compared with the code (46)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -206,7 +212,6 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: New Category | `judoshiai/menus.c:892` | New Category | `internal/web/page/main.js:526` |  |
 | Menu: Remove Empty | `judoshiai/menus.c:895` |  | `internal/shiai/contest.go:681` | Read side by side: teams without members go too, in both |
 | Menu: Properties | `judoshiai/menus.c:902` | New Tournament | `internal/web/page/main.js:432` | The window, for the tabs General and Initialize. The other tabs are rows of their own |
-| Menu: Print Schedule | `judoshiai/menus.c:912` |  | `internal/shiai/schedule.go:4` | TestScheduleKey; D-67 |
 | Menu: Automatic Sheet Update | `judoshiai/menus.c:927` |  | `internal/web/page/main.js:566` | For each screen |
 | Menu: Language Selection | `judoshiai/menus.c:930` |  | `internal/web/page/main.js:565` |  |
 | Menu: Password | `judoshiai/menus.c:954` |  | `internal/web/page/main.js:567` | Another password: for our own pages, not for port 8088; D-38 |
@@ -218,6 +223,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Window of a category: name, system, mat, group | `judoshiai/competitors.c:233` | New Category | `internal/web/page/main.js:353` |  |
 | Sheets: click on a category shows its sheet | `judoshiai/sheets.c:3868` | Matches | `internal/web/page/day.js:55` | D-43 |
 | Matches: last winner yellow until pressed, red and blue for rest | `judoshiai/match-table.c:1058` | Controlling the Matches | `internal/web/page/day.js:403` |  |
+| Categories tab: drag to a mat and a group | `judoshiai/category-graph.c:634` | Controlling the Matches | `internal/shiai/desk.go:505` | Its own test only, not recorded from the original |
 | Categories tab: colours, estimated time, anchor | `judoshiai/category-graph.c:114` | Controlling the Matches | `internal/shiai/day.go:317` |  |
 | Row menu: Move Competitors to Category | `judoshiai/popup-menu.c:723` |  | `internal/web/page/main.js:541` | Ours refuses when the category is drawn, U-01 |
 | Row menu: Move Competitors Here | `judoshiai/popup-menu.c:748` |  | `internal/web/page/main.js:542` | As above |
@@ -225,24 +231,27 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Row menu: Remove Drawing | `judoshiai/popup-menu.c:782` |  | `internal/shiai/draw.go:453` | Read side by side |
 | Row menu: Remove Competitors | `judoshiai/popup-menu.c:803` |  | `internal/shiai/contest.go:525` |  |
 | Row menu: Show Sheet | `judoshiai/popup-menu.c:812` |  | `internal/web/page/main.js:546` | In the tab, U-03 |
-| Row menu: Print Selected Weigh-in Sheets | `judoshiai/popup-menu.c:829` |  | `internal/web/page/main.js:547` | D-66 |
-| Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | D-65. Double hansoku-make: suspected difference F-5 |
+| Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | Ordinary ones were laid beside the original by eye; D-65. Double hansoku-make: suspected difference F-5 |
 | Category properties: Reset to Defaults | `judoshiai/set-categories.c:1225` | Category Properties | `internal/shiai/contest.go:797` | TestReset |
 | Who gets a place in the results | `judoshiai/write-results.c:416` |  | `internal/shiai/print.go:642` | Differs in two cases: F-2 and F-3 |
 | Schedule on paper | `judoshiai/print.c:1614` |  | `internal/shiai/schedule.go:4` | D-67 |
 | Statistics in the results | `judoshiai/write-results.c:41` | Online Results | `internal/shiai/site.go:164` | Part of the 557 files. Which columns are chosen in the tab Statistics, not built |
+| Row menu: Expand All and Collapse All | `judoshiai/popup-menu.c:707` |  | `internal/web/page/main.js:540` |  |
+| Tatami tab, menu: Expand All, Collapse All and Remove comment | `judoshiai/matches.c:3340` |  | `internal/web/page/day.js:467` |  |
+| Categories tab, menu: Unfreeze, Move Matches and Show Sheet | `judoshiai/category-graph.c:721` | Controlling the Matches | `internal/web/page/day.js:451` |  |
 
-### JudoShiai: A, the same, compared (71)
+### JudoShiai: A, the same, compared (72)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
-| Menu: Print Accreditation Cards | `judoshiai/menus.c:889` |  | `internal/web/page/main.js:559` | TestCards, TestAllCards; the window is ours, D-68 |
+| Menu: Print Accreditation Cards | `judoshiai/menus.c:889` |  | `internal/web/page/main.js:559` | Laid beside the original by eye (results.md); TestCards and TestAllCards look at ours only. The window is ours, D-68 |
 | Menu: Create Categories | `judoshiai/menus.c:896` |  | `internal/shiai/contest.go:562` | Compared in the lab, see main.md |
 | Menu: Print All | `judoshiai/menus.c:899` |  | `internal/web/page/main.js:561` | TestPrintAll and 164 pages laid beside the original; the window is ours, D-68 |
 | Menu: Print All (PDF) | `judoshiai/menus.c:900` |  | `internal/web/page/main.js:561` | TestPrintAll and 164 pages laid beside the original; the window is ours, D-68 |
-| Menu: Print Matches (CSV) | `judoshiai/menus.c:901` |  | `internal/shiai/csv.go:4` | TestMatchFile; D-70 |
+| Menu: Print Matches (CSV) | `judoshiai/menus.c:901` |  | `internal/shiai/csv.go:4` | Laid beside the original (results.md); TestMatchFile looks at ours only. D-70 |
 | Menu: Draw All Categories | `judoshiai/menus.c:909` | Drawing | `internal/shiai/draw.go:422` | TestDrawsTheSame, about 300 categories |
 | Menu: Print All (Web And PDF) | `judoshiai/menus.c:911` | Online Results | `internal/shiai/site.go:164` | TestSiteKey, 557 files; D-71 to D-77 |
+| Menu: Print Schedule | `judoshiai/menus.c:912` |  | `internal/shiai/schedule.go:4` | Laid beside the original by eye, and its words in TestScheduleKey; D-67 |
 | Menu: GDPR | `judoshiai/menus.c:916` | General Data Protection Regulation | `internal/shiai/site_test.go:274` | TestHidden; D-71 |
 | Menu: Automatic Match Delay | `judoshiai/menus.c:957` | Automatic Match Delay | `internal/shiai/desk.go:367` | TestAsRecorded with it on and off |
 | Sheets: buttons 10 7 5 3 1 and X at the next match | `judoshiai/sheets.c:3868` |  | `internal/shiai/hand.go:340` | TestByHandAsRecorded; the window was not pressed; D-62 |
@@ -255,15 +264,15 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Matches, menu: Unfreeze exported | `judoshiai/match-table.c:1023` | Controlling the Matches | `internal/shiai/hand.go:173` | TestByHandAsRecorded; the window was not pressed |
 | Matches, menu: Unfreeze imported | `judoshiai/match-table.c:1029` | Controlling the Matches | `internal/shiai/hand.go:173` | TestByHandAsRecorded; the window was not pressed |
 | Matches, menu: Unfreeze this | `judoshiai/match-table.c:1035` | Controlling the Matches | `internal/shiai/hand.go:173` | TestByHandAsRecorded; the window was not pressed |
-| Categories tab: drag to a mat and a group | `judoshiai/category-graph.c:634` | Controlling the Matches | `internal/shiai/desk.go:505` | TestAsRecorded |
 | Tatami tab: Set score | `judoshiai/matches.c:3541` | Matches | `internal/shiai/hand.go:394` | TestByHandAsRecorded; D-58, D-63 |
 | Tatami tab: Set time | `judoshiai/matches.c:3703` |  | `internal/shiai/hand.go:495` | TestByHandAsRecorded |
 | Tatami tab: comment of a match or a whole category | `judoshiai/matches.c:421` | Matches | `internal/shiai/hand.go:61` | TestByHandAsRecorded |
 | Row menu: Draw Selected | `judoshiai/popup-menu.c:761` |  | `internal/web/page/main.js:543` | TestDrawsTheSame |
 | Row menu: Draw Manually | `judoshiai/popup-menu.c:771` |  | `internal/shiai/drawhand.go:94` | TestDrawByHandAsRecorded, 193 draws; D-60 |
 | Row menu: Edit Drawing | `judoshiai/popup-menu.c:787` |  | `internal/shiai/drawhand.go:109` | TestDrawByHandAsRecorded |
-| Row menu: Print Selected Sheets | `judoshiai/popup-menu.c:817` |  | `internal/web/page/main.js:546` | TestPrintKey; D-68 |
-| Row menu: Print Selected Accreditation Cards | `judoshiai/popup-menu.c:840` |  | `internal/web/page/main.js:548` | TestCards |
+| Row menu: Print Selected Sheets | `judoshiai/popup-menu.c:817` |  | `internal/web/page/main.js:546` | Laid beside the original by eye; TestPrintKey only draws them. D-68 |
+| Row menu: Print Selected Weigh-in Sheets | `judoshiai/popup-menu.c:829` |  | `internal/web/page/main.js:547` | Laid beside the original by eye; D-66 |
+| Row menu: Print Selected Accreditation Cards | `judoshiai/popup-menu.c:840` |  | `internal/web/page/main.js:548` | Laid beside the original by eye |
 | Row menu: Move Matches | `judoshiai/popup-menu.c:268` |  | `internal/shiai/hand.go:227` | TestByHandAsRecorded, TestMoveRounds |
 | Country rules: International | `judoshiai/judoshiai.h:556` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
 | Country rules: Finnish | `judoshiai/judoshiai.h:557` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
@@ -308,7 +317,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Place to n tatamis | `judoshiai/menus.c:281` | New Category | `internal/shiai/desk.go:425` | TestPlacedAsJudoShiai |
 | Web pages of the results, and the files for other programs | `judoshiai/write-results.c:113` | Online Results | `internal/shiai/site.go:164` | 557 files the same |
 
-### JudoShiai: E, left out (10)
+### JudoShiai: E, left out (13)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -322,6 +331,9 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Place and size of the window remembered | `judoshiai/main.c:130` |  |  | The browser does that |
 | Lisp and Lua window, `--lisp`, `--lua`, `-console` | `judoshiai/main.c:627` |  |  | For making scripts. Goes with Run Script if it is ever built |
 | Results in a window where any folder can be chosen | `judoshiai/write-results.c:2185` |  | `internal/shiai/site.go:4` | D-72 |
+| Row menu: Print Selected Accreditation Cards To Default Printer | `judoshiai/popup-menu.c:845` |  |  | D-68: a web page cannot print without the window of the browser |
+| Window of users and passwords | `judoshiai/auth.c:137` |  |  | Commented out in the original |
+| Window *Which one is correct?* between two files | `judoshiai/util.c:437` |  |  | Never opened in 4.4.2 |
 
 ## The file .shi
 
@@ -330,7 +342,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
-| Fills in the properties an older file lacks | `judoshiai/db.c:457` |  | `internal/shiai/rules.go:438` | Ours uses the values of the country without writing them. The same for most; not for the older points: F-1 |
+| Fills in the properties an older file lacks | `judoshiai/db.c:457` |  | `internal/shiai/rules.go:438` | Ours uses the values of the country without writing them. Not the same for the older points, nor for a property that is there but empty: F-1 |
 | Turns "three matches for two" into Best of 3 | `judoshiai/db.c:585` |  |  | F-4 |
 | Property UseIjfPoints | `judoshiai/properties.c:422` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
 | Property UsePts_100_10_1_h | `judoshiai/properties.c:430` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
@@ -445,7 +457,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | A layout of its own for an age group | `judotimer/menus.c:785` | Category Properties |  | With Custom Layout File |
 | Key V: replay the video | `judotimer/main.c:1897` |  |  | With the video |
 
-### JudoTimer: B, built, compared with the code (74)
+### JudoTimer: B, built, compared with the code (76)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -522,13 +534,9 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Keys Ctrl+N and Ctrl+W | `judotimer/stopwatch.c:1483` |  | `internal/web/page/engine.js:320` | Other keys, D-19 |
 | Options -t, -a, -s: mat, address, slave | `judotimer/main.c:2591` |  | `internal/web/page/timer.js:19` | An address with the mat in it, or the menu |
 | The clock, holds, points, shido, golden score and winner | `judotimer/stopwatch.c:73` | Golden Score | `internal/web/page/engine.js:6` | About 1,600 lines laid beside each other, no undeclared difference found; D-21, D-22, D-56. The two have not been driven by the same key presses |
+| Rest time at the clock | `judotimer/stopwatch.c:135` | Automatic Rest Time | `internal/web/page/engine.js:26` | That our program sends it was seen with two real JudoTimer. Our clock itself was compared with the code; D-56 |
 | Wheel over a digit: correct the clock or the hold | `judotimer/main.c:1800` |  | `internal/web/page/timer.js:321` |  |
-
-### JudoTimer: A, the same, compared (1)
-
-| Item | Original | Handbook | Ours | Note |
-| --- | --- | --- | --- | --- |
-| Rest time at the clock | `judotimer/stopwatch.c:135` | Automatic Rest Time | `internal/web/page/engine.js:26` | Two real JudoTimer and ours with the same program; D-56 |
+| Rules 2025, 2018, 2017 and Old | `judotimer/menus.c:48` | Preferences | `internal/web/page/timer.js:363` |  |
 
 ### JudoTimer: E, left out (11)
 
@@ -665,7 +673,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Message UPDATE_LABEL | `common/comm.h:173` | Protocol |  | From a clock that leads to one that follows. Ours and a real JudoTimer cannot follow each other |
 | Message LANG | `common/comm.h:179` | Protocol |  | The words of another language, for the programs in the browser |
 | Message LABELS | `common/comm.h:182` | Protocol |  | As UPDATE_LABEL |
-| Port 2311: One clock follows another, and the whole competition is sent to *Open Tournament from Net* | `common/comm.h:114` | Protocol |  | A real JudoTimer cannot follow ours, nor the other way. The handbook says 2312. Sending the file to anyone who asks is best left out |
+| Port 2311: One clock follows another, and the whole competition is sent to *Open Tournament from Net* | `common/comm.h:114` | Protocol |  | A real JudoTimer cannot follow ours, nor the other way. The handbook says 2312. The whole file is not wanted there in ours |
 | Port 5001 and 5030: WebSocket in the clock and the board | `common/comm.h:121` | Protocol |  | For showing the clock in a browser. Ours is a browser page already |
 
 ### Network: C, not built, known (42)
@@ -745,7 +753,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | --- | --- | --- | --- | --- |
 | Message INPUT | `common/comm.h:181` | Protocol |  | Between parts of the browser clock |
 | Port 5000: JudoServer | `common/comm.h:120` | Protocol |  | Not used by anything in the menus |
-| Port 2309 and 2308: a list of the installed files, and any of them | `judoshiai/main.c:599` | Protocol |  | Gives files from the computer to anyone who asks. Not wanted in ours |
+| Port 2309 and 2308: a file service | `judoshiai/main.c:599` | Protocol |  | Not wanted in ours |
 | Found under the name judoshiai.local (mDNS) | `common/ip.c:1028` | Web Browser Based Interface |  | Goes with 8088 |
 
 ## Other programs
@@ -800,12 +808,15 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | --- | --- | --- | --- | --- |
 | Older page: coach.html | `etc/html/coach.html:1` | Web Browser Based Interface | `internal/shiai/site_test.go:50` | Part of the results, compared with them |
 
-### Other programs: E, left out (2)
+### Other programs: E, left out (5)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Auto-update | `auto-update/main.c:417` |  |  | Left out of the build of 4.4.2 too |
 | Program `utils`: turns an old file into a new one | `utils/main.c:116` |  |  | For developers |
+| JudoLive for Raspberry Pi and for Android |  | JudoLive for Raspberry Pi |  | Programs of their own. Their source is not with JudoShiai 4.4.2. They take the scoreboard from JudoTimer, and ours has nothing for them to connect to |
+| JudoWeight for Android |  | JudoWeight for Android |  | The source of that program was not found with 4.4.2. The page for phones in `flutter/judoweight` is a row of its own |
+| JudoHttpd |  | JudoHttpd |  | In the handbook, but not in the source of 4.4.2 |
 
 ## Languages
 
