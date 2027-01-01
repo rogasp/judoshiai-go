@@ -114,6 +114,12 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-115 | Scale | The template is a file on the computer, and a text in it longer than 15 letters becomes rubbish | Each screen has a template of its own, kept in the browser, and the texts can be long. `weight-label.svg` comes with the program. A file with a script is not taken, and nothing is fetched from the net for a template. A label is printed once for each *OK*, by the screen where it was pressed, also when the connection has been away | browser, fault | 2027-01-01 |
 | D-116 | Scale | Competitors can be searched, corrected and added on JudoShiai's own web page for the scale, without a password, but not in JudoWeight | A tab *Competitor* with the same fields and the same messages. Only what was changed is sent on top of what JudoShiai has then, and we look afterwards whether it was saved: JudoShiai does not say. Its own page clears *Hide name*, this one does not | toggle: Change competitors at the scale | 2027-01-01 |
 | D-117 | Main program | When a competitor is changed at a scale, everything in the message goes into the file: the category and *Hide name* as that screen has them, long names as they were cut for the message, and one who has been removed comes back | The category and *Hide name* stay, so do long texts that were not changed, and nobody comes back | fault | 2027-01-01 |
+| D-130 | Info board | The bracket of a category in two or four pools changes to the last page two to seven matches before the pools are ended. In four pools of different sizes it often shows the two pools that the match is not in, and in two pools where the semifinals are the last matches it disappears when there are ten athletes or fewer | Our own main program shows the page that the match stands on. From a real JudoShiai we show what it sends | fault | 2027-01-01 |
+| D-131 | Info board | The name of a category from before the connection broke stays, also when it is another competition. Those of the athletes are sent again when they come up | It stays on the screen too, but is asked for again at once | fault | 2027-01-01 |
+| D-132 | Info board | The bracket comes from the web server of JudoShiai (port 8088), in the language of the main program | Our own main program draws it, and gives the countries for the flags, without that port. The few words on it are in the language of the screen | several devices | 2027-01-01 |
+| D-133 | Info board | A long name runs on over the other athlete and the next mat, and after a long category the number of the match is cut off | It ends at the edge of its own place. The number is kept in the text, and is cut only when there is no room | fault | 2027-01-01 |
+| D-134 | Info board | A mat that is chosen but has never been heard of is filled with blue boxes and `#0` | It is empty under its heading | fault | 2027-01-01 |
+| D-135 | Info board | The athlete with number 1000 in the file has no name | Has one | fault | 2027-01-01 |
 
 ## Changes
 
@@ -121,6 +127,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-130 to D-135 new, found when the info board was laid beside the real JudoInfo, one screen at a time. The numbers
+  between are kept for other parts.
 - D-110 to D-117 new, with the cable to the scale, the labels and changing competitors at the scale. The numbers between
   are kept for other parts.
 - D-81 to D-89 new, with the judogi control. D-07 is for it too.

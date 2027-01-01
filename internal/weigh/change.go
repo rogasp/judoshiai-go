@@ -70,7 +70,7 @@ func (s *Station) question(m wire.Message, fits func(wire.Message) bool) (wire.M
 }
 
 func (s *Station) get(id string) (wire.EditCompetitor, error) {
-	number, _ := strconv.Atoi(leadingNumber(id))
+	number := int(wire.Atoi(id))
 	a, err := s.question(wire.Message{Type: wire.TypeEditCompetitor, Edit: &wire.EditCompetitor{Operation: wire.OpGetByID, ID: id}}, func(m wire.Message) bool {
 		e := m.Edit
 		return e != nil && e.Operation == wire.OpGet && (e.Index == 0 || e.ID == id || int(e.Index) == number)
