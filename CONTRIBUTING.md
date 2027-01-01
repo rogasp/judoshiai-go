@@ -22,6 +22,8 @@ Rules we do not bend:
 - **It must work beside the real programs.** Compare with them before you change what is sent.
 - Every deviation from the original has a number, in the code and in [docs/deviations.md](docs/deviations.md), where
   its history is too. A test compares them.
+- Whatever somebody in the hall can notice is written in [CHANGELOG.md](CHANGELOG.md) and
+  [CHANGELOG.sv.md](CHANGELOG.sv.md), in the same commit, in the words of a user. A test compares the two.
 - It works on a computer, a tablet and a phone.
 - No new package without a very good reason. A hall computer must be able to run this for years.
 - Only made-up names in tests, pictures and examples.

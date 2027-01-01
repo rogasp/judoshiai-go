@@ -1,0 +1,60 @@
+# Vad är nytt
+
+[In English](CHANGELOG.md)
+
+Alla ändringar som någon i hallen kan märka, den senaste först. Det finns ingen numrerad version än: rubrikerna är dagarna då
+ändringarna kom hit. Det som skiljer sig från JudoShiai har ett nummer, till exempel D-87, i [docs/deviations.md](docs/deviations.md) (på engelska).
+**Extra** betyder en funktion som JudoShiai inte har. Den är av tills arrangören slår på den.
+
+## 2027-01-01
+
+### Rättat
+
+- **Placeringar och medaljer.** Äldre tävlingsfiler räknade andra poäng i en pool än JudoShiai. Filens inställningar förs nu över till dagens när den öppnas, och en säkerhetskopia tas först.
+- *Medalj endast om match vunnits* följer nu även ett undantag för en enda åldersgrupp.
+- Med två brons i pool står de fyra första med i resultatlistan även utan vinst, som i JudoShiai.
+- Medaljbladet stämmer efter dubbel hansoku-make och efter walkover.
+- "Tre matcher för två" i en äldre fil ger nu Bäst av 3.
+- Alla får den vilotid mellan matcherna som är inställd. JudoShiai glömmer den för en del tävlande (D-95).
+- *Ta bort lottning* rör inte lag och egna system, eftersom programmet inte kan lotta om dem än (D-90).
+- Infotavlan får träd och flaggor från det här programmet, och långa namn slutar vid sin egen ruta (D-130 till D-135).
+
+### Nytt
+
+- **Dräktkontroll**, på `/judogi`: skanna eller skriv numret, sedan OK eller NOK. En skylt blinkar på klockan för den som inte är godkänd (D-81 till D-89).
+- **Vågen med kabel**, för de fyra typer som JudoWeight kan. Sidan säger till när kabeln är ur, och hittar vågen igen av sig själv (D-110 till D-113). Bara provat med en låtsasvåg.
+- **Etiketter efter invägningen**, enkla eller från en SVG-mall (D-114, D-115).
+- **Hela programmet jämfört med JudoShiai**, rad för rad: [docs/parity.md](docs/parity.md) (på engelska).
+
+### Extra
+
+- Klockan väntar på dräktkontrollen. Bara ett klick på *Starta ändå* startar då matchen, aldrig en tangent (D-87).
+- Tryck på namnet i stället för att skanna, i dräktkontrollen (D-86).
+- Ändra tävlande vid vågen (D-116).
+- Töm vikten när vågen är tom (D-118).
+- Visa resultaten på nätet medan tävlingen pågår, på CompDesks livesida. Kräver ett konto (D-79). Standardsidor som ser ut som JudoShiais är förberedda men går inte att välja än (D-80).
+
+## 2026-12-31
+
+### Nytt
+
+- **Huvudprogrammet**, på `/main`: öppna eller skapa en tävling, tävlande, klasser och invägning.
+- **Lottning och matcher:** pooler, dubbla och fyrdubbla pooler, Bäst av 3, och utslagning med återkval. Blad och placeringar.
+- **Tävlingsdagen:** rätta ett resultat, flytta och skjut upp matcher, lotta för hand.
+- **Resultat:** utskrift till PDF och PNG, webbsidor med resultaten och en tidtabell.
+
+### Rättat
+
+- Efter en vila visar klockan matchens tid direkt (D-56).
+
+### Extra
+
+- Placeringen som egen kolumn i listan över tävlande.
+- Vågen frågar vad som ska hända när vikten inte stämmer med klassen (D-09).
+
+## 2026-12-30
+
+Den första versionen.
+
+- **Vågen**, på `/weight`, **infotavlan**, på `/info`, och **klockan**, på `/timer`. De fungerar tillsammans med JudoShiai.
+- **Extra:** sök på efternamn vid vågen, ny layout, flaggor, väntade tider och den egna klubben på infotavlan, och stora namn, kontrollpanel, ångra och flaggor på klockan.

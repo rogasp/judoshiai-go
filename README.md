@@ -35,6 +35,8 @@ built.
 
 Change one screen at a time: start with the scale, keep the rest.
 
+[What is new](CHANGELOG.md) lists every change, day by day.
+
 New functions, such as searching by last name or changing competitors on the scale, or large buttons for the clock, are **off from
 the start**. Turn them on under Preferences, *Extra functions...*
 

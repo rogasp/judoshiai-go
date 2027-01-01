@@ -1,0 +1,60 @@
+# What is new
+
+[På svenska](CHANGELOG.sv.md)
+
+Every change that somebody in the hall can notice, the newest first. There is no numbered version yet: the headings are the
+days when the changes came here. What differs from JudoShiai has a number, such as D-87, in [docs/deviations.md](docs/deviations.md).
+**Extra** means a function that JudoShiai does not have. It is off until the organiser turns it on.
+
+## 2027-01-01
+
+### Corrected
+
+- **Places and medals.** Older competition files counted other points in a pool than JudoShiai. Their settings are now brought up to date when the file is opened, and a backup is made first.
+- *Medal only if a contest was won* now also follows an exception for one age group.
+- With *Two pool bronzes* on, the first four in a pool are in the list of results also without a win, as in JudoShiai.
+- The medal sheet is right after a double hansoku-make and after a walkover.
+- "Three matches for two" in an older file now gives Best of 3.
+- Everybody gets the rest between matches that is set. JudoShiai forgets it for some athletes (D-95).
+- *Remove Drawing* leaves teams and systems of one's own alone, as this program cannot draw them again yet (D-90).
+- The info board has the bracket and the flags from this program itself, and long names end at their own place (D-130 to D-135).
+
+### New
+
+- **Judogi control**, at `/judogi`: scan or type the number, then OK or NOK. A sign blinks on the clock for the one who is not approved (D-81 to D-89).
+- **The scale on a cable**, with the four kinds that JudoWeight knows. The page says when the cable is out, and finds the scale again by itself (D-110 to D-113). Tried with a made-up scale only.
+- **Labels after the weigh-in**, plain or from an SVG template (D-114, D-115).
+- **The whole program laid beside JudoShiai**, line by line: [docs/parity.md](docs/parity.md).
+
+### Extra
+
+- The clock waits for the judogi control. Only a click on *Start anyway* starts the match then, never a key (D-87).
+- Touch the name instead of scanning, in the judogi control (D-86).
+- Change competitors at the scale (D-116).
+- Clear the weight when the scale is empty (D-118).
+- Show the results on the web while the competition goes on, on CompDesk's live page. Needs an account (D-79). Standard pages that look like JudoShiai's are prepared but cannot be chosen yet (D-80).
+
+## 2026-12-31
+
+### New
+
+- **The main program**, at `/main`: open or make a competition, competitors, categories and weigh-in.
+- **Draw and matches:** pools, double and quadruple pools, Best of 3, and knockouts with repechage. Sheets and places.
+- **The competition day:** correct a result, move and delay matches, draw by hand.
+- **Results:** printing to PDF and PNG, web pages with the results, and a timetable.
+
+### Corrected
+
+- After a rest the clock has the time of the match at once (D-56).
+
+### Extra
+
+- The place as a column of its own in the list of competitors.
+- The scale asks what to do when the weight is wrong for the category (D-09).
+
+## 2026-12-30
+
+The first version.
+
+- **The scale**, at `/weight`, **the info board**, at `/info`, and **the clock**, at `/timer`. They work together with JudoShiai.
+- **Extra:** search by last name on the scale, a new layout, flags, expected times and one's own club on the info board, and large names, a control panel, undo and flags on the clock.

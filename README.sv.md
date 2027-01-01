@@ -31,6 +31,8 @@ till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 
 Byt en skärm i taget: börja med vågen och behåll resten.
 
+[Vad är nytt](CHANGELOG.sv.md) har alla ändringar, dag för dag.
+
 Nya funktioner, som att söka på efternamn vid vågen eller stora knappar för klockan, är **avstängda från
 början**. Slå på dem under Inställningar, *Extra funktioner...*
 
