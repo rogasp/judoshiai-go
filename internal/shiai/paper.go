@@ -113,18 +113,6 @@ func (k Category) Pages() int {
 	return 1
 }
 
-// Paper gives a page of a category, nil when it has none of this kind.
-func (c *Contest) Paper(category int32, page int) *Paper {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	b := c.book()
-	k := b.cat(category)
-	if k == nil || !k.ours() || k.pools() == 1 {
-		return nil
-	}
-	return b.paper(*k, page)
-}
-
 func (b book) paper(k Category, page int) *Paper {
 	s := &sheeter{book: b, k: k, size: textHeight, scores: map[int]int{}, m: make([]fight, 160),
 		p: &Paper{Page: min(max(page, 0), k.Pages()-1), Pages: k.Pages(), Rings: []PaperRing{}, Texts: []PaperText{}, Names: []PaperName{}, Tables: []PaperTable{}}}

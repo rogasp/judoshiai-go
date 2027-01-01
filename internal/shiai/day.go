@@ -49,8 +49,8 @@ type DayCat struct {
 	Going   bool        `json:"going"`           // a match of it is the first on a mat, so it stays where it is
 	Tie     string      `json:"tie,omitempty"`   // three are equal: what to say about it
 	Matches []DayMatch  `json:"matches"`
-	Sheet   *Sheet      `json:"sheet,omitempty"` // of a single pool
-	Pages   int         `json:"pages,omitempty"` // of the others, that are asked for one by one
+	Sheet   *Sheet      `json:"-"`               // of a single pool
+	Pages   int         `json:"pages,omitempty"` // of the sheet, see Leaf. 0: it has none
 }
 
 // Part is how far something has come. Left is estimated before the draw.
@@ -266,6 +266,7 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 	}
 	if k.ours() && k.pools() == 1 {
 		r.Sheet, _ = b.sheet(k)
+		r.Pages = 1
 	} else if k.ours() {
 		r.Pages = k.Pages()
 	}
@@ -367,8 +368,9 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 		}
 		return p.who[at].Index
 	}
-	three := p.n == 2 && (p.matches == 3 || b.isFor("three_matches_for_two", k.Name))
-	s := &Sheet{Wide: p.n == 7, Columns: []int{}, Rows: []SheetRow{}, Lines: []SheetLine{}, Order: []SheetEnd{}}
+	wide := k.System == systemPool && (p.n > 6 || b.wide)
+	three := !wide && p.n == 2 && (p.matches == 3 || b.isFor("three_matches_for_two", k.Name))
+	s := &Sheet{Wide: wide, Columns: []int{}, Rows: []SheetRow{}, Lines: []SheetLine{}, Order: []SheetEnd{}}
 	columns := int(p.n)
 	if three {
 		columns = 6

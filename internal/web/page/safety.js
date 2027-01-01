@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows menuacts.c, db-validate.c and log.c in judoshiai/, see NOTICE.
 // The backups, the database check and the log.
-const common = await import("./common.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), clubs = await import("./clubs.js" + new URL(import.meta.url).search);
 const { $, make, _ } = common;
 
 let main;
@@ -149,7 +149,7 @@ function logView() {
   const none = make("button", { type: "button", textContent: _("Show all"), onclick: () => { Object.assign(filter, { q: "", app: "", mat: "", kind: "" }); q.value = ""; most = SHOWN; fill(); } });
   function fill() {
     options(apps, "app", [...new Set(all.map(app))].sort().map((a) => [a, a]));
-    options(mats, "mat", [...new Set(all.map((e) => e.mat).filter(Boolean))].sort((a, b) => a - b).map((m) => [String(m), `${_("Tatami")} ${m}`]));
+    options(mats, "mat", [...new Set(all.map((e) => e.mat).filter(Boolean))].sort((a, b) => a - b).map((m) => [String(m), `${_("Tatami")} ${clubs.mat(m)}`]));
     options(kinds, "kind", KINDS.filter((k) => all.some((e) => e.kind === k)).map((k) => [k, _(k)]));
     const words = filter.q.toLowerCase().split(/\s+/).filter(Boolean), key = KEYS[filter.by], way = filter.down ? -1 : 1;
     const rows = all.map((e, i) => [e, i]).filter(([e]) => (!filter.app || app(e) === filter.app) && (!filter.mat || String(e.mat ?? "") === filter.mat) && (!filter.kind || e.kind === filter.kind) && words.every((w) => plain(e).includes(w)))
@@ -160,7 +160,7 @@ function logView() {
     rest.hidden = rows.length <= most;
     rest.textContent = `${_("Show more")} (${rows.length - most})`;
     body.replaceChildren(...rows.slice(0, most).map(([e]) => {
-      const tr = make("tr", {}, make("td", { textContent: when(e) }), make("td", {}, program(e), make("small", { textContent: where(e) })), make("td", { textContent: e.mat || "" }),
+      const tr = make("tr", {}, make("td", { textContent: when(e) }), make("td", {}, program(e), make("small", { textContent: where(e) })), make("td", { textContent: e.mat ? clubs.mat(e.mat) : "" }),
         make("td", {}, make("span", { className: "kind", textContent: _(e.kind) }), `${told(e)} `, ...(change(e) ? [make("b", { textContent: change(e) })] : [])));
       if (e.kind === "Error") tr.dataset.class = 3;
       return tr;

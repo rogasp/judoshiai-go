@@ -48,7 +48,7 @@ func (c *Contest) Cards(chosen []int32, plan CardPlan, l Look) ([]*paper.Page, e
 		if len(chosen) > 0 {
 			return slices.Index(chosen, a.Index) - slices.Index(chosen, b.Index)
 		}
-		return cmp.Or(strings.Compare(a.Club, b.Club), strings.Compare(a.Last, b.Last), strings.Compare(a.First, b.First))
+		return cmp.Or(p.byClubOrder(&a, &b), strings.Compare(a.Last, b.Last), strings.Compare(a.First, b.First))
 	})
 	size := PaperSizes[max(0, slices.IndexFunc(PaperSizes, func(s PaperSize) bool { return s.Name == plan.Size }))]
 	if plan.Landscape {
@@ -80,7 +80,7 @@ func (p *printer) card(pg *paper.Page, a *Person, x, y float64) {
 	}
 	at(left, 15, room, a.RegCategory)
 	club := max(36.0, left+(paper.Width(a.RegCategory, size, true)+8)/millimetre) // deviation D-69: not on the category
-	at(club, 15, (cardWide-club-3)*millimetre, a.Club)
+	at(club, 15, (cardWide-club-3)*millimetre, p.as.club(a, inLists))
 	at(left, 23, room, a.Last+", "+a.First)
 	at(left, 30, room, p.w(wordWeight))
 	number := fmt.Sprintf("%04d", a.Index)

@@ -49,6 +49,7 @@ const (
 	wordCategories  = 33
 	wordStatistics  = 34
 	wordMedals      = 35
+	wordCountry     = 37
 	wordTotal       = 36
 	wordCoach       = 43
 	wordID          = 58
@@ -85,6 +86,7 @@ type Look struct {
 type printer struct {
 	book
 	Look
+	as                *writing
 	words             wordList
 	belts             []string
 	name, date, place string
@@ -97,17 +99,35 @@ type printer struct {
 	given             bool           // it comes from CompDesk, see given.go
 }
 
-func (c *Contest) printer(l Look) *printer {
+// Leaf is a page of a sheet as it is now, the same as on paper. other is a format to try, nil for the one that is used.
+func (c *Contest) Leaf(category int32, page int, l Look, other *Format) (pg *paper.Page, name string, pages int) {
+	p := c.printerAs(l, other)
+	k := p.cat(category)
+	if k == nil || k.Deleted&(Team|TeamEvent) != 0 {
+		return nil, "", 0
+	}
+	pages = max(k.Pages(), 1)
+	return p.sheetPage(*k, min(max(page, 0), pages-1)), k.Name, pages
+}
+
+func (c *Contest) printer(l Look) *printer { return c.printerAs(l, nil) }
+
+func (c *Contest) printerAs(l Look, other *Format) *printer {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	d := *c.data
 	d.People, d.Categories, d.fights, d.Info = slices.Clone(d.People), slices.Clone(d.Categories), slices.Clone(d.fights), maps.Clone(d.Info)
-	b := book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults}
+	as := c.writing.Load()
+	if other != nil {
+		as = &writing{*other, as.list}
+	}
+	b := book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults, wide: as.Wide}
+	l.NoGrade = l.NoGrade || as.NoGrade
 	w, ok := wordLists[l.Lang]
 	if !ok {
 		w = wordLists["en"]
 	}
-	return &printer{book: b, Look: l, words: w, belts: c.grades(), name: b.info(b.draw, "Competition"), date: written(b.info(b.draw, "Date"), b.info(b.draw, "DateFormat")),
+	return &printer{book: b, Look: l, as: as, words: w, belts: c.grades(), name: b.info(b.draw, "Competition"), date: written(b.info(b.draw, "Date"), b.info(b.draw, "DateFormat")),
 		place: b.info(b.draw, "Place"), now: c.now(), mats: c.mats(), order: maps.Clone(c.order), won: maps.Clone(c.won), hidden: map[int32]bool{}, gone: map[int32]bool{}}
 }
 
@@ -312,7 +332,7 @@ func (p *printer) ending(s *Sheet, y float64) PaperTable {
 	return t
 }
 
-// sheet draws a page that is worked out, as paper.js does on the screen.
+// sheet draws a page that is worked out.
 func (p *printer) sheet(k Category, s *Paper) *paper.Page {
 	pg := &paper.Page{W: paperWidth, H: paperHeight}
 	p.heading(pg, k, k.Name, s.Page, s.Pages)
@@ -333,24 +353,25 @@ func (p *printer) sheet(k Category, s *Paper) *paper.Page {
 		if a == nil {
 			continue
 		}
-		name, rest, tail := a.Last, "", ""
+		name, lead, tail := a.Last, "", ""
 		if p.given && name == "" { // a child: only the first name is shown
 			name = a.First
 		}
 		if n.Full {
-			name = a.First + " " + a.Last
+			name = p.as.both(a, inSheets)
 			if n.N != 0 {
-				name = strconv.Itoa(n.N) + ". " + name
-			}
-			if a.Club != "" {
-				rest = ", " + a.Club
+				lead = strconv.Itoa(n.N) + ". "
 			}
 			if g := p.belt(a); g != "" && a.Belt != 0 {
 				tail = " (" + g + ")"
 			}
 		}
-		size := max(n.Size*0.8, min(n.Size, n.Size*0.99*n.Width/paper.Width(name+rest+tail, n.Size, n.Bold))) // deviation D-44
-		p.athleteText(pg, a, n.X, n.Y, size, n.Bold, paper.Fit(name, rest, tail, n.Width, size, n.Bold), true)
+		size := max(n.Size*0.8, min(n.Size, n.Size*0.99*n.Width/paper.Width(lead+name+tail, n.Size, n.Bold))) // deviation D-44
+		text := paper.Fit(name, "", "", n.Width, size, n.Bold)
+		if n.Full {
+			text = p.as.fit(lead, a, inSheets, tail, n.Width, size, n.Bold)
+		}
+		p.athleteText(pg, a, n.X, n.Y, size, n.Bold, text, true)
 	}
 	lists := 0 // of matches
 	for _, t := range s.Tables {
@@ -379,6 +400,7 @@ func (t PaperTable) matches() bool { return t.Heads[1] != "Name" }
 
 // table draws a table. linked: the names in a list of matches can be touched too, as in JudoShiai when there is only one pool.
 func (p *printer) table(pg *paper.Page, t PaperTable, linked bool) {
+	t = p.graded(t)
 	all, size := 0.0, min(pg.H*0.012, t.Height*0.8)
 	for _, w := range t.Widths {
 		all += w
@@ -409,22 +431,21 @@ func (p *printer) table(pg *paper.Page, t PaperTable, linked bool) {
 				pg.Middle(x+w/2, base(i+1), size, false, c.Text)
 				continue
 			}
-			name := a.First + " " + a.Last
 			switch c.What {
 			case "grade":
 				pg.Middle(x+w/2, base(i+1), size, false, paper.Fit(p.belt(a), "", "", w-2, size, false))
 			case "club":
-				pg.Text(x+textOffset, base(i+1), size, false, paper.Fit(a.Club, "", "", w-9, size, false))
+				pg.Text(x+textOffset, base(i+1), size, false, paper.Fit(p.as.club(a, inLists), "", "", w-9, size, false))
 			default:
-				rest := ""
-				if c.What == "both" && a.Club != "" {
-					rest = ", " + a.Club
+				text := paper.Fit(p.as.name(a), "", p.weight(a, !t.matches()), w-9, size, c.Bold)
+				if c.What == "both" {
+					text = p.as.fit("", a, inLists, "", w-9, size, c.Bold)
 				}
 				shown := *a
 				if t.matches() {
 					shown.Deleted = 0 // in the list of matches nobody is struck out
 				}
-				p.athleteText(pg, &shown, x+textOffset, base(i+1), size, c.Bold, paper.Fit(name, rest, "", w-9, size, c.Bold), false)
+				p.athleteText(pg, &shown, x+textOffset, base(i+1), size, c.Bold, text, false)
 				if y := t.Y + t.Height*float64(i+1); linked || !t.matches() {
 					pg.Areas = append(pg.Areas, paper.Area{X1: x, Y1: y, X2: x + w, Y2: y + t.Height, Who: a.Index})
 				}
@@ -433,6 +454,39 @@ func (p *printer) table(pg *paper.Page, t PaperTable, linked bool) {
 		x += w
 	}
 	pg.Box(t.X, t.Y, all, high, thick)
+}
+
+// graded takes the column with the grades away when they are not to be shown: the names have the room.
+func (p *printer) graded(t PaperTable) PaperTable {
+	at := slices.Index(t.Heads, "Grade")
+	if !p.NoGrade || at < 1 {
+		return t
+	}
+	t.Widths, t.Heads, t.Rows = slices.Clone(t.Widths), slices.Delete(slices.Clone(t.Heads), at, at+1), slices.Clone(t.Rows)
+	t.Widths[at-1] += t.Widths[at]
+	t.Widths = slices.Delete(t.Widths, at, at+1)
+	for i, r := range t.Rows {
+		if len(r) > at {
+			t.Rows[i] = slices.Delete(slices.Clone(r), at, at+1)
+		}
+	}
+	return t
+}
+
+// weight comes after the names of those in a pool, when it is wanted.
+func (p *printer) weight(a *Person, wanted bool) string {
+	if !wanted || !p.as.Weights {
+		return ""
+	}
+	return fmt.Sprintf("  (%d,%02d)", a.Weight/1000, a.Weight%1000/10)
+}
+
+// clubHead is what stands above the clubs where there are countries too.
+func (p *printer) clubHead(country bool) string {
+	if country {
+		return p.w(wordCountry)
+	}
+	return p.w(wordClub)
 }
 
 // seven in a pool have a sheet that lies down, with a column for each match.
@@ -475,10 +529,10 @@ func (p *printer) seven(k Category, s *Sheet) *paper.Page {
 			case c == 0 && a != nil:
 				middle(strconv.Itoa(i + 1))
 			case c == 1 && a != nil:
-				name := a.First + " " + a.Last
-				fit := max(size*0.8, min(size, size*(w-8)/paper.Width(name, size, false)))
-				p.athleteText(pg, a, x+4, base(2*i+1), fit, false, paper.Fit(name, "", "", w-8, fit, false), false)
-				pg.Text(x+4, base(2*i+2), fit, false, paper.Fit(a.Club, "", "", w-8, fit, false))
+				name, weight := p.as.name(a), p.weight(a, true)
+				fit := max(size*0.8, min(size, size*(w-8)/paper.Width(name+weight, size, false)))
+				p.athleteText(pg, a, x+4, base(2*i+1), fit, false, paper.Fit(name, "", weight, w-8, fit, false), false)
+				pg.Text(x+4, base(2*i+2), fit, false, paper.Fit(p.as.club(a, inLists), "", "", w-8, fit, false))
 				y := top + high*float64(2*i+1)
 				pg.Areas = append(pg.Areas, paper.Area{X1: x, Y1: y, X2: x + w, Y2: y + high, Who: a.Index})
 			case m >= 0 && m < len(r.Cells):
@@ -540,7 +594,7 @@ func (p *printer) weighIn(k Category, people []Person, page, pages int) *paper.P
 	pg := &paper.Page{W: paperWidth, H: paperHeight}
 	pg.Middle(pg.W/2, pg.H*0.05+0.72*nameHeight*1.2, nameHeight*1.2, true, k.Name)
 	pg.Middle(pg.W/2, pg.H*0.07+0.9*nameHeight*0.6+2, nameHeight*0.6, true, p.weightRange(k.Name))
-	t := PaperTable{X: paperLeft, Y: paperTop, Height: nameHeight, Widths: []float64{0.08, 0.28, 0.20, 0.08, 0.25}, Heads: []string{p.w(wordID), p.w(wordName), p.w(wordClub), p.w(wordKilos), p.w(wordComment)}}
+	t := PaperTable{X: paperLeft, Y: paperTop, Height: nameHeight, Widths: []float64{0.08, 0.28, 0.20, 0.08, 0.25}, Heads: []string{p.w(wordID), p.w(wordName), p.clubHead(p.as.clubs() == onlyCountry), p.w(wordKilos), p.w(wordComment)}}
 	for i := range t.Widths {
 		t.Widths[i] *= paperWidth
 	}
@@ -554,7 +608,7 @@ func (p *printer) weighIn(k Category, people []Person, page, pages int) *paper.P
 				weight = fmt.Sprintf("%d.%02d", a.Weight/1000, a.Weight%1000/10)
 			}
 			comment, _, _ := strings.Cut(a.Comment, "#~")
-			text := []string{strconv.Itoa(int(a.Index)), a.First + " " + a.Last, a.Club, weight, comment}[c]
+			text := []string{strconv.Itoa(int(a.Index)), p.as.name(&a), p.as.club(&a, inLists), weight, comment}[c]
 			if c == 0 || c == 3 {
 				pg.Middle(x+w/2, base(i+1), textHeight, false, text)
 			} else { // deviation D-66
@@ -611,12 +665,12 @@ func (p *printer) medalSheet(k Category) *paper.Page {
 			if label[i] > 0 {
 				pg.Text(x+textOffset, base+5, textHeight*1.5, false, p.w(wordGold+label[i]-1))
 			}
-			size, name := nameHeight*1.2, a.First+" "+a.Last
+			size, name, club := nameHeight*1.2, p.as.name(a), p.as.club(a, inLists)
 			size = max(size*0.7, min(size, size*(widths[1]-12)/paper.Width(name, size, false)))
 			pg.Text(x+widths[0]+textOffset, base+6, size, false, paper.Fit(name, "", "", widths[1]-12, size, false))
 			size = textHeight * 1.5
-			size = max(size*0.7, min(size, size*(widths[2]-12)/paper.Width(a.Club+" ", size, false)))
-			pg.Text(x+widths[0]+widths[1]+textOffset, base+5, size, false, paper.Fit(a.Club, "", "", widths[2]-12, size, false))
+			size = max(size*0.7, min(size, size*(widths[2]-12)/paper.Width(club+" ", size, false)))
+			pg.Text(x+widths[0]+widths[1]+textOffset, base+5, size, false, paper.Fit(club, "", "", widths[2]-12, size, false))
 		}
 	}
 	bottom := y + high*float64(8*rows+1)

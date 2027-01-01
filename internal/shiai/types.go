@@ -156,6 +156,7 @@ type Settings struct {
 	Password string `json:"password"`         // for other devices, not as it was typed
 	Extra    Extras `json:"extra"`
 	Still    bool   `json:"still"` // Automatic Match Delay is off
+	Format   Format `json:"format"`
 	// For the web pages with the results.
 	Links  []ExtraLink `json:"links,omitempty"`
 	Limits AgeLimits   `json:"limits"`

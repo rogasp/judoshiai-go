@@ -111,7 +111,7 @@ func (c *Contest) Schedule(plan Plan, l Look) *paper.Page {
 		at := 2
 		for i, m := range mats {
 			at += 2
-			pg.Text(left, row(at)+size*0.8, size, true, fmt.Sprintf("TATAMI %d", i+1))
+			pg.Text(left, row(at)+size*0.8, size, true, "TATAMI "+p.as.mat(int32(i+1)))
 			for _, g := range m {
 				at++
 				fit(pg.W*0.044, row(at)+size*0.8, pg.W*0.9, fmt.Sprintf("%2d:%02d:  %s", g.at/3600, g.at%3600/60, strings.Join(g.names, "  ")))
@@ -167,7 +167,7 @@ func (c *Contest) Schedule(plan Plan, l Look) *paper.Page {
 		if i > 0 {
 			pg.Line(x, top, x, bottom, 1)
 		}
-		pg.Text(x+4, top-4, pg.H*0.02*0.6*1.5, true, fmt.Sprintf("TATAMI %d", i+1))
+		pg.Text(x+4, top-4, pg.H*0.02*0.6*1.5, true, "TATAMI "+p.as.mat(int32(i+1)))
 	}
 	return pg
 }

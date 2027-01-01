@@ -21,6 +21,9 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
+- **How names and clubs are written:** club, country or both, three orders of the name, and abbreviations from a file *clubs.txt*. Also weights, grades and *Pool Style 2* on the sheets. One window shows what it will look like, and it counts on every screen, on paper, on the clocks and on the web (D-155, D-157, D-158, D-161).
+- **Sheets in windows of their own**, several at once, with print and zoom. They follow the matches by themselves (D-159, D-160).
+- **Letters for the mats** (A, B, C), and *Mirror Tatami Order* for the one who sits on the other side.
 - **Tournament Backup:** a copy in a folder, best on a memory stick, after each result and weight. The latest 15 are kept. The folder is remembered, and the lamp turns yellow if the stick is out (D-143, D-144, D-145, D-148).
 - **Validate Database** looks for double athletes and seedings, typing errors, strange weights and uneven draws (D-146).
 - **A log file** beside the competition (D-147).

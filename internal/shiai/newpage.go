@@ -35,7 +35,7 @@ func (s *site) newPage() {
 		b.f("<section><h2><a href=\"%s.html\">%s</a><small>%d %s</small></h2><ol>", hexName(k.Name), text2(k.Name), k.Count, b.w(wordCompetitors))
 		for _, o := range s.ends[k.Index] {
 			if a := s.athlete(o.Who); !s.hidden[a.Index] {
-				b.f("<li><i class=\"p%d\">%d</i><span><b>%s</b><small>%s</small></span></li>", o.Place, o.Place, text2(full(a)), text2(a.Club))
+				b.f("<li><i class=\"p%d\">%d</i><span><b>%s</b><small>%s</small></span></li>", o.Place, o.Place, text2(s.full(a)), text2(s.as.club(a, inPages)))
 			}
 		}
 		b.f("</ol></section>\n")
@@ -57,7 +57,7 @@ func (s *site) newPage() {
 		}
 		b.f("</ul></section>")
 	}
-	b.f("</div>\n<div id=\"medals\"><table><tr><th></th><th>%s</th><th>I</th><th>II</th><th>III</th><th class=\"wide\">%s</th></tr>", b.w(wordClub), b.w(wordCompetitors))
+	b.f("</div>\n<div id=\"medals\"><table><tr><th></th><th>%s</th><th>I</th><th>II</th><th>III</th><th class=\"wide\">%s</th></tr>", text2(s.clubHead(s.as.clubs() == onlyCountry)), b.w(wordCompetitors))
 	for _, m := range s.medalList() {
 		if m.Gold+m.Silver+m.Bronze == 0 { // the old page has them all
 			continue
@@ -68,7 +68,7 @@ func (s *site) newPage() {
 	if s.Auto {
 		b.f("<div id=\"next\"><div class=\"grid\">")
 		for mat := int32(1); mat <= s.mats; mat++ {
-			b.f("<section><h2>Tatami %d</h2><ol>", mat)
+			b.f("<section><h2>Tatami %s</h2><ol>", s.as.mat(mat))
 			for i := range nextShown {
 				n, k := s.upNext(mat, i)
 				if n == nil {
@@ -76,7 +76,7 @@ func (s *site) newPage() {
 				}
 				who := func(i int32) string {
 					if a := s.athlete(i); a != nil {
-						return "<b>" + text2(full(a)) + "</b><small>" + text2(a.Club) + "</small>"
+						return "<b>" + text2(s.full(a)) + "</b><small>" + text2(s.as.club(a, inLists)) + "</small>"
 					}
 					return "<b>?</b>"
 				}

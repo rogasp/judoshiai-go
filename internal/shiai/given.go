@@ -178,7 +178,7 @@ func (g *Given) printer(lang string) *printer {
 	if !ok {
 		lang, w = "en", wordLists["en"]
 	}
-	p := &printer{book: book{Data: &d, draw: draw, said: map[int32][]SheetEnd{}, quiet: !g.Show.Results, own: own}, Look: Look{Lang: lang, NoGrade: true}, words: w, name: g.Event.Name, place: g.Venue,
+	p := &printer{as: &writing{}, book: book{Data: &d, draw: draw, said: map[int32][]SheetEnd{}, quiet: !g.Show.Results, own: own}, Look: Look{Lang: lang, NoGrade: true}, words: w, name: g.Event.Name, place: g.Venue,
 		order: map[int32][]next{}, won: map[int32]won{}, hidden: map[int32]bool{}, gone: map[int32]bool{}, given: true}
 	p.date = written(g.Event.StartsOn, d.info(draw, "DateFormat"))
 	people := map[int32]int{}

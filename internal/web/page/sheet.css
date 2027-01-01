@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column}
+#tools{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;border-bottom:1px solid #cdc7c2;flex-wrap:wrap}#tools button{min-width:44px;min-height:40px}#tools output{min-width:4em;text-align:center}
+#body{flex:1;overflow:auto;background:#fff;outline-offset:-2px}#body>svg{display:block;height:auto;width:calc(100% * var(--zoom,1))}#body p{padding:20px}

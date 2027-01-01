@@ -21,6 +21,9 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Nytt
 
+- **Hur namn och klubbar skrivs:** klubb, land eller båda, tre ordningar för namnet, och förkortningar från en fil *clubs.txt*. Även vikter, grad och *Poolstil 2* på bladen. Ett fönster visar hur det blir, och det gäller på alla skärmar, på papper, på klockorna och på nätet (D-155, D-157, D-158, D-161).
+- **Blad i egna fönster**, flera samtidigt, med utskrift och zoom. De följer matcherna av sig själva (D-159, D-160).
+- **Bokstäver för matchområdena** (A, B, C), och *Spegla matchområdordning* för den som sitter på andra sidan.
 - **Tävlingens säkerhetskopia:** en kopia i en mapp, helst på ett USB-minne, efter varje resultat och vikt. De 15 senaste sparas. Mappen blir ihågkommen, och lampan blir gul om minnet är ur (D-143, D-144, D-145, D-148).
 - **Validera databas** letar efter dubbla tävlande och seedningar, skrivfel, konstiga vikter och ojämna lottningar (D-146).
 - **En loggfil** bredvid tävlingen (D-147).

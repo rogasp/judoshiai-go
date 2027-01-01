@@ -2,15 +2,17 @@
 // Follows sheets.c, category-graph.c, match-table.c, matches.c, popup-menu.c and drawing.c in judoshiai/, see NOTICE.
 // The tabs Sheets, Categories, Matches and one for each mat. The program works everything out: this shows it.
 const VERSION = new URL(import.meta.url).search;
-const { $, make, _, sheetText, showMenu, settings } = await import("./common.js" + VERSION);
-const { draw } = await import("./paper.js" + VERSION);
+const common = await import("./common.js" + VERSION);
+const { $, make, _, sheetText, showMenu, settings, store } = common;
+const { mat: named } = await import("./clubs.js" + VERSION);
+const { leaf, picture, show } = await import("./leaf.js" + VERSION);
 
 export let day = null;
 let main, people = new Map(), sheet = 0, page = 0, version = 0, shown = 1, dragging = null, done = new Map(), tied = new Map(), heard = 0, told = -1;
 const seen = {}, open = new Set(), small = matchMedia("(max-width:700px)");
 export const start = (o) => { main = o; };
 
-const tatami = (t) => `${_("Tatami")} ${t}`;
+const tatami = (t) => `${_("Tatami")} ${named(t)}`;
 const category = (i) => day.cats.find((c) => c.i === (i & 0xffff));
 const matchName = (who) => who === 1 ? "-" : people.has(who) ? full(people.get(who)) : "?";
 const full = (p) => `${p.first} ${p.last}`;
@@ -30,6 +32,7 @@ const now = () => day.now + Math.floor((performance.now() - heard) / 1000);
 export function news(d, list) {
   day = d;
   version++;
+  sheetsOut.postMessage(version); // those in windows of their own
   heard = performance.now();
   people = new Map((list?.people ?? []).map((p) => [p.i, p]));
   if (!day) { done = new Map(); tied = new Map(); sheet = 0; open.clear(); return; }
@@ -54,7 +57,9 @@ function sayNext() {
 }
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(sayNext));
 export const forget = () => { says.length = 0; told = -1; turnTo(0); shown = 1; open.clear(); for (const k of Object.keys(seen)) delete seen[k]; };
+// Show Sheet has a window of its own for every category. The tab Sheets is there if the browser stops it.
 export function showSheet(i) {
+  if (show(i)) return;
   turnTo(i);
   main.go("Sheets");
 }
@@ -63,66 +68,38 @@ export const busy = () => !!dragging; // the page is not drawn anew while someth
 // deviation D-46: on a phone one mat at a time
 const mats = (first) => div("pt", ...[...(first ? [0] : []), ...day.mats.map((_m, i) => i + 1)].map((t) => make("button", { type: "button", textContent: t ? tatami(t) : first, aria: { "aria-pressed": String(shown === t) },
   onclick: () => { shown = t; main.draw(); } })));
-const columns = (first, column) => {
+export const mirrored = () => !!store(localStorage, "main-mirror"); // Mirror Tatami Order, for those who sit on the other side: only the tab Categories
+const columns = (first, column, mirror = false) => {
   if (shown > day.mats.length) shown = 1;
   if (small.matches) return [mats(first), [shown].map(column)];
-  return [null, [0, ...day.mats.map((_m, i) => i + 1)].map(column)];
+  const all = day.mats.map((_m, i) => i + 1);
+  return [null, [0, ...(mirror ? all.reverse() : all)].map(column)];
 };
 
-/* the sheet of a category, as on paper */
+/* the sheet of a category: the same picture as on paper, a page at a time */
 const S = sheetText;
-const head = (texts) => make("tr", {}, ...texts.map((t) => make("td", { className: "hd", textContent: t })));
-function table(widths, ...rows) {
-  const e = make("table", {}, make("colgroup", {}, ...widths.map((w) => { const c = make("col"); c.style.width = `${w}cqw`; return c; })), make("tbody", {}, ...rows));
-  e.style.width = `${widths.reduce((a, b) => a + b)}cqw`;
-  return e;
-}
-const title = (text, widths) => { const e = make("h5", { textContent: text }); e.style.width = `${widths.reduce((a, b) => a + b)}cqw`; return e; };
-function paper(c) {
-  const s = c.sheet, out = (who) => people.get(who)?.out ? "gone" : "", club = (who) => people.get(who)?.club ?? "", name = (who) => people.has(who) ? full(people.get(who)) : "";
-  const top = [make("h3", {}, ...[day.name, day.date, day.place, c.name].filter(Boolean).map((t) => span(t))), make("small", { textContent: `${S("Competitors")}: ${c.n}` })];
-  const ends = (w) => [title(S("Results"), w), table(w, head([S("Pos"), S("Name")]), ...s.order.map((o) => make("tr", {}, cell(o.place, "c"), cell(o.who ? `${name(o.who)}, ${club(o.who)}` : "", out(o.who)))))];
-  if (s.wide) { // seven: a column for each match
-    const w = [2, 12, ...s.columns.map(() => 67.6 / 21), 2.4, 3.4, 2.6];
-    const rows = s.rows.flatMap((r, i) => {
-      const cells = (first) => s.columns.map((_n, k) => cell(first ? r.cells[k] : "", s.lines[k].at.includes(i + 1) ? "c" : "c no"));
-      return [make("tr", { className: "one" }, cell(r.who ? i + 1 : "", "c"), cell(name(r.who), out(r.who)), ...cells(true), cell(r.wins, "c"), cell(r.points, "c"), cell(r.place, "c")),
-        make("tr", { className: "two" }, cell(""), cell(club(r.who)), ...cells(false), cell(""), cell(""), cell(""))];
-    });
-    return div("sh wide", div("", ...top, table(w, head([S("No"), S("Name"), ...s.columns, S("Wins"), S("Pts"), S("Pos")]), ...rows), ...ends([5, 40])));
-  }
-  const w1 = [3, 23.2, 7.4, 20, ...s.columns.map(() => 3), 4.6, 6, 5.2], w2 = [6, 27, 3, 3, 30, 10, 7], left = day.whiteFirst ? ["White", "Blue"] : ["Blue", "White"];
-  const who = (l, side) => make("td", {}, make(l.won === side + 1 ? "b" : "span", { textContent: l.who[side] ? name(l.who[side]) : "" }));
-  return div("sh", div("", ...top, title(S("Competitors"), w1),
-    table(w1, head([S("No"), S("Name"), S("Grade"), S("Club"), ...s.columns, S("Wins"), S("Pts"), S("Pos")]),
-      ...s.rows.map((r, i) => make("tr", {}, cell(r.who ? i + 1 : "", "c"), cell(name(r.who), out(r.who)), cell(r.who ? main.grade(people.get(r.who)?.belt) : "", "c"), cell(club(r.who)), ...r.cells.map((t) => cell(t, "c")), cell(r.wins, "c"), cell(r.points, "c"), cell(r.place, "c")))),
-    title(S("Matches"), w2), table(w2, head([S("Match"), S(left[0]), "", "", S(left[1]), S("Result"), S("Time")]),
-      ...s.lines.map((l, i) => make("tr", {}, cell(l.who[0] ? i + 1 : "", "c"), who(l, 0), cell(l.at[0], "c"), cell(l.at[1], "c"), who(l, 1), cell(l.result, "c"), cell(l.time, "c")))),
-    ...ends([5, 40])));
-}
-
-// The sheets of knockouts and of several pools are worked out by the program, a page at a time.
+const sheetsOut = new BroadcastChannel("sheets");
 let has = { key: "" }, wants = "";
 const turnTo = (i, to = 0) => { sheet = i; page = to; };
 function pages(c) {
-  const key = `${c.i}:${page}`, now = `${key}:${version}`;
+  const key = `${c.i}:${page}:${common.lang.code}`, now = `${key}:${version}`;
   if (has.now !== now && wants !== now) {
     wants = now;
-    fetch(`main/paper?cat=${c.i}&page=${page}`).then((r) => r.ok ? r.json() : null).catch(() => null).then((p) => {
+    leaf(c.i, page).then((p) => {
       if (wants !== now) return;
       wants = "";
       has = { key, now, p };
       if (main.tab() === "Sheets") main.draw();
     });
   }
-  const e = div("sh tree", ...(has.key === key && has.p ? [draw(has.p, { word: S, people, grade: main.grade, count: c.n, title: [day.name, day.date, day.place, c.name].filter(Boolean) })] : []));
+  const e = div("sh", ...(has.key === key && has.p ? [picture(has.p)] : []));
   if (c.pages > 1) e.onclick = () => { page = (page + 1) % c.pages; main.draw(); };
   return e;
 }
 
 // deviation D-43: every name has a line of its own. deviation D-44: a long club name is cut.
 function coming(m, t) {
-  const line = (who, boxes) => div("l", span(people.has(who) ? `${full(people.get(who))} - ${people.get(who).club}` : ""), ...(boxes ? [boxes] : []));
+  const line = (who, boxes) => div("l", span(people.has(who) ? `${full(people.get(who))} - ${people.get(who).from}` : ""), ...(boxes ? [boxes] : []));
   const [a, b] = m.next, points = (side) => make("span", { className: first[side] ? "pb z" : "pb" }, ...[10, 7, 5, 3, 1].map((n) => make("button", { type: "button", textContent: n, onclick: () => does("points", { cat: a.cat, n: a.n, blue: !side, points: n }) })));
   const first = day.whiteFirst ? [false, true] : [true, false];
   const section = make("section", {}, make("h4", {}, span(tatami(t)), ...(a || m.won ? [make("button", { type: "button", className: "x", textContent: "X", onclick: () => { if (m.won) does("again", { mat: t, cat: m.won.i, n: m.won.n }); } })] : [])));
@@ -140,11 +117,11 @@ export function sheets() {
   const c = category(sheet);
   const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { turnTo(k.i); main.draw(); } }));
   const next = div("nxt", ...day.mats.map((m, i) => coming(m, i + 1)));
-  const is = c?.sheet || c?.pages, leaf = c?.sheet ? paper(c) : c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
+  const paper = c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
   const print = make("button", { type: "button", className: "prn", title: _("Print"), aria: { "aria-label": _("Print") }, onclick: () => main.print(c), innerHTML: PRINTER });
   if (!c) print.hidden = true;
-  if (small.matches) return div("sg", div("pt", ...list), is ? div("wide", print, leaf) : leaf, next);
-  return div("sg", print, leaf, div("sc", ...list), next);
+  if (small.matches) return div("sg", div("pt", ...list), c?.pages ? div("wide", print, paper) : paper, next);
+  return div("sg", print, paper, div("sc", ...list), next);
 }
 
 /* the categories by mat: a box is as high as its matches are many */
@@ -153,7 +130,7 @@ export function categories() {
   const n = day.mats.length, on = Array.from({ length: n + 1 }, () => ({ boxes: [], left: 0, seconds: 0, group: 0 }));
   const box = (c, mat, part, pale) => {
     const share = part.all ? 100 * part.done / part.all : 0, rest = !c.all.all ? "#fff" : !part.done ? pale ? "#ffff80" : "#ff0" : pale ? "#ffbf80" : "#ffa600";
-    const e = div("cb", span(c.name + (pale ? ` (T${c.mat})` : "")));
+    const e = div("cb", span(c.name + (pale ? ` (T${named(c.mat)})` : "")));
     e.style.background = `linear-gradient(to ${document.dir === "rtl" ? "left" : "right"},${pale ? "#80ff80" : "#0f0"} ${share}%,${rest} ${share}%)`;
     e.style.setProperty("--n", part.left * c.seconds / 30);
     Object.assign(e.dataset, { box: c.i, group: c.group, moved: pale ? 1 : "" });
@@ -178,7 +155,7 @@ export function categories() {
     const e = div("", make("h4", { textContent: `${t ? tatami(t) : _("Unlocated")}  [${on[t].left}]` }), ...on[t].boxes);
     Object.assign(e.dataset, { mat: t, last: on[t].group + 1 });
     return e;
-  });
+  }, mirrored());
   const e = div("cg", ...all);
   e.addEventListener("pointerdown", grab);
   return tabs ? make("div", {}, tabs, e) : e;
@@ -221,7 +198,7 @@ function grab(e) {
   drag(e, c, (at) => {
     const mat = at?.closest?.("[data-mat]"), over = at?.closest?.("[data-box]");
     const to = mat && { mat: +mat.dataset.mat, group: over ? +over.dataset.group : +mat.dataset.last };
-    return [to, `${c.name} -> ${to ? `T${to.mat}:${to.group}` : "?"}`];
+    return [to, `${c.name} -> ${to ? `T${named(to.mat)}:${to.group}` : "?"}`];
   }, (to) => (to.mat !== c.mat || to.group !== c.group) && shift(c, to.mat, to.group));
 }
 // A match goes before or after another one, on the half that is pointed at.
@@ -315,7 +292,7 @@ export function moveRounds(i) {
     at[r & 0x2000 ? 1 : 0].add(r);
   }
   const picked = [], cells = (label, list) => {
-    const on = make("input", { type: "checkbox" }), to = main.select([[0, "Default"], ...day.mats.map((_m, k) => [k + 1, `T${k + 1}`])], 0);
+    const on = make("input", { type: "checkbox" }), to = main.select([[0, "Default"], ...day.mats.map((_m, k) => [k + 1, `T${named(k + 1)}`])], 0);
     to.setAttribute("aria-label", `${label}: ${_("Tatami")}`);
     to.onchange = () => { on.checked = true; };
     picked.push({ on, to, list: [...list] });
@@ -384,10 +361,10 @@ export async function drawByHand(index, edit) {
 export function matches() {
   const person = (m, side) => {
     const p = people.get(m.who[side]);
-    return div(`q ${m.why[side]}`, ...(p ? [span(p.first), make("b", { textContent: p.last }), span(p.club)] : []));
+    return div(`q ${m.why[side]}`, ...(p ? [span(p.first), make("b", { textContent: p.last }), span(p.from)] : []));
   };
   const box = (m, k, t) => {
-    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${c?.mat ?? 0}${round ? `:${round}` : ""}` : round : `T${c?.mat ?? 0}`;
+    const c = category(m.cat), round = rounds(m.round), name = t ? m.mat ? `T${named(c?.mat ?? 0)}${round ? `:${round}` : ""}` : round : `T${named(c?.mat ?? 0)}`;
     const at = t && k === 0 && settings.main?.rest ? day.mats[t - 1] : null, // deviation D-61
        wait = at ? at.until - now() : 0;
     const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
@@ -419,7 +396,7 @@ setInterval(() => { if (day && settings.main?.rest && !dragging && main.tab() ==
 const COMMENT = { 1: "Next match", 2: "Preparing", 3: "Delay the match" };
 const comment = (m) => [m.comment ? _(COMMENT[m.comment] ?? "?") : "", m.mat ? `(TATAMI ${m.mat})` : ""].filter(Boolean).join(" ");
 const flip = (key) => { if (!open.delete(key)) open.add(key); main.draw(); };
-const line = (m) => m ? `${category(m.cat)?.name ?? "?"}: ${[0, 1].map((s) => people.has(m.who[s]) ? `${full(people.get(m.who[s]))}, ${people.get(m.who[s]).club}` : "?").join(" - ")}` : "";
+const line = (m) => m ? `${category(m.cat)?.name ?? "?"}: ${[0, 1].map((s) => people.has(m.who[s]) ? `${full(people.get(m.who[s]))}, ${people.get(m.who[s]).from}` : "?").join(" - ")}` : "";
 const sets = (e, what) => { e.dataset.sets = what; return e; };
 export function mat(t) {
   const here = day.cats.filter((c) => c.mat === t && c.matches.length), [a, b] = day.mats[t - 1].next, rows = [];

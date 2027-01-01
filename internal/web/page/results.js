@@ -9,7 +9,7 @@ export const start = (o) => { main = o; };
 
 const safe = (name) => name.replace(/[^\p{L}\p{N}+_. -]/gu, "");
 const address = (path, q) => `main/${path}?${new URLSearchParams(q)}`;
-const look = () => ({ lang: common.lang.code, grade: main.belts() ? 1 : 0 });
+const look = () => ({ lang: common.lang.code });
 function keep(href) {
   const a = make("a", { href, download: "" });
   document.body.append(a);
@@ -102,7 +102,7 @@ export async function site() {
     make("b", { textContent: _("Extra Links:") }), grid], async () => {
     const moved = now.here && folder.value.trim() !== now.state.dir ? folder.value.trim() : "";
     main.toast(_("Writing the pages..."));
-    const r = await main.ask("site", { statistics: stat.checked, auto: auto.checked, links: rows.map(([read]) => read()), dir: moved, lang: common.lang.code, grade: main.belts() });
+    const r = await main.ask("site", { statistics: stat.checked, auto: auto.checked, links: rows.map(([read]) => read()), dir: moved, lang: common.lang.code });
     if (r.error) return problem(r.error);
     later(title, `${r.files} ${_("files are written to the folder")} ${now.here ? r.made : where(r)}.` + (r.auto ? ` ${_("They are written again when something changes.")}` : ""));
     return "";

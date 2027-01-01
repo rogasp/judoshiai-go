@@ -58,13 +58,13 @@ type tale struct {
 }
 
 func (c *Contest) book() book {
-	return book{Data: c.data, rules: c.rules, draw: c.draw, faults: c.faults}
+	return book{Data: c.data, rules: c.rules, draw: c.draw, faults: c.faults, wide: c.writing.Load().Wide}
 }
 
 func (c *Contest) desk() *desk {
 	d := *c.data
 	d.fights, d.Categories = slices.Clone(d.fights), slices.Clone(d.Categories)
-	k := &desk{book: book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
+	k := &desk{book: book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults, wide: c.writing.Load().Wide}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
 		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load()}
 	maps.Copy(k.last, c.last)
 	maps.Copy(k.order, c.order)

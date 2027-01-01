@@ -84,7 +84,7 @@ func (k *Keeper) again() {
 	}
 	l := &line{Peer: s.Peer, why: "password", kept: map[string]kept{}}
 	if m, err := k.meta(s.ID); err == nil {
-		l.copy, l.last, l.beat = m, time.UnixMilli(m.At), Beat{ID: m.ID, File: m.File, Extra: m.Keep.Extra, Still: m.Keep.Still}
+		l.copy, l.last, l.beat = m, time.UnixMilli(m.At), Beat{ID: m.ID, File: m.File, Extra: m.Keep.Extra, Still: m.Keep.Still, Format: m.Keep.Format}
 	}
 	k.start(l)
 }
@@ -126,13 +126,14 @@ func (k *Keeper) Via() string {
 }
 
 // Theirs are the settings of the main computer that its competition is shown with.
-func (k *Keeper) Theirs() (shiai.Extras, bool, bool) {
+func (k *Keeper) Theirs() (shiai.Settings, bool) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.line == nil {
-		return shiai.Extras{}, false, false
+		return shiai.Settings{}, false
 	}
-	return k.line.beat.Extra, k.line.beat.Still, true
+	b := k.line.beat
+	return shiai.Settings{Extra: b.Extra, Still: b.Still, Format: b.Format}, true
 }
 
 // failure is an answer that was a no.
@@ -567,6 +568,10 @@ func (k *Keeper) TakeOver(ctx context.Context, by shiai.Source) error {
 	}); err != nil {
 		return err
 	}
+	if err := k.Main.KeepClubs(m.Clubs); err != nil { // with the abbreviations, or the sheets would change
+		return err
+	}
+	k.Main.Rewrite()
 	if err := k.Main.Open(name, m.Draw); err != nil {
 		return err
 	}

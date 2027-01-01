@@ -14,14 +14,15 @@ import (
 
 // Liberation Sans, SIL Open Font License, see LICENSE-liberation. It is as wide as Arial, which the sheets of JudoShiai
 // are written in, and has Latin, Greek, Cyrillic and Hebrew. See docs/results.md.
+// The files are packed with gzip.
 var (
 	//go:embed LiberationSans-Regular.ttf.gz
-	plainFile []byte
+	Plain []byte
 	//go:embed LiberationSans-Bold.ttf.gz
-	boldFile []byte
+	Bold []byte
 
-	plainFont = sync.OnceValue(func() *font { return open(plainFile, "LiberationSans") })
-	boldFont  = sync.OnceValue(func() *font { return open(boldFile, "LiberationSans-Bold") })
+	plainFont = sync.OnceValue(func() *font { return open(Plain, "LiberationSans") })
+	boldFont  = sync.OnceValue(func() *font { return open(Bold, "LiberationSans-Bold") })
 )
 
 type font struct {

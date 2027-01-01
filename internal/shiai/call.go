@@ -150,7 +150,7 @@ func (c *Contest) tellName(who int32) {
 	if p == nil {
 		return
 	}
-	n := wire.Name{Index: who, Last: p.Last, First: p.First, Club: p.Club}
+	n := wire.Name{Index: who, Last: p.Last, First: p.First, Club: c.writing.Load().club(p, inSheets)}
 	if c.named[who] == n {
 		return
 	}

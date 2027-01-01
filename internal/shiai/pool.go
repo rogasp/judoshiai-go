@@ -43,6 +43,7 @@ type book struct {
 	rules  rules
 	draw   int
 	faults bool // as in Contest
+	wide   bool // Pool Style 2
 
 	// Only for a competition that comes from CompDesk, see given.go.
 	said  map[int32][]SheetEnd       // by category, who came where: that is never worked out again. nil: work it out.

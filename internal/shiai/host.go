@@ -46,6 +46,14 @@ type Host struct {
 	Opened func(file string, system int)
 	// Extra tells which extra functions are on. Set it before a competition is opened.
 	Extra func() Extras
+	// Format tells how names and clubs are written, and ClubFile is where the clubs are. Call Rewrite when they are another.
+	Format   func() Format
+	ClubFile string
+	writing  atomic.Pointer[writing]
+	text     sync.Mutex // the file with the clubs
+	textAt   string     // which one was read
+	rewrites atomic.Int64
+
 	// Still tells whether Automatic Match Delay is off.
 	Still func() bool
 
@@ -99,6 +107,7 @@ func NewHost(ctx context.Context, dir string, listen func() (net.Listener, error
 				return
 			case <-tick.C:
 			}
+			h.lookAtClubs()
 			c, now := h.open.Load(), ""
 			if c != nil {
 				if err := c.Look(); err != nil && h.open.Load() == c {
@@ -400,6 +409,9 @@ func (h *Host) use(name string, s Store, system int) error {
 		h.wide.Store(h.detailed())
 		if h.Extra != nil {
 			c.extra = h.Extra
+		}
+		if w := h.writing.Load(); w != nil {
+			c.writing.Store(w)
 		}
 		if h.Still != nil {
 			c.Still(h.Still())

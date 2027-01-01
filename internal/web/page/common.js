@@ -19,7 +19,23 @@ export const make = (tag, props = {}, ...inside) => {
 const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)).json();
 export let lang = langs[0];
 // Our own texts, for what JudoShiai does not have.
-const ours = { sv: { // the results on the web (deviation D-79)
+const ours = { sv: {
+  // clubs and how names are written
+  "Club Name Only": "Endast klubb", "Country Name Only": "Endast land", "Both Club and Country": "Både klubb och land", "Abbreviations in Sheets": "Förkortningar i bladen",
+  "Surname Name, Country/Club": "Efternamn Namn, Land/Klubb", "Country/Club,  Surname Name": "Land/Klubb, Efternamn Namn", "Weights Visible": "Visa vikter", "Grade Visible": "Visa grad", "Pool Style 2": "Poolstil 2",
+  "Alpha tatami (eg. A, B, etc.)": "Bokstäver för matchområden (A, B, C)", "Example": "Exempel", "Names, clubs and sheets": "Klubbtext, namnform och bladens utseende",
+  "Draw a category to see an example here.": "Lotta en klass, så visas ett exempel här.",
+  "It counts for the whole competition: every screen, the printouts, the clocks and the web pages.": "Gäller hela tävlingen: alla skärmar, utskrifterna, klockorna och webbsidorna.", "Page": "Sida", "Next page": "Nästa sida",
+  "Zoom in": "Zooma in", "Zoom out": "Zooma ut", "Whole sheet": "Hela", "The category is not there any more, or there is no contact.": "Klassen finns inte längre, eller så saknas kontakt med programmet.",
+  "Use Belt Colors": "Använd bältesfärger", "Bar code search": "Sök på streckkod", "Type the barcode:": "Streckkod:", "Nobody with that number": "Ingen tävlande hittades",
+  "The number is not in this competition. The field is empty and ready for the next card.": "Numret finns inte i den här tävlingen. Rutan är tom och redo för nästa kort.",
+  "The weight came from the bar code. It is saved when you press OK.": "Vikten kom från streckkoden. Den sparas när du trycker OK.", "Comment 1": "Kommentar 1", "Comment 2": "Kommentar 2", "Comment 3": "Kommentar 3",
+  "Move up": "Flytta upp", "Move down": "Flytta ned", "Move match": "Flytta match", "to tatami": "Till matchområde", "delay": "Försena", "Final": "Final", "Bronze1": "Brons 1", "Bronze2": "Brons 2", "Pool's last": "Poolens sista",
+  "No move": "Flytta inte", "matches changed": "matcher ändrade", "Clubs": "Klubbar", "Club list": "Klubblista", "Abbreviation": "Förkortning", "Home town": "Hemort", "Is it the same club?": "Är det samma klubb?",
+  "Merge into": "Slå ihop till", "competitors were moved from": "tävlande flyttades från", "competitor was moved from": "tävlande flyttades från", "to": "till",
+  "Change abbreviations and home towns in the program instead of in a text file. Clubs with almost the same name are shown, and can be merged: a club that is spelled in two ways is not kept apart in the draw.": "Ändra förkortning och hemort direkt i programmet i stället för i en textfil. Klubbar med nästan samma namn visas och kan slås ihop: en klubb som är stavad på två sätt hålls inte isär i lottningen.",
+  "There are no clubs yet.": "Det finns inga klubbar än.",
+  // the results on the web (deviation D-79)
   // the properties
   "Explain the rules": "Förklara reglerna", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program.": "I tävlingens egenskaper finns ett frågetecken vid reglerna 2017, 2018 och 2025. Det berättar vad de innebär i programmet.",
   "There is no yuko.": "Yuko finns inte.", "There is yuko.": "Yuko finns.", "Two waza-ari make an ippon.": "Två waza-ari blir ippon.", "Two waza-ari do not make an ippon.": "Två waza-ari blir inte ippon.",

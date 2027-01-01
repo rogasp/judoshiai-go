@@ -30,7 +30,7 @@ func (c *Contest) MatchCSV(want MatchFile, word func(string) string) string {
 		if a == nil {
 			return quoted(" , ")
 		}
-		return quoted(a.First + " " + a.Last + ", " + a.Club)
+		return quoted(a.First + " " + a.Last + ", " + p.as.club(a, inLists)) // the name is as it always was, as in JudoShiai
 	}
 	var b strings.Builder
 	for _, f := range fights {
