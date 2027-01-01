@@ -112,7 +112,7 @@ Off from the start: *Preferences, Extra functions...*
   - A real JudoWeight cannot ask: the athlete stays, and the list shows it.
 - **Extended log.** Everything that is changed is on the tab *Log* and in `<name>.changes.jsonl` beside the competition: when, in which
   program, from which device, and from what to what. Search, choose program, mat or kind, press a heading to sort.
-  An athlete who is deleted with *Delete Removed* is taken out of it. Turned off, it stops and the file stays.
+  The name and the details of an athlete who is deleted with *Delete Removed* are taken out of it. Turned off, it stops and the file stays.
 - **Open from the check.** A warning in *Validate Database* opens the competitor, and the check is made again afterwards.
 - **Show the results on the web.** The competition at an address, while it goes on: [results](results.md#on-the-web).
 

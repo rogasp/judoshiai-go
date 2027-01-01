@@ -141,7 +141,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-146 | Main program | The database check: the last ID is never compared, corrupted categories are never found, an extra space in the name of a category shows the wrong row, those who are removed are warned for, and uneven draws are shown but not counted | All of it is right | fault | 2027-01-01 |
 | D-147 | Main program | The log file is in the language of the screen and in ISO-8859-1, with two kinds of lines | In English and UTF-8, and a third kind for what went wrong. The tab Log is in the language of each screen | several devices | 2027-01-01 |
 | D-148 | Main program | The folder is chosen in the window of the system | A list of the folders of the computer that runs the program. It can only be seen and chosen there, not from another device. A path can be typed | browser, security | 2027-01-01 |
-| D-149 | Main program | The log has about ten kinds of events, without who did them | Everything that is changed: from what to what, in which program, from which device, with search, filters and sorting. *Delete Removed* takes those athletes out of it too | toggle: Extended log | 2027-01-01 |
+| D-149 | Main program | The log has about ten kinds of events, without who did them | Everything that is changed: from what to what, in which program, from which device, with search, filters and sorting. *Delete Removed* takes the names and details of those athletes out of it too | toggle: Extended log | 2027-01-01 |
 | D-150 | Main program | The database check is a text | A warning about an athlete opens that athlete | toggle: Open from the check | 2027-01-01 |
 
 ## Changes
