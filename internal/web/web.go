@@ -20,6 +20,7 @@ import (
 	"judoshiaigo/internal/info"
 	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/online"
+	"judoshiaigo/internal/paper"
 	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/several"
 	"judoshiaigo/internal/shiai"
@@ -59,8 +60,8 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/judogi": "judogi.html", "/timer": "timer.html", "/main": "main.html"} {
-		if o.Main == nil && path == "/main" {
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/judogi": "judogi.html", "/timer": "timer.html", "/main": "main.html", "/sheet": "sheet.html"} {
+		if o.Main == nil && (path == "/main" || path == "/sheet") {
 			continue
 		}
 		p := pageFile(files, name)
@@ -70,6 +71,16 @@ func Handler(o Options) http.Handler {
 		m.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(p)
+		})
+	}
+	// Letters as wide as those on the sheets, for a phone that has none.
+	for name, b := range map[string][]byte{"plain": paper.Plain, "bold": paper.Bold} {
+		m.HandleFunc("GET /letters/"+name+".ttf", func(w http.ResponseWriter, _ *http.Request) {
+			h := w.Header()
+			h.Set("Cache-Control", "private, max-age=86400")
+			h.Set("Content-Type", "font/ttf")
+			h.Set("Content-Encoding", "gzip")
+			_, _ = w.Write(b)
 		})
 	}
 	m.HandleFunc("GET /flag/", func(w http.ResponseWriter, r *http.Request) {
@@ -238,7 +249,7 @@ var ownFile = regexp.MustCompile(`"((?:\.\./)?[a-z]+\.(?:js|css))"`)
 func (o Options) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "private, no-cache")
@@ -313,8 +324,8 @@ func postFrom[T any](limit int64, do func(*http.Request, T) (any, error)) http.H
 func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	s := o.Host.Settings()
 	if o.Several != nil {
-		if extra, still, ok := o.Several.Theirs(); ok { // what is turned on goes with the competition
-			s.Main.Extra, s.Main.Still = extra, still
+		if theirs, ok := o.Several.Theirs(); ok { // what is turned on goes with the competition
+			s.Main.Extra, s.Main.Still, s.Main.Format = theirs.Extra, theirs.Still, theirs.Format
 		}
 	}
 	type row struct {
@@ -340,7 +351,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "edit": s.Edit, "empty": s.Empty, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still})
+		"search": s.Search, "edit": s.Edit, "empty": s.Empty, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still, "format": s.Main.Format})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

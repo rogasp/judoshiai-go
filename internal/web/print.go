@@ -36,7 +36,7 @@ func numbered(s string) (list []int32, err error) {
 }
 
 func look(q url.Values) shiai.Look {
-	l := shiai.Look{Lang: "en", NoGrade: q.Get("grade") == "0"}
+	l := shiai.Look{Lang: "en"}
 	if langName.MatchString(q.Get("lang")) {
 		l.Lang = q.Get("lang")
 	}

@@ -114,6 +114,8 @@ Every difference, with its reason and number, is in [deviations.md](deviations.m
 Off from the start: *Preferences, Extra functions...*
 
 - **Search bar and filter.** Name, club, country and category while you type, and only those without a weight.
+- **Club list.** In the menu *Competitors*: every club with how many it has, its abbreviation and its home town, which
+  are kept in `clubs.txt` in the folder of the program. Clubs with almost the same name can be merged.
 - **Count the weighed.** Each category shows how many are weighed.
 - **Placing in a column of its own.** The place is in a column that can be sorted, not after the last name. Those
   without a place come last. On a phone, where there are no columns, it stays after the name.

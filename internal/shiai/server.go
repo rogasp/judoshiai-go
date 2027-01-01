@@ -175,6 +175,19 @@ func scales(p *program) bool { return p.app == wire.AppWeight }
 // JudoShiai tells those who check the judogi about athletes too.
 func scalesAndJudogi(p *program) bool { return p.app == wire.AppWeight || p.app == wire.AppJudogi }
 
+// settings are what JudoShiai tells the others about its own: only what the mats are called.
+func (s *server) settings(to func(*program) bool) {
+	m := wire.Message{Type: wire.TypeSettings, Sender: s.sender}
+	if w := s.host.writing.Load(); w != nil {
+		m.Alpha = w.Letters
+	}
+	if to == nil {
+		s.tell(m)
+		return
+	}
+	s.send(wire.Encode(m), to)
+}
+
 func (s *server) got(p *program, c *Contest, m wire.Message) {
 	only := func(o *program) bool { return o == p }
 	c = c.By(s.source(p, m))
@@ -184,7 +197,7 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 		p.app = m.App
 		s.mu.Unlock()
 	case m.Type == wire.TypeSettingsReq:
-		s.send(wire.Encode(wire.Message{Type: wire.TypeSettings, Sender: s.sender}), only)
+		s.settings(only)
 	case m.Type == wire.TypeNameReq && m.Name != nil:
 		if n := c.nameOf(m.Name.Index); n != nil {
 			s.send(wire.Encode(wire.Message{Type: wire.TypeNameInfo, Sender: s.sender, Name: n}), only)
@@ -418,7 +431,7 @@ func (c *Contest) nameOf(index int32) *wire.Name {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if p := c.person(index); p != nil {
-		return &wire.Name{Index: index, Last: p.Last, First: p.First, Club: p.Club}
+		return &wire.Name{Index: index, Last: p.Last, First: p.First, Club: c.writing.Load().club(p, inSheets)}
 	}
 	for _, k := range c.data.Categories {
 		if k.Index == index {

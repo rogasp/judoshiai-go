@@ -17,10 +17,18 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - "Tre matcher för två" i en äldre fil ger nu Bäst av 3.
 - Alla får den vilotid mellan matcherna som är inställd. JudoShiai glömmer den för en del tävlande (D-95).
 - *Ta bort lottning* rör inte lag och egna system, eftersom programmet inte kan lotta om dem än (D-90).
+- Under *Fördröjd* i *Matcher* står omgången, och det matchområde som matchen är flyttad till, till exempel "T1:Final", som i JudoShiai.
 - Infotavlan får träd och flaggor från det här programmet, och långa namn slutar vid sin egen ruta (D-130 till D-135).
 
 ### Nytt
 
+- **Flytta medalmatcher** skickar finaler, bronsmatcher och poolens sista match till valfritt matchområde, eller låter dem vänta (D-165).
+- **Sök på streckkod** öppnar den tävlande på kortet, eller korten för en coachs tävlande. Rutan är direkt redo för nästa kort (D-162).
+- **Kolumnerna** i listan går att flytta, och det finns tre för kommentarer (D-163).
+- **Klubbarna föreslås** medan namnet skrivs (D-156).
+- **Hur namn och klubbar skrivs:** klubb, land eller båda, tre ordningar för namnet, och förkortningar från en fil *clubs.txt*. Även vikter, grad och *Poolstil 2* på bladen. Ett fönster visar hur det blir, och det gäller i listorna, på infotavlorna, på papper och på nätet (D-155, D-157, D-158, D-161).
+- **Blad i egna fönster**, flera samtidigt, med utskrift och zoom. De följer matcherna av sig själva (D-159, D-160).
+- **Bokstäver för matchområdena** (A, B, C), och *Spegla matchområdordning* för den som sitter på andra sidan.
 - **Tävlingens säkerhetskopia:** en kopia i en mapp, helst på ett USB-minne, efter varje resultat och vikt. De 15 senaste sparas. Mappen blir ihågkommen, och lampan blir gul om minnet är ur (D-143, D-144, D-145, D-148).
 - **Validera databas** letar efter dubbla tävlande och seedningar, skrivfel, konstiga vikter och ojämna lottningar (D-146).
 - **En loggfil** bredvid tävlingen (D-147).
@@ -34,6 +42,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Extra
 
+- *Klubblista*: ändra förkortning och hemort i programmet, och slå ihop en klubb som är stavad på två sätt (D-164).
 - Klockan väntar på dräktkontrollen. Bara ett klick på *Starta ändå* startar då matchen, aldrig en tangent (D-87).
 - Tryck på namnet i stället för att skanna, i dräktkontrollen (D-86).
 - Ändra tävlande vid vågen (D-116).

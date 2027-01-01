@@ -48,6 +48,9 @@ func (p *pc) start() {
 	}
 	p.main.Extra = func() shiai.Extras { return p.host.Settings().Main.Extra }
 	p.main.Still = func() bool { return p.host.Settings().Main.Still }
+	p.main.Format = func() shiai.Format { return p.host.Settings().Main.Format }
+	p.main.ClubFile = filepath.Join(p.dir, "clubs.txt")
+	p.main.Rewrite()
 	l, err := net.Listen("tcp", p.at)
 	if err != nil {
 		p.t.Fatal(err)
@@ -259,6 +262,10 @@ func TestTakeOver(t *testing.T) {
 			pcs := hall(t, "HALL-1", "HALL-2", "HALL-3")
 			one, two, three := pcs[0], pcs[1], pcs[2]
 			one.ask(200, "POST", "/main/properties", `{"system":6}`) // not in the file: it has to come along
+			one.ask(200, "POST", "/main/format", `{"clubs":3,"names":2,"letters":true}`)
+			if err := one.main.KeepClubs([]shiai.Club{{Name: "Testby", Short: "TB"}}); err != nil {
+				t.Fatal(err)
+			}
 			one.ask(200, "POST", "/main/draw", `{}`)
 			one.ask(200, "POST", "/main/points", `{"cat":10001,"n":1,"blue":true,"points":10}`)
 			same(one, 2)
@@ -296,6 +303,13 @@ func TestTakeOver(t *testing.T) {
 			}
 			if got := two.ask(200, "GET", "/main/general", ""); clean(got) != clean(general) {
 				t.Errorf("%s\nis not\n%s", got, general)
+			}
+			// The way names and clubs are written came along.
+			if f := two.host.Settings().Main.Format; f.Clubs != 3 || f.Names != 2 || !f.Letters {
+				t.Errorf("%+v", f)
+			}
+			if c := two.main.Clubs(); len(c) != 1 || c[0].Short != "TB" {
+				t.Error(c)
 			}
 			if c := two.main.Contest(); c.File != "Cup (2).shi" || c.Draw() != 6 {
 				t.Error(c.File, c.Draw())

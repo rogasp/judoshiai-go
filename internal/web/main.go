@@ -262,12 +262,24 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		reply(w, nil)
 	})
-	get("paper", func(w http.ResponseWriter, r *http.Request) {
-		category, _ := strconv.ParseInt(r.URL.Query().Get("cat"), 10, 32)
-		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	// A page of a sheet as a picture, the same as on paper. as is a format to try before it is chosen.
+	get("sheet", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		category, _ := strconv.ParseInt(q.Get("cat"), 10, 32)
+		page, _ := strconv.Atoi(q.Get("page"))
+		var as *shiai.Format
+		if s := q.Get("as"); s != "" {
+			as = &shiai.Format{}
+			if err := json.Unmarshal([]byte(s), as); err != nil || as.Check() != nil {
+				refuse(w, http.StatusUnprocessableEntity, errors.New("not understood"))
+				return
+			}
+		}
 		if c := o.Main.Contest(); c != nil {
-			reply(w, c.Paper(int32(category), page))
-			return
+			if leaf, name, pages := c.Leaf(int32(category), page, look(q), as); leaf != nil {
+				reply(w, map[string]any{"file": c.File, "name": name, "pages": pages, "svg": leaf.SVG()})
+				return
+			}
 		}
 		reply(w, nil)
 	})
@@ -358,6 +370,65 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		defer o.Main.Again()
 		return nil, o.Host.Change(func(s *weigh.Settings) error { s.Main.Still = !r.On; return nil })
+	}))
+	// How names, clubs and mats are written. What was chosen for the medal matches stays.
+	again := func() error { // what is out there follows at once
+		if o.Results == nil {
+			return nil
+		}
+		_, err := o.Results.Again()
+		return err
+	}
+	set("format", postFrom(8192, func(q *http.Request, r shiai.Format) (any, error) {
+		if err := r.Check(); err != nil {
+			return nil, err
+		}
+		was := o.Host.Settings().Main.Format
+		if err := o.Host.Change(func(s *weigh.Settings) error {
+			r.Medals = s.Main.Format.Medals
+			s.Main.Format = r
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+		o.Main.Note(source(q), was.Differ(r)...)
+		o.Main.Rewrite()
+		return nil, again()
+	}))
+	// Where the medal matches go. What was chosen is there the next time.
+	set("medals", postFrom(1024, func(q *http.Request, r struct{ List [4]shiai.Medal }) (any, error) {
+		c := o.Main.Contest()
+		if c == nil {
+			return nil, errClosed
+		}
+		if err := c.By(source(q)).MoveMedals(r.List); err != nil {
+			return nil, err
+		}
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			s.Main.Format.Medals = r.List
+			return nil
+		})
+	}))
+	// The clubs to choose from while typing: those in clubs.txt and those of the competition.
+	get("clubs", func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]any{"list": o.Main.Known()}) })
+	set("clubs", postFrom(1<<16, func(q *http.Request, r struct{ List []shiai.Club }) (any, error) {
+		was := map[string]shiai.Club{}
+		for _, c := range o.Main.Clubs() {
+			was[c.Name] = c
+		}
+		if err := o.Main.KeepClubs(r.List); err != nil {
+			return nil, err
+		}
+		var said []shiai.Entry
+		for _, c := range r.List {
+			said = append(said, shiai.Entry{Kind: "Settings", About: c.Name, What: "Club list", Was: was[c.Name].Short + " > " + was[c.Name].Town, Now: c.Short + " > " + c.Town})
+		}
+		o.Main.Note(source(q), said...)
+		return nil, again()
+	}))
+	set("merge", postFrom(1024, func(q *http.Request, r struct{ From, To string }) (any, error) {
+		n, not, err := o.Main.MergeClubs(source(q), r.From, r.To)
+		return many{n, not}, errors.Join(err, again())
 	}))
 	set("properties", contest(o, func(c *shiai.Contest, r struct {
 		System *int

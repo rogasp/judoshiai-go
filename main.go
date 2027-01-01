@@ -129,6 +129,11 @@ func run() error {
 			at, _ := main.Screens.Of(sender, 0)
 			return c.By(shiai.Source{App: shiai.AppScale, From: at}).Answer(q, to)
 		}
+		main.Format = func() shiai.Format { return host.Settings().Main.Format }
+		if main.ClubFile = filepath.Join(dir, "clubs.txt"); *trial {
+			main.ClubFile = filepath.Join(folder, "clubs.txt")
+		}
+		main.Rewrite()
 		main.Still = func() bool { return host.Settings().Main.Still }
 		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
 		pages = &results.Keeper{Host: main, Dir: filepath.Join(dir, "results"), Saved: func() shiai.Settings { return host.Settings().Main }}

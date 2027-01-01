@@ -147,6 +147,17 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-152 | Main program | Copies after results and weights, in a folder | Each connected computer also gets the file after every change, with what is not in it: the drawing system, extra functions, age limits and the password in its protected form | toggle: Several main programs | 2027-01-01 |
 | D-153 | Main program | Nothing | *Take over...* on a connected computer, when the main computer does not answer. It opens the latest copy as a file of its own and never replaces one. It is never done by itself | toggle: Several main programs | 2027-01-01 |
 | D-154 | Main program | Nothing | A competition that has been taken over is closed on the old main computer when it is back, after asking the computers it has worked with. Its file stays, and is opened again only after a question, since it lacks what was done on the other one | toggle: Several main programs | 2027-01-01 |
+| D-155 | Main program | *clubs.txt* is looked for among the folders of JudoShiai, and read when the program starts | It is in the folder of this program, beside the settings. A change counts within seconds, without a new start. Other computers in the same competition use the list of the main computer | several devices | 2027-01-01 |
+| D-156 | Main program | While the name of a club is typed, the clubs in *clubs.txt* and those typed since the start are offered | Also those of the competition that is open | needed | 2027-01-01 |
+| D-157 | Main program | *Club Text Selection*, *Name Format* and *Sheet Layout* are menus in the menu | All three open one window, where a sheet of the competition shows what the choices do before they are made | browser | 2027-01-01 |
+| D-158 | Main program | Club text, name format, the look of sheets and letters for the mats belong to one computer | They belong to the main program: the same on every screen, on paper and on the web | several devices | 2027-01-01 |
+| D-159 | Main program | A sheet is larger only while the wheel is turned with the button down, and small again after | + and − make it larger and smaller in the window of the sheet, and it stays | touch | 2027-01-01 |
+| D-160 | Main program | The window of a sheet is a window of the program | It is a window of the browser, or a tab on a phone or tablet, with the same picture as on paper. When the browser does not allow one, the sheet is shown on the tab Sheets | browser | 2027-01-01 |
+| D-161 | Main program | *Use Belt Colors* can be ticked, but changes nothing | It is not in the menu | fault | 2027-01-01 |
+| D-162 | Main program | *Bar Code Search* says nothing when nobody has the number. Its window is open all the time beside the others | It says so. The window comes back, empty and ready, when that of the competitor is closed. A weight that came with the code is marked, and is saved with OK as in the original | browser | 2027-01-01 |
+| D-163 | Main program | The order of the columns is changed by dragging the headings. *Show* is a menu in the menu | Headings can be dragged with a mouse. *Show* is a window, where arrows move a column too | touch | 2027-01-01 |
+| D-164 | Main program | Abbreviations and home towns are written in *clubs.txt* by hand | Also a list of the clubs with how many each has, where both can be changed, and where clubs with almost the same name can be merged | toggle: Club list | 2027-01-01 |
+| D-165 | Main program | *Move Medal Matches* with a delay also marks a match that has been fought as delayed, on some mats and not on others | A match that has been fought is moved as in the original, and never marked as delayed | fault | 2027-01-01 |
 
 ## Changes
 
@@ -154,6 +165,12 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-162 to D-165 new: *Bar Code Search*, the columns and the list of clubs. *Move Medal Matches* was laid beside the original
+  with three choices in two competitions, and every match is where the original put it.
+  Only the mark for a delay on matches that have been fought is not the same, D-165.
+- D-155 to D-161 new: club text, name format, the look of sheets, letters for the mats, *clubs.txt* and sheets in windows of
+  their own. 952 web pages with results in seven combinations were laid beside those of JudoShiai and are the same, and the
+  sheets beside its own pictures.
 - D-151 to D-154 new: several main programs in the same competition.
 - D-143 to D-150 new, with the backups, the database check and the log. The check was laid beside JudoShiai's own answers
   for 48 competitions with planted faults. That the folder is forgotten and the 15 copies were seen there. D-144, D-145 and the faults in D-146 are read in its code.

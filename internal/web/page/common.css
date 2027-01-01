@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Looks like the JudoShiai programs. Bigger where a finger is used. */
+@font-face{font-family:"Liberation Sans";src:local("Liberation Sans"),url(letters/plain.ttf)}@font-face{font-family:"Liberation Sans";font-weight:700;src:local("Liberation Sans Bold"),url(letters/bold.ttf)}
 :root{color-scheme:light;--h:34px;--f:13px}
 @media(pointer:coarse){:root{--h:46px;--f:16px}}
 *{box-sizing:border-box;min-width:0}

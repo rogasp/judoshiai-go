@@ -82,9 +82,9 @@ type site struct {
 	place   map[int32]int        // where everyone came
 	ends    map[int32][]SheetEnd // of each category
 	wait    map[int32]waiting
-	members map[string]int // how many each club has
-	groups  []counted      // the statistics, by age group
-	other   counted        // of those without one
+	members map[under]int // how many each club has
+	groups  []counted     // the statistics, by age group
+	other   counted       // of those without one
 	total   counted
 	listed  []*Person  // by name
 	shown   []Category // in the order of the list
@@ -183,10 +183,10 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 }
 
 func (p *printer) site(x Site, has pageKinds) *site {
-	s := &site{printer: p, Site: x, has: has, place: map[int32]int{}, ends: map[int32][]SheetEnd{}, wait: map[int32]waiting{}, members: map[string]int{}}
+	s := &site{printer: p, Site: x, has: has, place: map[int32]int{}, ends: map[int32][]SheetEnd{}, wait: map[int32]waiting{}, members: map[under]int{}}
 	for _, a := range p.People {
 		if here(a) {
-			s.members[a.Club]++
+			s.members[s.under(&a)]++
 		}
 	}
 	return s
@@ -286,7 +286,38 @@ func hexName(category string) string {
 	return hex.EncodeToString([]byte(category[:min(len(category), 31)]))
 }
 
-func full(a *Person) string { return a.First + " " + a.Last }
+// full is the name without the club. In Icelandic the first name is always first.
+func (s *site) full(a *Person) string {
+	if s.Lang == "is" {
+		return a.First + " " + a.Last
+	}
+	return s.as.name(a)
+}
+
+// resultClub is the club in the list with the results, where JudoShiai does it in a way of its own.
+func (s *site) resultClub(a *Person) string {
+	if s.as.clubs() == clubAndLand {
+		return a.Club + "/" + a.Country
+	}
+	return s.as.club(a, inPages)
+}
+
+// under is what the medals and the lists by club go by.
+type under struct{ country, club string }
+
+func (s *site) under(a *Person) under {
+	switch s.as.clubs() {
+	case onlyCountry:
+		return under{country: a.Country}
+	case clubAndLand:
+		return under{a.Country, a.Club}
+	}
+	return under{club: a.Club}
+}
+
+func (u under) compare(v under) int {
+	return cmp.Or(compareFold(u.country, v.country), compareFold(u.club, v.club))
+}
 
 /* what everyone needs to know */
 
@@ -450,7 +481,10 @@ func (s *site) index() {
 		NameOrd  int          `json:"nameord"`
 		People   []jsonResult `json:"competitors"`
 	}
-	all := []category{}
+	all, first := []category{}, 0
+	if s.Lang == "is" || s.as.Names == firstLastClub {
+		first = 1
+	}
 	b := s.page("", true)
 	b.menu()
 	b.f("<td valign=\"top\"><table class=\"resultlist\">\n<tr><td colspan=\"3\" align=\"center\"><h2>%s</h2></td></tr>\r\n", b.w(wordResults))
@@ -460,10 +494,10 @@ func (s *site) index() {
 			name = fmt.Sprintf("<a href=\"%s.html\">%s</a>", hexName(k.Name), name)
 		}
 		b.f("<tr><td colspan=\"3\"><b>%s</b> (%d) </td></tr>\r\n", name, k.Count)
-		j := category{k.Name, k.Count, 1, 1, []jsonResult{}}
+		j := category{k.Name, k.Count, s.as.clubs(), first, []jsonResult{}}
 		for _, o := range s.ends[k.Index] {
 			if a := s.athlete(o.Who); !s.hidden[a.Index] {
-				b.f("<tr><td>%d.</td><td>%s</td><td>%s</td></tr>\r\n", o.Place, text2(full(a)), text2(a.Club))
+				b.f("<tr><td>%d.</td><td>%s</td><td>%s</td></tr>\r\n", o.Place, text2(s.full(a)), text2(s.resultClub(a)))
 				j.People = append(j.People, jsonResult{a.Index, o.Place, a.First, a.Last, a.Club, a.Country})
 			}
 		}
@@ -542,9 +576,9 @@ func (s *site) placeText(who int32) string {
 
 func (s *site) linked(a *Person) string {
 	if s.has.athletes {
-		return fmt.Sprintf("<a href=\"%d.html\">%s</a>", a.Index, text2(full(a)))
+		return fmt.Sprintf("<a href=\"%d.html\">%s</a>", a.Index, text2(s.full(a)))
 	}
-	return text2(full(a))
+	return text2(s.full(a))
 }
 
 const coachScript = "<script type=\"text/javascript\" src=\"coach.js\" charset=\"utf-8\"></script>"
@@ -598,20 +632,32 @@ func (s *site) competitors() {
 	b.menu()
 	grade, place := s.headings()
 	b.f("<td><table class=\"competitors\"><tr><td colspan=\"5\" align=\"center\"><h2>%s</h2></td></tr>\n", b.w(wordCompetitors))
-	b.f("<tr><th>%s</th><th>%s</th><th><a href=\"competitors2.html\">%s</a></th><th>%s</th><th>&nbsp;%s&nbsp;</th></tr>\n", b.w(wordName), grade, b.w(wordClub), b.w(wordCategory), place)
+	b.f("<tr><th>%s</th><th>%s</th><th><a href=\"competitors2.html\">%s</a></th><th>%s</th><th>&nbsp;%s&nbsp;</th></tr>\n", b.w(wordName), grade, text2(s.clubHead(s.as.clubs()&onlyCountry != 0)), b.w(wordCategory), place)
 	for _, a := range s.listed {
 		w := s.waitOf(a.Index)
-		j := person{a.Index, a.ID, a.CoachID, s.place[a.Index], a.Deleted, a.Last, a.First, a.Club, a.Country, a.Category, s.belt(a), a.BirthYear, w.mat, w.wait, w.number, 0}
+		j := person{a.Index, a.ID, a.CoachID, s.place[a.Index], a.Deleted, a.Last, a.First, s.as.club(a, inPages), a.Country, a.Category, s.belt(a), a.BirthYear, w.mat, w.wait, w.number, 0}
 		if w.mat > 0 {
 			j.Round = 1 // deviation D-74: how many times JudoShiai has worked out the order, which tells nobody anything
 		}
 		all = append(all, j)
 		b.f("<tr><td>%s</td><td>%s</td><td>%s</td>%s%s</tr>\r\n",
-			s.linked(a), text2(s.belt(a)), text2(a.Club), s.toSheet(a, "competitors.html"), s.lastCell(a))
+			s.linked(a), text2(s.belt(a)), text2(s.as.club(a, inPages)), s.toSheet(a, "competitors.html"), s.lastCell(a))
 	}
 	b.f("</table></td>\n")
 	b.end("competitors.html")
 	s.json("competitors.json", all)
+}
+
+// byClubOrder is the order in lists by club: in JudoShiai the club, the country, or the country and the club.
+func (p *printer) byClubOrder(a, b *Person) int {
+	kind, n := p.as.clubs(), 0
+	if kind&onlyCountry != 0 {
+		n = strings.Compare(a.Country, b.Country)
+	}
+	if n == 0 && kind&onlyClub != 0 {
+		n = strings.Compare(a.Club, b.Club)
+	}
+	return n
 }
 
 func (s *site) byClub() {
@@ -621,12 +667,12 @@ func (s *site) byClub() {
 	b.f("<td><table class=\"competitors\"><tr><td colspan=\"6\" align=\"center\"><h2>%s</h2></td></tr>\n", b.w(wordCompetitors))
 	b.f("<tr><th></th><th>%s</th><th><a href=\"competitors.html\">%s</a></th><th>%s</th><th>%s</th><th>&nbsp;%s&nbsp;</th></tr>\n", b.w(wordClub), b.w(wordName), grade, b.w(wordCategory), place)
 	list := slices.Clone(s.listed)
-	slices.SortStableFunc(list, func(a, b *Person) int { return strings.Compare(a.Club, b.Club) })
+	slices.SortStableFunc(list, func(a, b *Person) int { return s.byClubOrder(a, b) })
 	n := 0
 	for i, a := range list {
 		club := ""
-		if n++; i == 0 || list[i-1].Club != a.Club {
-			n, club = 1, text2(a.Club)
+		if n++; i == 0 || s.as.club(list[i-1], inPages) != s.as.club(a, inPages) {
+			n, club = 1, text2(s.as.club(a, inPages))
 		}
 		b.f("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td>%s%s</tr>\r\n",
 			n, club, s.linked(a), text2(s.belt(a)), s.toSheet(a, "competitors2.html"), s.lastCell(a))
@@ -647,33 +693,38 @@ type clubMedals struct {
 }
 
 func (s *site) medalList() []clubMedals {
-	by := map[string]*clubMedals{}
-	for club, n := range s.members {
-		by[club] = &clubMedals{Club: club, Count: n}
+	type row struct {
+		under
+		clubMedals
+	}
+	by := map[under]*row{}
+	for u, n := range s.members {
+		by[u] = &row{u, clubMedals{Club: s.as.club(&Person{Club: u.club, Country: u.country}, inPages), Count: n}}
 	}
 	for _, list := range s.ends {
 		for _, o := range list {
-			if a := s.athlete(o.Who); !s.hidden[a.Index] && by[a.Club] != nil {
+			a := s.athlete(o.Who)
+			if m := by[s.under(a)]; !s.hidden[a.Index] && m != nil {
 				switch o.Place {
 				case 1:
-					by[a.Club].Gold++
+					m.Gold++
 				case 2:
-					by[a.Club].Silver++
+					m.Silver++
 				case 3:
-					by[a.Club].Bronze++
+					m.Bronze++
 				}
 			}
 		}
 	}
-	list := []clubMedals{}
+	rows := []row{}
 	for _, m := range by {
-		list = append(list, *m)
+		rows = append(rows, *m)
 	}
 	same := func(a, b clubMedals) int { return cmp.Or(b.Gold-a.Gold, b.Silver-a.Silver, b.Bronze-a.Bronze) }
-	slices.SortFunc(list, func(a, b clubMedals) int {
-		return cmp.Or(same(a, b), strings.Compare(strings.ToLower(a.Club), strings.ToLower(b.Club)), strings.Compare(a.Club, b.Club))
-	})
+	slices.SortFunc(rows, func(a, b row) int { return cmp.Or(same(a.clubMedals, b.clubMedals), a.compare(b.under)) })
+	list := make([]clubMedals, len(rows))
 	for i := range list {
+		list[i] = rows[i].clubMedals
 		if list[i].Place = i + 1; i > 0 && same(list[i-1], list[i]) == 0 {
 			list[i].Place = list[i-1].Place
 		}
@@ -739,9 +790,9 @@ func (b *page) match(first, category string, f fight) {
 		left, right = right, left
 	}
 	b.f("<tr>%s<td %s>%s</td><td class=\"%s\">%s</td><td align=\"center\">%s - %s</td><td class=\"%s\">%s</td><td %s>%s</td><td>%s</td></tr>\r\n", first,
-		s.toAthlete(one.Index, f.blueWon()), text2(full(one)), left, s.scoreText(f.blueScore, category),
+		s.toAthlete(one.Index, f.blueWon()), text2(s.full(one)), left, s.scoreText(f.blueScore, category),
 		s.pointsText(f.bluePoints, category), s.pointsText(f.whitePoints, category),
-		right, s.scoreText(f.whiteScore, category), s.toAthlete(two.Index, !f.blueWon()), text2(full(two)), s.timeOf(f))
+		right, s.scoreText(f.whiteScore, category), s.toAthlete(two.Index, !f.blueWon()), text2(s.full(two)), s.timeOf(f))
 }
 
 func (b *page) matchHead(title, first, category string) {
@@ -753,7 +804,7 @@ func (b *page) matchHead(title, first, category string) {
 func (s *site) athletePage(a *Person) {
 	b := s.page("", true)
 	b.menu()
-	b.matchHead(text2(full(a)+", "+a.Club), b.w(wordCategory), "")
+	b.matchHead(text2(s.full(a)+", "+a.Club), b.w(wordCategory), "")
 	list := []fight{}
 	for _, f := range s.fights {
 		if f.deleted&Deleted == 0 && (f.blue == a.Index || f.white == a.Index) {
@@ -1033,7 +1084,7 @@ func (s *site) nextMatches() {
 	rows := &page{s: s}
 	rows.f("<td><table class=\"nextm\" id=\"nmtbl\"><tr>")
 	for mat := range s.mats {
-		rows.f("<th align=\"center\">Tatami %d</th>", mat+1)
+		rows.f("<th align=\"center\">Tatami %s</th>", s.as.mat(mat+1))
 	}
 	rows.f("</tr>")
 	if !s.given {
@@ -1050,7 +1101,7 @@ func (s *site) nextMatches() {
 		for mat := int32(1); mat <= s.mats; mat++ {
 			rows.f("<td style=\"width:calc(100%%/%d); background-color:yellow;\"><table class=\"nmcell\" id=\"yellowcell\">\n<tr><td>%s</b></td><td>&nbsp;</td></tr>\n", s.mats, rows.w(wordLast))
 			if category, a := lastOn(mat); a != nil {
-				rows.f("<tr><td><b>%s</b></td><td>%s</td></tr>\n<tr><td>&nbsp;</b></td><td><b>%s</b></td></tr>\n<tr><td>&nbsp;</b></td><td>%s</td></tr>\n</table>\n", text2(category), text2(a.First), text2(a.Last), text2(a.Club))
+				rows.f("<tr><td><b>%s</b></td><td>%s</td></tr>\n<tr><td>&nbsp;</b></td><td><b>%s</b></td></tr>\n<tr><td>&nbsp;</b></td><td>%s</td></tr>\n</table>\n", text2(category), text2(a.First), text2(a.Last), text2(s.as.club(a, inLists)))
 			} else {
 				rows.f("%s</table>\n", strings.Repeat("<tr><td>&nbsp;</b></td><td>&nbsp;</td></tr>\n", 3))
 			}
@@ -1067,7 +1118,7 @@ func (s *site) nextMatches() {
 			} else {
 				rows.f("<table class=\"nmcell\">\n<tr><td class=\"white\"><b>%s #%d</b></td><td class=\"white\">&nbsp;</td></tr>\n", text2(k.Name), n.number)
 				one, two := s.athlete(n.blue), s.athlete(n.white)
-				for _, of := range []func(*Person) string{func(a *Person) string { return a.First }, func(a *Person) string { return a.Last }, func(a *Person) string { return a.Club }} {
+				for _, of := range []func(*Person) string{func(a *Person) string { return a.First }, func(a *Person) string { return a.Last }, func(a *Person) string { return s.as.club(a, inLists) }} {
 					show := func(a *Person) string {
 						if a == nil {
 							return "&nbsp;"
@@ -1118,7 +1169,7 @@ func (s *site) nextMatches() {
 		if a == nil {
 			a = &Person{}
 		}
-		m := onMat{mat, []match{{Category: category, First1: a.First, Last1: a.Last, Club1: a.Club}}}
+		m := onMat{mat, []match{{Category: category, First1: a.First, Last1: a.Last, Club1: s.as.club(a, inLists)}}}
 		for i := range nextShown {
 			if n, k := s.upNext(mat, i); n != nil {
 				one, two := s.athlete(n.blue), s.athlete(n.white)
@@ -1128,7 +1179,8 @@ func (s *site) nextMatches() {
 				if two == nil {
 					two = &Person{}
 				}
-				m.Matches = append(m.Matches, match{i + 1, k.Name, one.First, one.Last, one.Club, &two.First, &two.Last, &two.Club})
+				other := s.as.club(two, inLists)
+				m.Matches = append(m.Matches, match{i + 1, k.Name, one.First, one.Last, s.as.club(one, inLists), &two.First, &two.Last, &other})
 			}
 		}
 		all = append(all, m)
@@ -1180,7 +1232,7 @@ func (s *site) coaches() {
 		if _, ok := s.wait[i]; ok {
 			w = s.waitOf(i)
 		}
-		fmt.Fprintf(&where, "%d\t%d\n", w.mat, w.wait)
+		fmt.Fprintf(&where, "%s\t%d\n", s.as.mat(w.mat), w.wait)
 	}
 	s.add("c-ids.txt", ids)
 	s.add("c-matches.txt", []byte(where.String()))

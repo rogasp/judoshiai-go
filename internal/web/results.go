@@ -54,7 +54,6 @@ func (o Options) site(get, set func(string, http.HandlerFunc)) {
 			Statistics, Auto bool
 			Links            []shiai.ExtraLink
 			Dir, Lang        string
-			Grade            bool
 		}) (any, error) {
 			if in.Dir != "" && !here(r) {
 				return nil, shiai.Problem{Text: "The folder can only be changed on the computer itself"}
@@ -71,7 +70,7 @@ func (o Options) site(get, set func(string, http.HandlerFunc)) {
 			if err := o.Host.Change(func(s *weigh.Settings) error { s.Main.Links = in.Links; return nil }); err != nil {
 				return nil, err
 			}
-			s, err := o.Results.Make(shiai.Site{Statistics: in.Statistics, Auto: in.Auto, Links: in.Links}, shiai.Look{Lang: in.Lang, NoGrade: !in.Grade}, in.Dir)
+			s, err := o.Results.Make(shiai.Site{Statistics: in.Statistics, Auto: in.Auto, Links: in.Links}, shiai.Look{Lang: in.Lang}, in.Dir)
 			return shown(r, s), err
 		})(w, r)
 	})

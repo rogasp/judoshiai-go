@@ -187,6 +187,14 @@ func TestDayByHand(t *testing.T) {
 	hall.want(200, "POST", "/main/draw", `{}`)
 	hall.want(200, "POST", "/main/place", `{"mats":2}`)
 
+	sheet := fmt.Sprintf("/main/sheet?cat=%d&lang=en", k)
+	if got := hall.want(200, "GET", sheet, ""); !strings.Contains(got, `<svg`) && !strings.Contains(got, `\u003csvg`) {
+		t.Errorf("no sheet: %.300s", got)
+	}
+	hall.want(200, "GET", sheet+"&page=99&as=%7B%22clubs%22%3A2%7D", "")
+	hall.want(422, "GET", sheet+"&as=%7B%22clubs%22%3A9%7D", "")
+	hall.want(200, "GET", "/main/sheet?cat=1", "") // there is no such category
+
 	n := day().Mats[0].Next
 	body := func(i int, more string) string {
 		return fmt.Sprintf(`{"cat":%d,"n":%d,%s}`, n[i].Category, n[i].Number, more)

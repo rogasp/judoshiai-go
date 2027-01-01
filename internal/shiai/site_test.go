@@ -64,7 +64,7 @@ func secrets(c *Contest, l AgeLimits) *secret {
 	for _, a := range all {
 		if p.hidden[a.Index] || p.athlete(a.Index) == nil {
 			s.who[a.Index] = true
-			pairs = append(pairs, a.First+" "+a.Last, "Xxx Xxx")
+			pairs = append(pairs, a.First+" "+a.Last, "Xxx Xxx", a.Last+" "+a.First, "Xxx Xxx")
 		}
 	}
 	s.names = strings.NewReplacer(pairs...)
@@ -143,6 +143,7 @@ func alike(name, s string) string {
 		s = maps1.ReplaceAllString(mobile.ReplaceAllString(s, ""), "")
 		s = strings.ReplaceAll(s, "catimg\" usemap=\"#judokas\"/>\n", "catimg\" usemap=\"#judokas\"/>")
 		s = strings.ReplaceAll(s, "JudoShiai-4.4.2", "JudoShiaiGO")
+		s = strings.ReplaceAll(s, "Country/Prov", "Country") // the trial was in Canadian English
 		s = toHidden.ReplaceAllString(s, `style="$1">Xxx Xxx<`)
 	case name == "competitors.json" || name == "c-matches.txt": // D-74
 		s = waited.ReplaceAllString(first.ReplaceAllString(waits.ReplaceAllString(s, "no match"), ""), "0\t0")
@@ -160,55 +161,79 @@ func TestSiteKey(t *testing.T) {
 	c := printed(t, key+"km.shi")
 	for dir, x := range map[string]Site{"stat": {Statistics: true, Links: ownLinks}, "auto": {Statistics: true, Auto: true, Links: ownLinks}, "age": {Links: ownLinks, Limits: AgeLimits{12, 16}},
 		"both": {Statistics: true, Auto: true, Limits: AgeLimits{12, 16}}} {
-		ours, hide := made(t, c, x), secrets(c, x.Limits)
-		list, err := os.ReadDir(key + dir)
-		ok(t, err)
-		same, n := 0, 0
-		for _, e := range list {
-			name := e.Name()
-			if strings.HasSuffix(name, ".map") { // see TestMapKey
-				continue
-			}
-			if static.MatchString(name) {
-				if _, is := ours[name]; !is && !hide.leaked(c, name) && regexp.MustCompile(`^[0-9a-f-]+\.(png|pdf)$`).MatchString(name) {
-					t.Errorf("%s: no %s", dir, name)
-				}
-				continue
-			}
-			b, err := os.ReadFile(filepath.Join(key+dir, name))
-			ok(t, err)
-			got, is := ours[name]
-			if hide.leaked(c, name) {
-				if is {
-					t.Errorf("%s: %s is there", dir, name)
-				}
-				continue
-			}
-			if n++; !is {
-				t.Errorf("%s: no %s", dir, name)
-				continue
-			}
-			a, g := alike(name, hide.clean(name, string(b))), alike(name, got)
-			if !x.Statistics {
-				a = noMatches.ReplaceAllString(a, "") // D-76
-			}
-			if a == g {
-				same++
-				continue
-			}
-			i := 0
-			for i < len(a) && i < len(g) && a[i] == g[i] {
-				i++
-			}
-			t.Errorf("%s/%s at %d:\n theirs %q\n ours   %q", dir, name, i, a[max(0, i-60):min(len(a), i+90)], g[max(0, i-60):min(len(g), i+90)])
-		}
-		for name := range ours {
-			if _, err := os.Stat(filepath.Join(key+dir, name)); err != nil {
-				t.Errorf("%s: %s is ours only", dir, name)
-			}
-		}
-		t.Logf("%s: %d of %d files are the same", dir, same, n)
+		sameSite(t, c, key+dir, x)
 	}
+}
+
+// TestFormatKey has the clubs and the names in other ways, with clubs.txt, and some that have no club or no country.
+func TestFormatKey(t *testing.T) {
+	key := os.Getenv("SHIAI_KEY") + "/print-key3/"
+	if key == "/print-key3/" {
+		t.Skip("needs what JudoShiai wrote")
+	}
+	b, err := os.ReadFile(key + "clubs.txt")
+	ok(t, err)
+	c, list := printed(t, key+"k2.shi"), map[string]Club{}
+	for _, club := range readClubs(b) {
+		list[club.Name] = club
+	}
+	for dir, f := range map[string]Format{"n1": {Clubs: 1}, "n2": {Clubs: 2, Names: 1}, "n3": {Clubs: 3, Names: 2}, "n4": {Clubs: 1, Names: 2, NoGrade: true, Weights: true, Wide: true},
+		"a1": {Clubs: 1}, "a2": {Clubs: 2, Names: 2, Full: true}, "a3": {Clubs: 3, Names: 1}} {
+		c.written(&writing{f, list})
+		sameSite(t, c, key+dir, Site{Statistics: true, Auto: dir[0] == 'a'})
+	}
+}
+
+func sameSite(t *testing.T, c *Contest, dir string, x Site) {
+	t.Helper()
+	ours, hide := made(t, c, x), secrets(c, x.Limits)
+	list, err := os.ReadDir(dir)
+	ok(t, err)
+	same, n := 0, 0
+	for _, e := range list {
+		name := e.Name()
+		if strings.HasSuffix(name, ".map") { // see TestMapKey
+			continue
+		}
+		if static.MatchString(name) {
+			if _, is := ours[name]; !is && !hide.leaked(c, name) && regexp.MustCompile(`^[0-9a-f-]+\.(png|pdf)$`).MatchString(name) {
+				t.Errorf("%s: no %s", dir, name)
+			}
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		ok(t, err)
+		got, is := ours[name]
+		if hide.leaked(c, name) {
+			if is {
+				t.Errorf("%s: %s is there", dir, name)
+			}
+			continue
+		}
+		if n++; !is {
+			t.Errorf("%s: no %s", dir, name)
+			continue
+		}
+		a, g := alike(name, hide.clean(name, string(b))), alike(name, got)
+		if !x.Statistics {
+			a = noMatches.ReplaceAllString(a, "") // D-76
+		}
+		if a == g {
+			same++
+			continue
+		}
+		i := 0
+		for i < len(a) && i < len(g) && a[i] == g[i] {
+			i++
+		}
+		t.Errorf("%s/%s at %d:\n theirs %q\n ours   %q", dir, name, i, a[max(0, i-60):min(len(a), i+90)], g[max(0, i-60):min(len(g), i+90)])
+	}
+	for name := range ours {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Errorf("%s: %s is ours only", dir, name)
+		}
+	}
+	t.Logf("%s: %d of %d files are the same", dir, same, n)
 }
 
 // TestMapKey compares where the names are. Letters are not as wide as in JudoShiai's font, so only the places are looked at.

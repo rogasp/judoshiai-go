@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JudoShiaiGO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f4e9c">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+<h1 id="title">JudoShiaiGO</h1>
+<div id="tools"><button id="print"></button><button id="smaller">−</button><output id="size"></output><button id="bigger">+</button><button id="whole"></button><button id="turn" hidden></button></div>
+<main id="body" tabindex="0"></main>
+<div hidden><button id="lang"><img id="flag" alt=""></button><button id="lamp"></button><div id="menu"></div></div>
+<dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
+<script src="sheet.js" type="module"></script>
+</body>
+</html>

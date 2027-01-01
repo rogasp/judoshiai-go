@@ -55,6 +55,8 @@ type contest struct {
 	forget func([]int32) error   // athletes who are deleted for good
 	writes atomic.Int64          // goes up each time the file is another
 	still  atomic.Bool           // the preference Automatic Match Delay is off
+
+	writing atomic.Pointer[writing] // never nil
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -66,6 +68,7 @@ func open(name string, s Store, draw int, changed func(), log func(int, int32, s
 	c := &Contest{contest: &contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} },
 		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, prints: map[int32]bool{}, calls: map[int32]call{}, named: map[int32]wire.Name{},
 		copy: func() {}, note: func(Source, []Entry) {}, forget: func([]int32) error { return nil }, wide: func() bool { return false }}}
+	c.writing.Store(&writing{})
 	if err := c.load(); err != nil {
 		return nil, err
 	}
@@ -575,6 +578,29 @@ func (c *Contest) Move(list []int32, to string) (int, []string, error) {
 	return c.each(chosen(list), func(p *Person) error { return c.place(p, to) })
 }
 
+// MergeClubs gives everyone in a club the name of another one: a club spelled in two ways is two clubs in the draw.
+func (c *Contest) MergeClubs(from, to string) (int, []string, error) {
+	if to = strings.TrimSpace(clean(to, 100)); to == "" || from == "" || from == to {
+		return 0, nil, Problem{"Not a value that can be used", to}
+	}
+	var who []int32
+	n, not, err := c.each(func(p Person) bool { return here(p) && p.Club == from }, func(p *Person) error {
+		p.Club = to
+		who = append(who, p.Index)
+		return nil
+	})
+	if err == nil {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.copy()
+		c.log(logInfo, 0, "Clubs merged: "+from+" -> "+to)
+		for _, i := range who {
+			c.tellName(i)
+		}
+	}
+	return n, not, err
+}
+
 // Remove takes athletes away. They can be restored.
 func (c *Contest) Remove(list []int32) (int, []string, error) {
 	return c.logged("Competitors removed")(c.each(chosen(list), c.remove))
@@ -924,6 +950,7 @@ type ManyRow struct {
 	Belt        int32     `json:"belt"`
 	Club        string    `json:"club"`
 	Country     string    `json:"country"`
+	From        string    `json:"from"` // what is written as the club
 	Reg         string    `json:"reg"`
 	Weight      int32     `json:"weight"`
 	ID          string    `json:"id"`
@@ -989,7 +1016,7 @@ func (c *Contest) places() map[int32]int32 {
 
 // List gives the competition as it is now, categories in order.
 func (c *Contest) List() List {
-	remember := c.extra().Weigh
+	remember, w := c.extra().Weigh, c.writing.Load()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Colors: c.data.palette(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
@@ -1013,7 +1040,7 @@ func (c *Contest) List() List {
 			continue
 		}
 		count[p.Category]++
-		r := ManyRow{Index: p.Index, Last: p.Last, First: p.First, Year: p.BirthYear, Belt: p.Belt, Club: p.Club, Country: p.Country, Reg: p.RegCategory,
+		r := ManyRow{Index: p.Index, Last: p.Last, First: p.First, Year: p.BirthYear, Belt: p.Belt, Club: p.Club, Country: p.Country, From: w.club(&p, inLists), Reg: p.RegCategory,
 			Weight: p.Weight, ID: p.ID, Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Category: p.Category, Gender: which(p.Deleted, Male, Female),
 			Control: which(p.Deleted, ControlOK, ControlNOK), HansokuMake: p.Deleted&HansokuMake != 0, Hide: p.Deleted&HideName != 0, CoachID: p.CoachID,
 			Place: place[p.Index], Late: real[p.Category] && !drawn[p.Index], Tie: p.Deleted&poolTie != 0}

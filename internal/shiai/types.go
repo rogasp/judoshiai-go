@@ -156,6 +156,7 @@ type Settings struct {
 	Password string `json:"password"`         // for other devices, not as it was typed
 	Extra    Extras `json:"extra"`
 	Still    bool   `json:"still"` // Automatic Match Delay is off
+	Format   Format `json:"format"`
 	// For the web pages with the results.
 	Links  []ExtraLink `json:"links,omitempty"`
 	Limits AgeLimits   `json:"limits"`
@@ -173,5 +174,6 @@ type Extras struct {
 	Log     bool `json:"log"`     // everything that is changed is logged, with the program and the screen (deviation D-149)
 	Check   bool `json:"check"`   // a warning in the database check opens the competitor (deviation D-150)
 	Several bool `json:"several"` // other computers work in the same competition and can take it over (deviation D-151)
+	Clubs   bool `json:"clubs"`   // the clubs in a list, to change and to merge (deviation D-164)
 	Weigh   bool `json:"weigh"`   // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

@@ -17,10 +17,18 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 - "Three matches for two" in an older file now gives Best of 3.
 - Everybody gets the rest between matches that is set. JudoShiai forgets it for some athletes (D-95).
 - *Remove Drawing* leaves teams and systems of one's own alone, as this program cannot draw them again yet (D-90).
+- Under *Delayed* in *Matches* stand the round, and the mat that the match has been moved to, such as "T1:Final", as in JudoShiai.
 - The info board has the bracket and the flags from this program itself, and long names end at their own place (D-130 to D-135).
 
 ### New
 
+- **Move Medal Matches** sends the finals, the bronze matches and the last match of a pool to a mat of your choice, or lets them wait (D-165).
+- **Bar Code Search** opens the competitor on the card, or the cards of a coach's competitors. The window is ready for the next card at once (D-162).
+- **The columns** in the list can be moved, and there are three for comments (D-163).
+- **The clubs are offered** while the name of one is typed (D-156).
+- **How names and clubs are written:** club, country or both, three orders of the name, and abbreviations from a file *clubs.txt*. Also weights, grades and *Pool Style 2* on the sheets. One window shows what it will look like, and it counts in the lists, on the info boards, on paper and on the web (D-155, D-157, D-158, D-161).
+- **Sheets in windows of their own**, several at once, with print and zoom. They follow the matches by themselves (D-159, D-160).
+- **Letters for the mats** (A, B, C), and *Mirror Tatami Order* for the one who sits on the other side.
 - **Tournament Backup:** a copy in a folder, best on a memory stick, after each result and weight. The latest 15 are kept. The folder is remembered, and the lamp turns yellow if the stick is out (D-143, D-144, D-145, D-148).
 - **Validate Database** looks for double athletes and seedings, typing errors, strange weights and uneven draws (D-146).
 - **A log file** beside the competition (D-147).
@@ -34,6 +42,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### Extra
 
+- *Club list*: change abbreviations and home towns in the program, and merge a club that is spelled in two ways (D-164).
 - The clock waits for the judogi control. Only a click on *Start anyway* starts the match then, never a key (D-87).
 - Touch the name instead of scanning, in the judogi control (D-86).
 - Change competitors at the scale (D-116).

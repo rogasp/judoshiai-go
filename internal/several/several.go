@@ -78,6 +78,7 @@ type Meta struct {
 	Written int64          `json:"written"`
 	At      int64          `json:"at"` // when it came here, in milliseconds
 	Keep    shiai.Settings `json:"keep"`
+	Clubs   []shiai.Club   `json:"clubs"`
 }
 
 // Beat is what the main computer tells the connected ones, at each change and all the time.
@@ -90,6 +91,7 @@ type Beat struct {
 	Written int64        `json:"written"`
 	Extra   shiai.Extras `json:"extra"`
 	Still   bool         `json:"still"`
+	Format  shiai.Format `json:"format"`
 }
 
 // Join is how a computer presents itself, with the password.
@@ -359,11 +361,11 @@ func (k *Keeper) Next(ctx context.Context, node string, rev, set int64) (Beat, e
 	}
 }
 
-// set is the number of the settings, and of who has joined.
+// set is the number of the settings, of the clubs and of who has joined.
 func (k *Keeper) set() int64 {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	return k.Host.Revision() + k.joined
+	return k.Host.Revision() + k.Main.Rewritten() + k.joined
 }
 
 func (k *Keeper) beat() Beat {
@@ -374,7 +376,7 @@ func (k *Keeper) beat() Beat {
 		id = k.own.ID
 	}
 	k.mu.Unlock()
-	return Beat{Rev: v.Rev, Set: set, ID: id, File: v.File, Bad: v.Bad, Written: k.Main.Written(), Extra: s.Extra, Still: s.Still}
+	return Beat{Rev: v.Rev, Set: set, ID: id, File: v.File, Bad: v.Bad, Written: k.Main.Written(), Extra: s.Extra, Still: s.Still, Format: s.Format}
 }
 
 // Copy is the file for a connected computer, with what belongs to it.
@@ -395,7 +397,7 @@ func (k *Keeper) Copy() (Meta, []byte, error) {
 	}
 	s := k.Host.Settings().Main
 	s.File, s.System = "", nil
-	return Meta{bond: *k.own, Main: k.me(), File: c.File, Draw: draw, Set: set, Written: written, Keep: s}, b, nil
+	return Meta{bond: *k.own, Main: k.me(), File: c.File, Draw: draw, Set: set, Written: written, Keep: s, Clubs: k.Main.Clubs()}, b, nil
 }
 
 // Got remembers that a connected computer has all of a copy.
