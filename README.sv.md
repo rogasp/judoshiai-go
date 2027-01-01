@@ -49,7 +49,7 @@ tools/go.sh build -o judoshiai-go .    # Go i en container. Med eget Go: go buil
 ```
 
 Öppna <http://localhost:4390>. Provläget har påhittade tävlande och matcher som spelas av sig själva, och
-sparar inget. Prova ID T-1, T-2, T-3, T-42 och T-81 vid vågen. I dräktkontrollen: T-100, T-101 och uppåt.
+sparar inget. Prova ID T-1, T-2, T-3, T-42 och T-81 vid vågen. I dräktkontrollen: välj först en matta under Inställningar.
 
 I hallen:
 
