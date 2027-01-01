@@ -31,6 +31,11 @@ type Chosen struct {
 	Open     bool   `json:"open"`
 	URL      string `json:"url"`
 	MayOpen  bool   `json:"mayOpen"` // this computer closed it, and may open it again
+
+	// deviation D-80: how the page looks, live or standard, and whether there is a choice. If there is, the place and the
+	// settings are sent too. Empty and false from a CompDesk that does not know of it.
+	Look     string `json:"look,omitempty"`
+	Standard bool   `json:"standardPages,omitempty"`
 }
 
 type listed struct {
@@ -48,6 +53,9 @@ type news struct {
 	Hall    hall              `json:"hall"`
 	Mats    []shiai.OnlineMat `json:"mats"`
 	Classes []listed          `json:"classes"`
+
+	Venue    *string               `json:"venue,omitempty"` // deviation D-80: only when they are asked for
+	Settings *[]shiai.GivenSetting `json:"settings,omitempty"`
 }
 
 type changed struct {
@@ -86,6 +94,8 @@ type sender struct {
 	last    string
 	at      time.Time
 	chosen  Chosen
+	never   bool // it did not take them, so the results go without them until the program is started again
+	more    bool // CompDesk has said since the start, or since it last failed, that it takes the place and the settings
 }
 
 func newSender(cloud, token, version string, chosen Chosen) *sender {
@@ -112,6 +122,10 @@ func (s *sender) send(ctx context.Context, x shiai.Online) error {
 			delete(s.refused, c)
 		}
 	}
+	s.more = s.more && s.has != nil && !s.never
+	if s.more {
+		n.Venue, n.Settings = &x.Venue, &x.Settings
+	}
 	b, err := json.Marshal(n)
 	if err != nil {
 		return err
@@ -136,6 +150,9 @@ func (s *sender) send(ctx context.Context, x shiai.Online) error {
 			return nil
 		}
 		missing, err := s.post(ctx, n, batch)
+		if status := statusOf(err); n.Settings != nil && (status == 400 || status == 413) {
+			s.never, s.refused = true, map[int32]string{}
+		}
 		if err != nil && !errors.Is(err, errChosen) {
 			s.last, s.has = "", nil
 			return err
@@ -166,6 +183,8 @@ func (s *sender) send(ctx context.Context, x shiai.Online) error {
 		case err != nil:
 			s.last = ""
 			return err
+		case whole && s.more && !s.never && n.Settings == nil: // it has just said so, and the page is to be right before it is opened
+			return s.send(ctx, x)
 		case whole:
 			return nil
 		case stuck: // not again and again in the same second
@@ -203,7 +222,7 @@ func (s *sender) post(ctx context.Context, n news, batch []shiai.OnlineClass) (m
 	}
 	if a.Settings != nil {
 		was := s.chosen
-		s.chosen = *a.Settings
+		s.chosen, s.more = *a.Settings, a.Settings.Standard
 		if was.Children != s.chosen.Children || was.ChildAge != s.chosen.ChildAge {
 			return missing, errChosen
 		}

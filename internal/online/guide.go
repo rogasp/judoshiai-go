@@ -58,6 +58,7 @@ type me struct {
 	Email     string   `json:"email"`
 	TenantIDs []string `json:"tenantIds"`
 	Terms     *terms   `json:"terms"`
+	Standard  bool     `json:"standardPages"` // deviation D-80
 	Signup    *struct {
 		Application *struct {
 			TenantID     string `json:"tenantId"`
@@ -78,6 +79,9 @@ type page struct {
 	Open       bool      `json:"open"`
 	CanOpen    bool      `json:"canOpen"`
 	Approved   bool      `json:"approved"`
+
+	Look     string `json:"look"` // deviation D-80
+	Standard bool   `json:"standardPages"`
 }
 
 // State is what the window shows. No sign-in, no token, no name of an athlete.
@@ -101,6 +105,8 @@ type State struct {
 	ChildAge int32     `json:"childAge"`
 	Show     Show      `json:"show"`
 	Listed   bool      `json:"listed"`
+	Look     string    `json:"look"`          // live or standard
+	Standard bool      `json:"standardPages"` // the standard pages can be chosen (deviation D-80)
 }
 
 // mine are the clubs this person may prepare a page for. One that waits for our answer can do all but publish.
@@ -161,12 +167,12 @@ func (k *Keeper) State() State {
 		k.state("off")
 	}
 	s := State{Progress: k.now, Account: g.account(), Email: g.asked, Clubs: g.mine(), Missing: g.missing(), Children: shiai.ChildFirst, ChildAge: shiai.ChildAge,
-		Show: Show{Mats: true, Tree: true, Results: true}, Listed: true}
+		Show: Show{Mats: true, Tree: true, Results: true}, Listed: true, Look: lookLive}
 	if s.Clubs == nil {
 		s.Clubs = []Club{}
 	}
 	if g.me != nil {
-		s.Email = g.me.Email
+		s.Email, s.Standard = g.me.Email, g.me.Standard
 		if t := g.me.Terms; t != nil {
 			s.Terms = [3]string{link(t.Links.Terms), link(t.Links.DataProcessing), link(t.Links.Privacy)}
 		}
@@ -183,6 +189,10 @@ func (k *Keeper) State() State {
 	}
 	s.Paired, s.Open, s.MayOpen, s.URL, s.Children, s.ChildAge = true, p.Chosen.Open, p.Chosen.MayOpen, link(p.Chosen.URL), p.Chosen.Children, p.Chosen.ChildAge
 	s.Approved = true
+	if p.Chosen.Look == lookStandard {
+		s.Look = lookStandard
+	}
+	s.Standard = s.Standard || p.Chosen.Standard
 	if g.page != nil && g.event == p.Event {
 		s.Mine, s.Approved, s.Show, s.Listed = true, g.page.Approved, g.page.Show, g.page.Listed
 		if !s.Open && s.URL != "" && g.page.PreviewKey != "" {
@@ -203,6 +213,7 @@ var said = map[string]string{
 	"not-open-yet":          "Pages cannot be published yet",
 	"not-approved":          "Your club has not been approved yet. We will write to you.",
 	"has-draws":             "That competition is drawn at CompDesk and cannot be shown from here",
+	"look-not-available":    "The standard pages cannot be chosen right now",
 	"not-followed":          "The competition is not shown from the hall any more",
 }
 
@@ -260,6 +271,26 @@ type Ask struct {
 	Terms, Listed, Take               bool
 	Children                          string
 	Show                              Show
+	Look                              string // live or standard. Empty: as it is.
+}
+
+// deviation D-80: the looks there are.
+const (
+	lookLive     = "live"
+	lookStandard = "standard"
+)
+
+// with adds the look to the choices, if CompDesk knows of it: an older one takes nothing that it does not know.
+func (p page) with(choices map[string]any, look string) (map[string]any, error) {
+	switch {
+	case look != "" && look != lookLive && look != lookStandard:
+		return nil, shiai.Problem{Text: "Not understood"}
+	case p.Standard && look != "":
+		choices["look"] = look
+	case look == lookStandard:
+		return nil, shiai.Problem{Text: said["look-not-available"]}
+	}
+	return choices, nil
 }
 
 var (
@@ -296,7 +327,7 @@ func (k *Keeper) Do(ctx context.Context, a Ask) error {
 	case "publish":
 		return problem(k.publish(ctx, a))
 	case "children":
-		return problem(k.children(ctx, a.Children))
+		return problem(k.children(ctx, a.Children, a.Look))
 	case "open":
 		return problem(k.turn(ctx, true))
 	case "close":
@@ -382,7 +413,7 @@ func (k *Keeper) seen(pg *page, event string) {
 	defer k.mu.Unlock()
 	k.guide.page, k.guide.event = pg, event
 	if p := k.tie(); pg != nil && p != nil && p.Event == event && pg.Agreement != nil {
-		now := Chosen{pg.Children, pg.ChildAge, pg.Open, link(pg.URL), p.Chosen.MayOpen && !pg.Open}
+		now := Chosen{pg.Children, pg.ChildAge, pg.Open, link(pg.URL), p.Chosen.MayOpen && !pg.Open, pg.Look, pg.Standard}
 		if now != p.Chosen {
 			p.Chosen = now
 			k.keep()
@@ -542,7 +573,11 @@ func (k *Keeper) publish(ctx context.Context, a Ask) error {
 	}
 	show, age := a.Show, max(pg.ChildAge, shiai.ChildAge)
 	show.Stream = pg.Agreement != nil && pg.Show.Stream
-	if err := k.person(ctx, "PUT", "/events/"+event+"/live-page", map[string]any{"show": show, "children": a.Children, "childAge": age, "listed": a.Listed, "agreement": a.Agreed}, &pg); err != nil {
+	choices, err := pg.with(map[string]any{"show": show, "children": a.Children, "childAge": age, "listed": a.Listed, "agreement": a.Agreed}, a.Look)
+	if err != nil {
+		return err
+	}
+	if err := k.person(ctx, "PUT", "/events/"+event+"/live-page", choices, &pg); err != nil {
 		return err
 	}
 	var code struct{ Code string }
@@ -561,7 +596,7 @@ func (k *Keeper) publish(ctx context.Context, a Ask) error {
 	}
 	k.look()
 	k.guide.page, k.guide.event, k.guide.made = &pg, event, made{}
-	err := k.put(pairing{Cloud: k.Cloud, Token: tied.Token, Event: event, File: c.File, Name: name, Date: date, Chosen: Chosen{Children: pg.Children, ChildAge: pg.ChildAge, Open: pg.Open, URL: link(pg.URL)}})
+	err = k.put(pairing{Cloud: k.Cloud, Token: tied.Token, Event: event, File: c.File, Name: name, Date: date, Chosen: Chosen{Children: pg.Children, ChildAge: pg.ChildAge, Open: pg.Open, URL: link(pg.URL), Look: pg.Look, Standard: pg.Standard}})
 	k.mu.Unlock()
 	if err != nil {
 		return shiai.Problem{Text: "Not saved", About: err.Error()}
@@ -619,8 +654,8 @@ func (k *Keeper) others(ctx context.Context, event string) error {
 	return shiai.Problem{Text: "Another program already sends this competition", About: is.Program}
 }
 
-// children changes what is seen of the young. Everyone who looks at the page gets it at once.
-func (k *Keeper) children(ctx context.Context, children string) error {
+// children changes what is seen of the young, and how the page looks. Everyone who looks at the page gets it at once.
+func (k *Keeper) children(ctx context.Context, children, look string) error {
 	k.mu.Lock()
 	pg, event, in := k.guide.page, k.guide.event, k.guide.me != nil
 	p := k.look()
@@ -628,8 +663,12 @@ func (k *Keeper) children(ctx context.Context, children string) error {
 	if !in || pg == nil || p == nil || p.Event != event {
 		return errSignIn
 	}
+	choices, err := pg.with(map[string]any{"show": pg.Show, "children": children, "childAge": pg.ChildAge, "listed": pg.Listed}, look)
+	if err != nil {
+		return err
+	}
 	var now page
-	if err := k.person(ctx, "PUT", "/events/"+event+"/live-page", map[string]any{"show": pg.Show, "children": children, "childAge": pg.ChildAge, "listed": pg.Listed}, &now); err != nil {
+	if err := k.person(ctx, "PUT", "/events/"+event+"/live-page", choices, &now); err != nil {
 		return err
 	}
 	k.seen(&now, event)

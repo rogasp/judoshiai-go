@@ -36,7 +36,11 @@ const ours = { sv: { // the results on the web (deviation D-79)
   "The whole name": "Hela namnet", "No name": "Inget namn",
   "Whoever has no year of birth is shown as a child. The limits under Results, GDPR count too, and the strictest one is used.": "Den som saknar födelseår visas som barn. Gränserna under Resultat, GDPR gäller också, och den strängaste används.",
   "Choose which competition it is": "Välj vilken tävling det är", "Choose something to show": "Välj något att visa", "How is the page to look?": "Hur ska sidan se ut?", "The standard pages": "Standardsidorna",
-  "As JudoShiai makes them. Coming later.": "Som JudoShiai gör dem. Kommer senare.", "CompDesk's live page": "CompDesks livesida", "Made for the phone.": "Gjord för mobilen.",
+  "As JudoShiai makes them. Coming later.": "Som JudoShiai gör dem. Kommer senare.", "CompDesk's live page": "CompDesks livesida",
+  // deviation D-80
+  "As JudoShiai makes them. Without grade, country and the coaches' page.": "Som JudoShiai gör dem. Utan grad, land och coachsidan.", "You can change it at any time. Whoever has the old address is sent on to the new one.": "Ni kan byta när som helst. Den som har den gamla adressen skickas vidare till den nya.",
+  "The standard pages cannot be chosen right now": "Standardsidorna går inte att välja just nu", "CompDesk's terms have changed since the page was published.": "CompDesks villkor har ändrats sedan sidan publicerades.",
+  "Made for the phone.": "Gjord för mobilen.",
   "We organise the competition and let CompDesk show competitors and results for it.": "Vi arrangerar tävlingen och låter CompDesk visa deltagare och resultat för den.",
   "Send from here instead. Close the other program first.": "Skicka härifrån i stället. Stäng det andra programmet först.", "We look at your club": "Vi tittar på er klubb",
   "is new to us and has to be approved before the page can be published. We write to your mail when it is done. You can prepare everything and look at the page now.": "är ny hos oss och måste godkännas innan sidan kan publiceras. Vi skriver till er mejl när det är klart. Ni kan förbereda allt och titta på sidan redan nu.",

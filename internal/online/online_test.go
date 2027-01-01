@@ -38,6 +38,7 @@ type standIn struct {
 	settings Chosen
 	hold     chan struct{} // an answer waits for this
 	tokens   map[string]int
+	noMore   bool // the place and the settings are not taken
 }
 
 func newStandIn(t *testing.T) *standIn {
@@ -82,6 +83,10 @@ func newStandIn(t *testing.T) *standIn {
 			if len(raw[x]) == 0 || raw[x][0] != '[' {
 				t.Errorf("%s is not a list: %s", x, raw[x])
 			}
+		}
+		if c.noMore && (raw["venue"] != nil || raw["settings"] != nil) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
 		}
 		c.last = l
 		c.calls++
@@ -170,6 +175,60 @@ func TestSender(t *testing.T) {
 	ok(t, s.send(ctx, some(0, "a")))
 	if len(c.last.Classes) != 0 {
 		t.Error("they are still in the list")
+	}
+}
+
+// deviation D-80
+func TestSenderSettings(t *testing.T) {
+	c, ctx := newStandIn(t), context.Background()
+	x := some(3, "a")
+	x.Venue, x.Settings = "Hallen", []shiai.GivenSetting{{Class: 0, Name: "IpponValue", Value: 100}}
+	// A CompDesk that does not know of them gets nothing it does not know.
+	s := newSender(c.URL, "secret", "1", Chosen{Children: "first", ChildAge: 13, Standard: true})
+	c.set(func() { c.noMore = true })
+	ok(t, s.send(ctx, x))
+	if len(c.has) != 3 || c.last.Venue != nil || c.last.Settings != nil {
+		t.Errorf("%+v", c.last)
+	}
+	// One that does has them before the first round is over.
+	c.set(func() { c.noMore, c.settings.Standard = false, true })
+	s = newSender(c.URL, "secret", "1", c.settings)
+	ok(t, s.send(ctx, x))
+	if c.last.Venue == nil || *c.last.Venue != "Hallen" || c.last.Settings == nil || len(*c.last.Settings) != 1 {
+		t.Errorf("%+v", c.last)
+	}
+	calls := c.calls
+	ok(t, s.send(ctx, x))
+	if c.calls != calls {
+		t.Error("sent again with nothing new")
+	}
+	x.Venue = "Andra hallen"
+	ok(t, s.send(ctx, x))
+	if c.calls != calls+1 || *c.last.Venue != "Andra hallen" {
+		t.Error("a change is not sent")
+	}
+	// Should it say that it takes them and then not do so, the results still go.
+	c.set(func() { c.noMore, c.has = true, map[int32]string{} })
+	s = newSender(c.URL, "secret", "1", c.settings)
+	y := some(3, "b")
+	for range 4 {
+		_ = s.send(ctx, y)
+	}
+	if len(c.has) != 3 || len(s.refused) != 0 {
+		t.Errorf("%d categories are there, %d are refused", len(c.has), len(s.refused))
+	}
+}
+
+func TestLookIsOnlySaidWhenThereIsAChoice(t *testing.T) {
+	for _, x := range []struct {
+		can        bool
+		look, want string
+		bad        bool
+	}{{false, "", "", false}, {false, "live", "", false}, {false, "standard", "", true}, {true, "", "", false}, {true, "standard", "standard", false}, {true, "live", "live", false}, {true, "x", "", true}} {
+		got, err := page{Standard: x.can}.with(map[string]any{}, x.look)
+		if look, _ := got["look"].(string); look != x.want || (err != nil) != x.bad {
+			t.Errorf("%+v: %v %v", x, got, err)
+		}
 	}
 }
 
