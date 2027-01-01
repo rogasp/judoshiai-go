@@ -49,6 +49,9 @@ type Host struct {
 	// Still tells whether Automatic Match Delay is off.
 	Still func() bool
 
+	// Before is asked when a competition is about to be opened, and may say no. It must not open or close anything itself.
+	Before func(file string) error
+
 	mu     sync.Mutex // opening and closing
 	server *server
 	open   atomic.Pointer[Contest]
@@ -347,6 +350,11 @@ func (h *Host) Open(name string, system int) error {
 	if c := h.open.Load(); c != nil && c.File == name {
 		return nil
 	}
+	if h.Before != nil {
+		if err := h.Before(name); err != nil {
+			return err
+		}
+	}
 	if err := h.ready(); err != nil {
 		return err
 	}
@@ -384,6 +392,7 @@ func (h *Host) rest() {
 func (h *Host) use(name string, s Store, system int) error {
 	c, err := open(name, s, system, h.changed, func(class int, mat int32, text string) { h.sayIn(name, class, mat, text) })
 	if err == nil {
+		c.writes.Store(time.Now().UnixMilli()) // never the number of another opening
 		c.copy = func() { h.copies.want(c) }
 		c.wide = h.wide.Load
 		c.note = func(by Source, list []Entry) { h.note(name, by, list) }

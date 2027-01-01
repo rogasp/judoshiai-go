@@ -23,7 +23,12 @@ func from(r *http.Request) string {
 	return at
 }
 
-func source(r *http.Request) shiai.Source { return shiai.Source{App: shiai.AppMain, From: from(r)} }
+func source(r *http.Request) shiai.Source {
+	if at, ok := r.Context().Value(through{}).(string); ok { // another main program, and the screen there
+		return shiai.Source{App: shiai.AppMain, From: at}
+	}
+	return shiai.Source{App: shiai.AppMain, From: from(r)}
+}
 
 // seen remembers which screen is behind what a scale, a clock or a judogi control sends on.
 func (o Options) seen(r *http.Request, sender, about int32) {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"judoshiaigo/internal/several"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/weigh"
 )
@@ -49,8 +50,13 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 	m.HandleFunc("POST /main/login", a.login)
 	m.HandleFunc("POST /main/password", a.change)
 
-	get := func(path string, do http.HandlerFunc) { m.HandleFunc("GET /main/"+path, a.only(do)) }
-	set := func(path string, do http.HandlerFunc) { m.HandleFunc("POST /main/"+path, a.only(do)) }
+	get := func(path string, do http.HandlerFunc) {
+		m.HandleFunc("GET /main/"+path, a.only(o.share("GET "+path, do)))
+	}
+	set := func(path string, do http.HandlerFunc) {
+		m.HandleFunc("POST /main/"+path, a.only(o.share("POST "+path, do)))
+	}
+	o.several(m, a, get, set)
 
 	o.print(get, set, pageFile(files, "print.html"))
 	o.site(get, set)
@@ -61,9 +67,22 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		defer stop()
 		type view struct {
 			shiai.View
-			Set int64 `json:"set"` // the settings
+			Set     int64          `json:"set"` // the settings
+			Several *several.State `json:"several,omitempty"`
 		}
-		stream(w, r, changed, func() any { return view{o.Main.View(), o.Host.Revision()} })
+		stream(w, r, changed, func() any {
+			v := view{View: o.Main.View(), Set: o.Host.Revision()}
+			if o.Several != nil {
+				s := o.Several.State()
+				if v.Several = &s; s.Role == "" {
+					v.Several = nil
+				}
+				if b, ok := o.Several.Beat(); ok {
+					v.View, v.Set = shiai.View{Rev: b.Rev, File: b.File, Bad: b.Bad}, v.Set+b.Set
+				}
+			}
+			return v
+		})
 	})
 	// The physical scale at the main program. The page listens while the window of a competitor is open.
 	get("scale", func(w http.ResponseWriter, r *http.Request) {
