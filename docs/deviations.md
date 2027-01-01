@@ -94,9 +94,10 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-75 | Results | *Automatic Web Page Update* renews the sheets, the next matches and the files for the coaches. The lists of results, competitors and medals are as they were until *Print All* is chosen again | All of it is renewed, about a second after a change. Only files that have changed are written, and each one is replaced whole. It stops when another competition is opened | fault | 2026-12-31 |
 | D-76 | Results | Touching a name on a sheet does not work the first time the pages are written, nor on the second page of a sheet, and without statistics *Matches* under a sheet leads nowhere | It works on every page of a sheet, and the link is there when its page is | fault | 2026-12-31 |
 | D-77 | Results | Anything can be written as an extra link | Only web addresses: a script in a link would run for whoever presses it | fault | 2026-12-31 |
-| D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
+| D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then. When it is fought the score is there and at the ring | Empty until the match is fought | fault | 2026-12-31 |
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
+| D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team event, a team, or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
 
 ## Changes
 
@@ -104,6 +105,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-90 new: it protects what this program cannot make again. D-81 to D-89 are kept for another part.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31

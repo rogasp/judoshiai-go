@@ -449,6 +449,14 @@ func (c *Contest) DrawCategories(chosen []int32) (n int, not []string, err error
 	return n, not, c.finish(k, Change{})
 }
 
+// onlyThere tells whether a category has matches that this program could not make again: of teams, or in a system of one's
+// own. deviation D-90: they are not taken away here. To be taken out when such categories can be drawn.
+func (b book) onlyThere(k Category) bool {
+	return (k.System == systemCustom || k.Deleted&(Team|TeamEvent) != 0) && slices.ContainsFunc(b.fights, func(f fight) bool {
+		return f.category&0xffff == k.Index && f.deleted&Deleted == 0
+	})
+}
+
 // Undraw takes the matches of a category away.
 func (c *Contest) Undraw(category int32) error {
 	c.mu.Lock()
@@ -463,6 +471,9 @@ func (c *Contest) Undraw(category int32) error {
 	}
 	if _, fought := k.left(category); fought > 0 {
 		return Problem{"Matches matched. Clear the results first.", r.Name}
+	}
+	if k.onlyThere(*r) {
+		return Problem{"This drawing can only be made in JudoShiai, so it is not removed here", r.Name}
 	}
 	was := *r
 	was.System, was.Count, was.Table = 0, 0, 0

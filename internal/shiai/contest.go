@@ -691,8 +691,9 @@ func (c *Contest) RemoveEmpty() (int, error) {
 		}
 	}
 	var list []int32
+	b := c.book()
 	for _, k := range c.data.Categories {
-		if !used[k.Name] {
+		if !used[k.Name] && !b.onlyThere(k) {
 			list = append(list, k.Index)
 		}
 	}
