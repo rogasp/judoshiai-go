@@ -46,7 +46,7 @@ function explained(item, text) {
     tip.style.left = `${Math.max(8, Math.min(at.left, innerWidth - w - 8))}px`;
     tip.style.top = `${at.bottom + h + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - h - 4)}px`;
   };
-  const b = make("button", { type: "button", className: "q", textContent: "?", aria: { "aria-label": `${_("Explain the rules")}: ${_(text)}`, "aria-describedby": tip.id },
+  const b = make("button", { type: "button", className: "why", textContent: "?", aria: { "aria-label": `${_("Explain the rules")}: ${_(text)}`, "aria-describedby": tip.id },
     onclick: () => { const on = !kept; show(on); kept = on; }, onblur: () => show(false),
     onpointerenter: (e) => { if (e.pointerType === "mouse" && !kept) show(true); }, onpointerleave: (e) => { if (e.pointerType === "mouse" && !kept) show(false); },
     onkeydown: (e) => { if (e.key === "Escape" && !tip.hidden) { e.preventDefault(); e.stopPropagation(); show(false); } } });

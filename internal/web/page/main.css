@@ -56,7 +56,7 @@ dialog{max-height:calc(100dvh - 12px);overflow:hidden}dialog[open] form{display:
 .look{color:#f00!important;font-weight:700}
 #box:has(.tks,.belts,.co,.sy),#over{width:max-content;max-width:min(96vw,1060px)}#box-body>[hidden],#over [hidden]{display:none!important}
 .tks{max-width:520px}.tk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;min-height:calc(var(--h) - 6px);border-bottom:1px solid #0000000d;cursor:pointer}.tk span{white-space:pre-line;text-align:end}
-.q{min-width:26px;width:26px;height:26px;min-height:0;padding:0;margin-inline-start:8px;border-radius:50%;font-weight:700}@media(pointer:coarse){.q{width:38px;height:38px}}
+.why{min-width:26px;width:26px;height:26px;min-height:0;padding:0;margin-inline-start:8px;border-radius:50%;font-weight:700}@media(pointer:coarse){.why{width:38px;height:38px}}
 .tip{position:fixed;z-index:9;width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:10px 14px;background:#fff;border:1px solid #888;box-shadow:0 4px 16px #0004;text-align:start;white-space:normal;cursor:default}.tip[hidden]{display:none}.tip ul{margin:6px 0;padding-inline-start:18px}.tip li{margin:3px 0}.tip p{margin:6px 0 0;color:#555}
 .pts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.pts fieldset{border:1px solid #cdc7c2;margin:0;padding:6px 12px 10px;flex:1 1 180px}.pts fieldset+fieldset{background:#ddd}.pts .f{grid-template-columns:auto 84px}
 .wider{overflow-x:auto}.sy{min-width:0}.sy th{position:static;background:none;box-shadow:none;font-weight:400;padding:2px 4px;text-align:center}.sy td{padding:2px;height:auto}#box .sy input{width:58px}#box .sy select{min-width:210px}
