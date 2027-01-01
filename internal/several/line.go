@@ -84,7 +84,7 @@ func (k *Keeper) again() {
 	}
 	l := &line{Peer: s.Peer, why: "password", kept: map[string]kept{}}
 	if m, err := k.meta(s.ID); err == nil {
-		l.copy, l.last, l.beat = m, time.UnixMilli(m.At), Beat{File: m.File, Extra: m.Keep.Extra, Still: m.Keep.Still}
+		l.copy, l.last, l.beat = m, time.UnixMilli(m.At), Beat{ID: m.ID, File: m.File, Extra: m.Keep.Extra, Still: m.Keep.Still}
 	}
 	k.start(l)
 }
@@ -97,6 +97,14 @@ func (k *Keeper) start(l *line) {
 	k.line, k.stopped, k.took = l, nil, nil
 	k.mu.Unlock()
 	go k.run(ctx, l)
+}
+
+// usable is the copy, if it is of the competition that the main computer has or had last. Call with the lock held.
+func (l *line) usable() *Meta {
+	if l.copy == nil || l.beat.ID != "" && l.beat.ID != l.copy.ID {
+		return nil
+	}
+	return l.copy
 }
 
 // Connected tells whether we work in the competition of another computer.
@@ -413,7 +421,7 @@ func (k *Keeper) copies(ctx context.Context, l *line, fresh <-chan struct{}) {
 		case <-fresh:
 		}
 		k.mu.Lock()
-		need := l.beat.File != "" && (l.copy == nil || l.copy.Written != l.beat.Written || l.copy.Set != l.beat.Set || l.copy.Main.Node != l.Node)
+		need := l.beat.File != "" && l.beat.ID != "" && (l.usable() == nil || l.copy.Written != l.beat.Written || l.copy.Set != l.beat.Set || l.copy.Main.Node != l.Node)
 		k.mu.Unlock()
 		if !need {
 			continue
@@ -517,7 +525,7 @@ func (k *Keeper) TakeOver(ctx context.Context, by shiai.Source) error {
 	k.mu.Lock()
 	l := k.line
 	var m *Meta
-	if l != nil && l.copy != nil {
+	if l != nil && l.usable() != nil {
 		c := *l.copy
 		m = &c
 	}
@@ -545,6 +553,7 @@ func (k *Keeper) TakeOver(ctx context.Context, by shiai.Source) error {
 	}
 	next := m.bond
 	next.Term++
+	next.Left, next.Top = nil, 0
 	next.Peers = append(slices.DeleteFunc(slices.Clone(m.Peers), func(p Peer) bool { return p.Node == k.node || p.Node == l.Node }), l.Peer)
 	if err := write(k.path(name), next); err != nil {
 		return shiai.Problem{Text: "Not saved", About: err.Error()}
@@ -716,8 +725,8 @@ func (k *Keeper) State() State {
 		if !l.up && !l.last.IsZero() {
 			s.Last = l.last.UnixMilli()
 		}
-		if l.copy != nil {
-			s.Copy = l.copy.At
+		if c := l.usable(); c != nil {
+			s.Copy = c.At
 		}
 		if l.other != nil {
 			s.Next = &Peer{Name: l.other.Name, Addr: l.other.Addr}

@@ -146,7 +146,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-151 | Main program | One main program for a competition | Other computers connect to the main computer with its password and work in the same competition: competitors, weights, draws, the order of matches, results, printing and properties. The file is only on the main computer. New, open and close, the folder for backups, extra functions, *Delete Removed* and results on the web are done there. When two change the same thing the last one counts | toggle: Several main programs | 2027-01-01 |
 | D-152 | Main program | Copies after results and weights, in a folder | Each connected computer also gets the file after every change, with what is not in it: the drawing system, extra functions, age limits and the password in its protected form | toggle: Several main programs | 2027-01-01 |
 | D-153 | Main program | Nothing | *Take over...* on a connected computer, when the main computer does not answer. It opens the latest copy as a file of its own and never replaces one. It is never done by itself | toggle: Several main programs | 2027-01-01 |
-| D-154 | Main program | Nothing | A competition that has been taken over is closed on the old main computer when it is back, after asking the computers it has worked with. Its file stays | toggle: Several main programs | 2027-01-01 |
+| D-154 | Main program | Nothing | A competition that has been taken over is closed on the old main computer when it is back, after asking the computers it has worked with. Its file stays, and is opened again only after a question, since it lacks what was done on the other one | toggle: Several main programs | 2027-01-01 |
 
 ## Changes
 

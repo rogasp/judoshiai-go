@@ -338,6 +338,9 @@ func TestTakeOver(t *testing.T) {
 			if got := two.ask(422, "POST", "/main/open", `{"name":"Cup (2).shi"}`); !strings.Contains(got, "HALL-1") {
 				t.Error(got)
 			}
+			if got := two.ask(422, "POST", "/main/open", `{"name":"Cup (2).shi","anyway":true}`); !strings.Contains(got, "runs this") { // never two
+				t.Error(got)
+			}
 		})
 	}
 }
@@ -368,6 +371,80 @@ func TestMainComputerIsBack(t *testing.T) {
 		if b, _ := os.ReadFile(filepath.Join(two.dir, "others", f)); bytes.Contains(b, []byte("tatami")) {
 			t.Error("the password is on the disk")
 		}
+	}
+}
+
+// Another competition on the main computer: the copy has to be of that one.
+func TestAnotherCompetition(t *testing.T) {
+	pcs := hall(t, "HALL-1", "HALL-2")
+	one, two := pcs[0], pcs[1]
+	same(one, 1)
+	one.ask(200, "POST", "/main/close", `{}`)
+	two.until("sees it", func(s several.State) bool { return s.Up && s.File == "" })
+	for _, next := range []string{"Second", "Third"} { // the second time without closing first
+		one.ask(200, "POST", "/main/new", fmt.Sprintf(`{"name":%q}`, next))
+		one.ask(200, "POST", "/main/person", fmt.Sprintf(`{"last":%q}`, next+"person"))
+		two.until("follows", func(s several.State) bool { return s.File == next+".shi" && s.Copy != 0 })
+		same(one, 1)
+	}
+	one.ask(200, "POST", "/main/open", `{"name":"Cup.shi"}`) // that they have worked in before
+	same(one, 1)
+	one.ask(200, "POST", "/main/open", `{"name":"Third.shi"}`)
+	same(one, 1)
+	if got := one.ask(200, "GET", "/main/list", ""); !strings.Contains(got, "THIRDPERSON") {
+		t.Error("not even there", got)
+	}
+	one.stop()
+	two.until("alone", func(s several.State) bool { return !s.Up })
+	two.ask(200, "POST", "/main/several/take", `{}`)
+	if got := two.ask(200, "GET", "/main/list", ""); !strings.Contains(got, "THIRDPERSON") {
+		t.Error(got)
+	}
+}
+
+// A file that was left behind never wins over the later one, also when the other computer is closed or off.
+func TestOldFile(t *testing.T) {
+	for _, how := range []string{"closed", "off"} {
+		t.Run(how, func(t *testing.T) {
+			pcs := hall(t, "HALL-1", "HALL-2")
+			one, two := pcs[0], pcs[1]
+			same(one, 1)
+			one.stop()
+			two.until("alone", func(s several.State) bool { return !s.Up })
+			two.ask(200, "POST", "/main/several/take", `{}`)
+			two.ask(200, "POST", "/main/person", `{"index":10,"club":"Later"}`)
+			if how == "off" { // it was seen once, and is off the next time
+				one.start()
+				one.until("stopped", func(s several.State) bool { return s.Role == "stopped" })
+				one.stop()
+				two.stop()
+			} else {
+				two.ask(200, "POST", "/main/close", `{}`)
+			}
+			one.start()
+			one.until("does not open", func(s several.State) bool { return s.Role == "stopped" && s.Other == "HALL-2" })
+			if one.main.Contest() != nil {
+				t.Fatal("the old file is open")
+			}
+			if got := one.ask(422, "POST", "/main/open", `{"name":"Cup.shi"}`); !strings.Contains(got, several.Old) {
+				t.Error(got)
+			}
+			if how == "off" {
+				two.start()
+			} else {
+				two.ask(200, "POST", "/main/open", `{"name":"Cup.shi"}`)
+			}
+			if got := two.ask(200, "GET", "/main/list", ""); !strings.Contains(got, "Later") {
+				t.Error("its own later file", got)
+			}
+			two.stop() // for good
+			one.ask(200, "POST", "/main/open", `{"name":"Cup.shi","anyway":true}`)
+			if one.main.Contest() == nil {
+				t.Error("there is no way out")
+			}
+			two.start() // now that one is the old one
+			two.until("stopped", func(s several.State) bool { return s.Role == "stopped" })
+		})
 	}
 }
 

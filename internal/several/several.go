@@ -64,6 +64,8 @@ type bond struct {
 	Term   int64  `json:"term"`
 	Secret string `json:"secret"`
 	Peers  []Peer `json:"peers"`
+	Left   *Peer  `json:"left,omitempty"` // who took it over: this file has been left behind
+	Top    int64  `json:"top,omitempty"`  // the highest term heard of, when it was left
 }
 
 // Meta comes with each copy: all that is needed to go on from it, and is not in the file itself.
@@ -82,6 +84,7 @@ type Meta struct {
 type Beat struct {
 	Rev     int64        `json:"rev"`
 	Set     int64        `json:"set"`
+	ID      string       `json:"id"` // of the competition
 	File    string       `json:"file"`
 	Bad     string       `json:"bad"`
 	Written int64        `json:"written"`
@@ -132,6 +135,7 @@ type Keeper struct {
 	own     *bond // of the competition that is open here, nil until someone has connected
 	file    string
 	clients map[string]*client
+	anyway  string   // the file that is opened though it is old
 	joined  int64    // goes up when someone new is there: the others have to know
 	line    *line    // to the main computer, nil when we are not connected
 	stopped *stopped // another computer has taken over from us
@@ -204,10 +208,39 @@ func (k *Keeper) Opened(file string) {
 	k.file, k.own = file, nil
 	if file != "" {
 		k.own, k.stopped = k.read(file), nil
+		k.bring()
 	}
 	if k.took != nil && k.took.file != file {
 		k.took = nil
 	}
+}
+
+// bring makes those who are connected go on with the competition that was opened now. Call with the lock held.
+func (k *Keeper) bring() {
+	if len(k.clients) == 0 {
+		return
+	}
+	next := newBond()
+	if k.own != nil {
+		next = *k.own
+	}
+	for _, c := range k.clients {
+		next.add(c.Peer)
+	}
+	if err := write(k.path(k.file), next); err != nil {
+		log.Printf("the connected computers get no copies: %v", err)
+		return
+	}
+	k.own = &next
+	k.joined++
+}
+
+func newBond() bond { return bond{ID: rand.Text(), Term: 1, Secret: rand.Text() + rand.Text()} }
+
+func (b *bond) add(p Peer) {
+	b.Peers = slices.DeleteFunc(slices.Clone(b.Peers), func(o Peer) bool { return o.Node == p.Node })
+	b.Peers = append(b.Peers, p)
+	b.Peers = b.Peers[max(0, len(b.Peers)-mostPeers):]
 }
 
 func (k *Keeper) path(file string) string { return k.Main.Beside(file, ending) }
@@ -251,13 +284,11 @@ func (k *Keeper) Welcome(ip string, in Join) (Joined, error) {
 	if k.file == "" {
 		return Joined{}, shiai.Problem{Text: "No competition is open there"}
 	}
-	next := bond{ID: rand.Text(), Term: 1, Secret: rand.Text() + rand.Text()}
+	next := newBond()
 	if k.own != nil {
 		next = *k.own
 	}
-	next.Peers = slices.DeleteFunc(slices.Clone(next.Peers), func(o Peer) bool { return o.Node == p.Node })
-	next.Peers = append(next.Peers, p)
-	next.Peers = next.Peers[max(0, len(next.Peers)-mostPeers):]
+	next.add(p)
 	if err := write(k.path(k.file), next); err != nil {
 		return Joined{}, shiai.Problem{Text: "Not saved", About: err.Error()}
 	}
@@ -337,7 +368,13 @@ func (k *Keeper) set() int64 {
 
 func (k *Keeper) beat() Beat {
 	v, s := k.Main.View(), k.Host.Settings().Main
-	return Beat{Rev: v.Rev, Set: k.set(), File: v.File, Bad: v.Bad, Written: k.Main.Written(), Extra: s.Extra, Still: s.Still}
+	set, id := k.set(), ""
+	k.mu.Lock()
+	if k.own != nil {
+		id = k.own.ID
+	}
+	k.mu.Unlock()
+	return Beat{Rev: v.Rev, Set: set, ID: id, File: v.File, Bad: v.Bad, Written: k.Main.Written(), Extra: s.Extra, Still: s.Still}
 }
 
 // Copy is the file for a connected computer, with what belongs to it.
@@ -450,7 +487,7 @@ func (k *Keeper) Who(ip string, q Question) (Answer, error) {
 	a := Answer{Node: k.node, Name: k.Name, Running: running, Term: b.Term}
 	a.Sign = a.sum(b.Secret, q.ID, q.Nonce)
 	if running && q.Running && before(q.Term, q.Node, b.Term, k.node) {
-		go k.stepDown(q.ID, Peer{Node: q.Node, Name: clean(q.Name), Addr: net.JoinHostPort(ip, fmt.Sprint(q.Port))})
+		go k.stepDown(q.ID, q.Term, Peer{Node: q.Node, Name: clean(q.Name), Addr: net.JoinHostPort(ip, fmt.Sprint(q.Port))})
 	}
 	return a, nil
 }
@@ -492,35 +529,70 @@ func (k *Keeper) ask(ctx context.Context, b bond, running bool, peers []Peer) []
 	return out
 }
 
-// Before is asked before a competition is opened here: has someone else taken it over? (deviation D-154)
+// Old starts what Before says about a file that has been left behind. The page knows it.
+const Old = "This file is older than the competition on another computer"
+
+// Anyway lets the next opening of a file through, though it has been left behind. Someone has said so: the computer with
+// the later file may be gone for good.
+func (k *Keeper) Anyway(file string) {
+	k.mu.Lock()
+	k.anyway = file
+	k.mu.Unlock()
+}
+
+// Before is asked before a competition is opened here: has someone else taken it over? Then this file lacks what was done
+// afterwards, also when the other one is off or has closed it. (deviation D-154)
 func (k *Keeper) Before(file string) error {
+	k.mu.Lock()
+	anyway := k.anyway == file
+	k.anyway = ""
+	k.mu.Unlock()
 	b := k.read(file)
 	if b == nil {
 		return nil
 	}
-	top := b.Term
+	top, later, running := max(b.Term, b.Top), b.Left, false
 	for _, f := range k.ask(k.done, *b, false, b.Peers) {
-		if f.Running && before(f.Term, f.Node, b.Term, k.node) {
-			k.mu.Lock()
-			k.stopped = &stopped{f.Peer, file, time.Now()}
-			k.mu.Unlock()
-			go k.Main.Again()
-			return shiai.Problem{Text: "Another computer runs this competition now", About: f.Name}
+		if f.Running && (b.Left != nil || before(f.Term, f.Node, b.Term, k.node)) {
+			later, running = &f.Peer, true
 		}
-		top = max(top, f.Term)
+		if f.Term > top {
+			if top = f.Term; !running {
+				later = &f.Peer
+			}
+		}
 	}
 	k.mu.Lock()
-	if o, _ := k.known(b.ID); o != nil {
-		top = max(top, o.Term)
+	if o, _ := k.known(b.ID); o != nil && o.Term > top {
+		top = o.Term
+		if !running {
+			me := k.me()
+			later = &me
+		}
 	}
 	k.mu.Unlock()
-	if top > b.Term { // it was closed there, and goes on here
-		b.Term = top + 1
+	if later == nil {
+		return nil
+	}
+	if anyway && !running {
+		b.Term, b.Left, b.Top = top+1, nil, 0
 		if err := write(k.path(file), b); err != nil {
 			return shiai.Problem{Text: "Not saved", About: err.Error()}
 		}
+		return nil
 	}
-	return nil
+	b.Left, b.Top = later, top
+	if err := write(k.path(file), b); err != nil {
+		log.Printf("%s: not remembered that it was taken over: %v", file, err)
+	}
+	k.mu.Lock()
+	k.stopped = &stopped{*later, file, time.Now()}
+	k.mu.Unlock()
+	go k.Main.Again()
+	if running {
+		return shiai.Problem{Text: "Another computer runs this competition now", About: later.Name}
+	}
+	return shiai.Problem{Text: Old, About: later.Name}
 }
 
 // look asks those we have worked with, as long as we run a competition. A cable that was out is not a restart.
@@ -550,7 +622,7 @@ func (k *Keeper) look(ctx context.Context) {
 		}
 		for _, f := range k.ask(ctx, *b, true, b.Peers) {
 			if f.Running && before(f.Term, f.Node, b.Term, k.node) {
-				k.stepDown(b.ID, f.Peer)
+				k.stepDown(b.ID, f.Term, f.Peer)
 				break
 			}
 		}
@@ -558,13 +630,17 @@ func (k *Keeper) look(ctx context.Context) {
 }
 
 // stepDown closes the competition here: another computer has taken it over. The file stays. (deviation D-154)
-func (k *Keeper) stepDown(id string, to Peer) {
+func (k *Keeper) stepDown(id string, term int64, to Peer) {
 	k.mu.Lock()
 	if k.own == nil || k.own.ID != id || k.file == "" {
 		k.mu.Unlock()
 		return
 	}
-	file := k.file
+	file, b := k.file, *k.own
+	b.Left, b.Top = &to, term
+	if err := write(k.path(file), b); err != nil {
+		log.Printf("%s: not remembered that it was taken over: %v", file, err)
+	}
 	k.file, k.own, k.clients = "", nil, map[string]*client{}
 	k.stopped = &stopped{to, file, time.Now()}
 	k.mu.Unlock()

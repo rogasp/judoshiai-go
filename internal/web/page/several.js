@@ -36,7 +36,7 @@ function strip() {
   const buttons = now.role === "stopped" ? [[_("Show") + "...", status]]
     : now.next ? [[fill("Connect to %s", now.next.name) + "...", () => connect(now.next.addr)]]
       : [...(now.why === "password" ? [[_("Write the password again") + "...", () => connect(now.addr)]] : []), ...(now.copy ? [[_("Take over") + "...", take]] : [])];
-  $("away").replaceChildren(make("b", { textContent: text }), make("span", { textContent: now.role === "stopped" ? "" : `${now.up ? "" : `${_("You can look but not change.")} `}${copy()}` }),
+  $("away").replaceChildren(make("b", { textContent: text }), make("span", { textContent: now.role === "stopped" ? "" : `${now.up ? "" : `${_("You can look at what has been shown, but not change.")} `}${copy()}` }),
     ...buttons.map(([t, act]) => make("button", { type: "button", textContent: t, onclick: act })));
 }
 
@@ -72,6 +72,16 @@ export async function connect(to) {
   (address.value ? word : address).focus();
 }
 
+// The file here has been left behind: it is opened only when someone says so.
+const OLD = "This file is older than the competition on another computer";
+export const old = (error) => !!error?.startsWith(OLD);
+export function anyway(name, error, open) {
+  const sure = main.check(false), who = error.split("|")[1];
+  main.dialog(_("Open the older file?"), [p(fill("%s lacks what was done on %s after it took over the competition.", name, who)), p(fill("Connect to %s instead, or open the file there, if you can.", who)),
+    make("label", { className: "sw one" }, sure, make("span", { textContent: _("Go on with the older file") }))], async () => { await open(); return $("box-note").textContent; });
+  red(sure, "Open");
+}
+
 function take() {
   const sure = main.check(false);
   main.dialog(_("Take over the competition?"), [p(fill("Only do it if %s has stopped. If both run you get two different competitions.", now.other)), p(copy()), p(fill("The password of %s is then the password here too.", now.other)),
@@ -83,8 +93,11 @@ function take() {
     setTimeout(status, 50);
     return "";
   });
+  red(sure, "Take over");
+}
+function red(sure, text) {
   const ok = $("box-ok"), back = () => { ok.disabled = !sure.checked; };
-  ok.textContent = _("Take over");
+  ok.textContent = _(text);
   ok.classList.add("danger");
   back();
   sure.onchange = back;
@@ -99,8 +112,8 @@ export async function status() {
   const addresses = () => (settings.own ?? []).filter((a) => !a.startsWith("127.")).map((a) => a + (now.port === 4390 ? "" : `:${now.port}`));
   const show = () => {
     if (!now) return body.replaceChildren(p(_("Nobody is connected.")));
-    if (now.role === "stopped") return body.replaceChildren(say("bad", fill("%s has taken over the competition", now.other), fill("The competition is closed here, so that there is only one. The file %s is still here, but it may lack what was done afterwards.", now.file)));
-    if (now.role === "connected") return body.replaceChildren(wrong() ? say("bad", wrong(), now.up ? "" : _("You can look but not change."), copy())
+    if (now.role === "stopped") return body.replaceChildren(say("bad", fill("%s has taken over the competition", now.other), fill("The competition is closed here, so that there is only one. The file %s is still here, but it may lack what was done afterwards.", now.file), fill("What was saved here just before may be missing on %s. Compare with the protocols at the mats.", now.other)));
+    if (now.role === "connected") return body.replaceChildren(wrong() ? say("bad", wrong(), now.up ? "" : _("You can look at what has been shown, but not change."), copy())
       : say("", fill("Connected to %s", now.other), _("It is the same competition."), now.copy ? fill("The latest copy came here %s.", clock(now.copy)) : _("No copy has come here yet.")));
     const list = now.clients;
     body.replaceChildren(...(now.from ? [say("off", _("This computer runs the competition"), fill("Opened from the copy of %s. Compare with the protocols at the mats: results after that time may have to be written in.", clock(now.copy))),

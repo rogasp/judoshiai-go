@@ -66,7 +66,8 @@ has stopped for good, press *Take over...* on one of the others. Compare with th
 the copy is missing. Tablets that had opened pages from the old computer have to open them from the new one. JudoTimer and
 JudoWeight look for the new one by themselves, but when a cable was pulled out they may hang on to the old one: start them again. An address that was typed in has to be changed.
 
-When the old main computer is back it asks the others first, closes the competition and offers to connect. That works as long as the
+When the old main computer is back it asks the others first, closes the competition and offers to connect. Its file is older now. It is not opened by itself
+again, also when the other computer is off, and by hand only after a question. That works as long as the
 computers keep their addresses on the network. Two competitions are never put together into one.
 
 The connection is not encrypted, like everything else between the programs: use the hall's own closed network.

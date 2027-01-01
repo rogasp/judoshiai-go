@@ -152,7 +152,10 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		reply(w, map[string]any{"files": files, "systems": shiai.Systems, "system": system()})
 	})
 
-	type file struct{ Name string }
+	type file struct {
+		Name   string
+		Anyway bool // though another computer has a later one (deviation D-154)
+	}
 	set("new", postFrom(8192, func(q *http.Request, r file) (any, error) {
 		err := o.Main.New(r.Name, system())
 		if err == nil {
@@ -161,6 +164,9 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		return nil, err
 	}))
 	set("open", postFrom(8192, func(q *http.Request, r file) (any, error) {
+		if r.Anyway && o.Several != nil {
+			o.Several.Anyway(r.Name)
+		}
 		err := o.Main.Open(r.Name, system())
 		if err == nil {
 			o.Main.Note(source(q), shiai.Entry{Kind: "Tournament", What: "opened", About: r.Name})

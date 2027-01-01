@@ -434,8 +434,9 @@ async function newFile() {
 const fresh = () => { day.forget(); open.clear(); chosen.clear(); anchor = null; tab = "Competitors"; draw(); };
 async function openFile() {
   const f = await files(), pick = make("input", { type: "file", accept: ".shi", hidden: true });
-  const take = async (name) => {
-    const r = await ask("open", { name });
+  const take = async (name, anyway = false) => {
+    const r = await ask("open", { name, anyway });
+    if (several.old(r.error)) return several.anyway(name, r.error, () => take(name, true)); // deviation D-154
     if (!r.ok) return note(tell(r.error));
     $("box").close();
     fresh();
