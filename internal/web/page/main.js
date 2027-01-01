@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), props = await import("./properties.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), props = await import("./properties.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search), safety = await import("./safety.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -172,6 +172,7 @@ function draw() {
   $("body").scrollTo(left, at);
 }
 async function showLog() {
+  if (await safety.showLog(() => tab === "Log")) return;
   const lines = await fetch("main/log").then((r) => r.json()).catch(() => []);
   if (tab !== "Log") return;
   $("body").replaceChildren(make("table", { className: "log" }, make("thead", {}, make("tr", {}, ...["Time", "Class", "Tatami", "Message"].map((t) => make("th", {}, make("button", { type: "button", tabIndex: -1, textContent: _(t) }))))),
@@ -195,12 +196,15 @@ async function fetchList() {
   chosen = new Set([...chosen].filter((id) => there.has(id)));
   draw();
 }
+let bad = "";
 function show(v) {
-  lamp(v.file ? "ok" : "wait");
-  $("lamp").title = v.file || _("No competition is open");
+  lamp(v.file && !v.bad ? "ok" : "wait");
+  $("lamp").title = v.bad ? safety.why(v.bad) : v.file || _("No competition is open"); // deviation D-144
+  if (v.bad && v.bad !== bad) toast(safety.why(v.bad));
+  bad = v.bad;
   $("lamp").setAttribute("aria-label", $("lamp").title);
   follow(v.set, draw);
-  if (v.rev !== rev) { rev = v.rev; fetchList(); }
+  if (v.rev !== rev) { rev = v.rev; fetchList(); safety.news(); }
 }
 
 /* choosing rows */
@@ -474,12 +478,15 @@ async function password() {
   word.focus();
 }
 const extraOnline = (all) => all.find(([k]) => k === "online")[3].checked;
+// Each with its name and what it does.
+const EXTRAS = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["rest", "Rest time in Matches", "The time that is left of the rest is counted down at the next match on each mat."], ["site", "New page with the results", "The web pages get a new page with results, medals and next matches, made for phones too. The link Mobile leads to it."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."],
+  ["rules", "Explain the rules", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program."],
+  ["online", "Show the results on the web", "The competition is shown at an address at CompDesk while it goes on. Nothing is sent before you have chosen what is shown and pressed Publish."],
+  ["log", "Extended log", "Everything that is changed is written down: from what to what, in which program and on which screen. With search, filters and sorting, on the tab Log."],
+  ["check", "Open from the check", "In Validate Database, press a warning to open the competitor."]];
 async function extras() {
   await load();
-  const all = [["bar", "Search bar and filter", "Search name, club, country and category while typing, and show only those without a weight."], ["count", "Count the weighed", "Every category shows how many are weighed."], ["place", "Placing in a column of its own", "The place is shown in a column that can be sorted, not after the last name."], ["rest", "Rest time in Matches", "The time that is left of the rest is counted down at the next match on each mat."], ["site", "New page with the results", "The web pages get a new page with results, medals and next matches, made for phones too. The link Mobile leads to it."], ["weigh", "Right category at the weigh-in", "The scale asks when a weight is not right for the category: move or stay. The list gets a column that shows who is weighed right, who has moved and who has to. Everyone who has moved is remembered, with from where, to where and when."],
-    ["rules", "Explain the rules", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program."],
-    ["online", "Show the results on the web", "The competition is shown at an address at CompDesk while it goes on. Nothing is sent before you have chosen what is shown and pressed Publish."]]
-    .map(([k, t, s]) => [k, t, s, check(extra()[k])]);
+  const all = EXTRAS.map(([k, t, s]) => [k, t, s, check(extra()[k])]);
   const say = make("p"), tellIt = () => { say.textContent = _(all.some(([, , , e]) => e.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
   for (const [, , , e] of all) e.onchange = tellIt;
   tellIt();
@@ -534,7 +541,7 @@ const rowMenu = (c, before) => [
   [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, ...(c.i ? [[dots("Color"), () => props.paint(chosenRows(c))]] : [not("Color...")]),
 ];
 setMenus({
-  tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), not("Tournament Backup"), not("Validate Database"), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
+  tournament: () => [item("New Tournament", newFile), item("Open Tournament", openFile), item("Properties", need(properties)), item("Tournament Backup", need(safety.backup)), item("Validate Database", need(safety.check)), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", need(quit))],
   competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
@@ -579,10 +586,13 @@ function entry() {
 }
 day.start({ print: (c) => results.sheets("sheets", [c]), draw, ask, toast, tell, dialog, form, select, not, item, grade, sheetFollows, colours: () => coloured() ? list.colors : null, tab: () => tab, categories: () => list.cats, go: (t) => { tab = t; draw(); } });
 online.start({ dialog, form, select, input, ask, tell });
+safety.start({ dialog, form, input, ask, tell, toast, extra, person: (i) => person(`p${i}`), titles: { ...props.TITLES, ...Object.fromEntries(EXTRAS.map(([k, t]) => [k, t])) }, ticks: new Set(Object.values(props.TICKS).flat().map(([k]) => k)), systems: () => list?.systems ?? [],
+  // The check is made again when the window is closed: the warning may be gone.
+  edit: (i) => { $("box").close(); setTimeout(() => { editPerson(person(`p${i}`)); $("box").addEventListener("close", () => setTimeout(safety.check, 0), { once: true }); }, 0); } });
 props.start({ dialog, form, select, input, check, ask, tell, toast });
 results.start({ dialog, form, select, input, ask, toast, drawing, belts: () => !hidden.has("belt") });
 await state();
-speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { if (access.in) draw(); else door(); });
+speakFirst({ tournament: "Tournament", competitors: "Competitors", categories: "Categories", drawing: "Drawing", results: "Results", pref: "Preferences", help: "Help" }, () => { safety.language(); if (access.in) draw(); else door(); });
 small.onchange = draw;
 await load();
 if (access.in) {

@@ -15,6 +15,11 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Tournament:* new, open, send in a file from another device, quit. All the properties. Under *Initialize*
   the rules are reset to those of a country. The ages, times and weights are changed, and reset, under
   *Categories, Properties*, as in JudoShiai. The tab *Team event* is saved, but teams are not built yet. A new competition starts with the country chosen last on this computer.
+- *Tournament, Tournament Backup:* choose a folder, best on a memory stick. A copy is saved there when the competition is opened, after
+  each result and weight, and when a competitor is changed. The latest 15 are kept. If the stick is taken out
+  the lamp turns yellow, everything goes on, and the copies start again when it is back.
+- *Tournament, Validate Database:* looks for double seedings, athletes and clubs, missing categories, typing errors, strange weights,
+  different athletes with the same ID and uneven draws. It changes nothing.
 - *Competitors:* new, change, search by last name, remove those without a weight, restore, delete for good.
 - *Categories:* new, change, remove the empty ones, create from weight, age and gender.
 - The row menu (right button, or a finger held on the row): expand, collapse, move to a category, remove.
@@ -72,8 +77,9 @@ not the password of the scale.
 ## The file
 
 - The files are in `competitions` in the settings folder (`--data`). Before one is opened it is copied to
-  `competitions/backup`, and the ten latest copies are kept. They have names in them: delete them too when
-  the competition is over.
+  `competitions/backup`, and the ten latest copies are kept. They have names in them, and so do
+  those of *Tournament Backup*: delete them too when the competition is over. *Delete Removed* does not reach any copy.
+- The log is beside the competition, `<name>.log`. It is never emptied by the program.
 - Every change is saved all together or not at all, and is on the disk before the screen or the scale is
   told. JudoShiai does not wait for the disk.
 - If another program writes to the file all the same, it is read again within two seconds and the log says so.
@@ -104,6 +110,10 @@ Off from the start: *Preferences, Extra functions...*
     The moves are erased together with the athlete.
   - The scale needs no password for this. It can only decide about the one it has just weighed, once.
   - A real JudoWeight cannot ask: the athlete stays, and the list shows it.
+- **Extended log.** Everything that is changed is on the tab *Log* and in `<name>.changes.jsonl` beside the competition: when, in which
+  program, from which device, and from what to what. Search, choose program, mat or kind, press a heading to sort.
+  An athlete who is deleted with *Delete Removed* is taken out of it. Turned off, it stops and the file stays.
+- **Open from the check.** A warning in *Validate Database* opens the competitor, and the check is made again afterwards.
 - **Show the results on the web.** The competition at an address, while it goes on: [results](results.md#on-the-web).
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is

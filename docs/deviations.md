@@ -135,6 +135,14 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-140 | Main program | *OK* writes every property again | Only those that were changed in this window, so that two can work at the same time | several devices | 2027-01-01 |
 | D-141 | Main program | Black chosen as a colour is white the next time the file is opened | Almost black is saved | fault | 2027-01-01 |
 | D-142 | Main program | What the rules of 2017, 2018 and 2025 mean is not told | A question mark at each of them in the properties lists what they do in the program, and that the clock has a choice of its own | toggle: Explain the rules | 2027-01-01 |
+| D-143 | Main program | The folder for the backups is forgotten when the program is closed. The 16 names are for the program, whichever file is open, so 15 copies are left | The folder is remembered, and a copy is made when a competition is opened. 15 copies of each competition, and nothing else in the folder is ever removed | fault | 2027-01-01 |
+| D-144 | Main program | One window saying that the backup file cannot be opened, each time, and no other sign | One line in the log, a yellow lamp and the reason in the window of the backups. It is tried again every 5 s and goes on by itself | fault | 2027-01-01 |
+| D-145 | Main program | The copy is written row by row while everything else waits, and a full or slow memory stick leaves half a file | Written beside the work and given its name when it is whole. Results that come meanwhile are in the next one, and the last one is made when the competition is closed | fault | 2027-01-01 |
+| D-146 | Main program | The database check: the last ID is never compared, corrupted categories are never found, an extra space in the name of a category shows the wrong row, those who are removed are warned for, and uneven draws are shown but not counted | All of it is right | fault | 2027-01-01 |
+| D-147 | Main program | The log file is in the language of the screen and in ISO-8859-1, with two kinds of lines | In English and UTF-8, and a third kind for what went wrong. The tab Log is in the language of each screen | several devices | 2027-01-01 |
+| D-148 | Main program | The folder is chosen in the window of the system | A list of the folders of the computer that runs the program. It can only be seen and chosen there, not from another device. A path can be typed | browser, security | 2027-01-01 |
+| D-149 | Main program | The log has about ten kinds of events, without who did them | Everything that is changed: from what to what, in which program, from which device, with search, filters and sorting. *Delete Removed* takes those athletes out of it too | toggle: Extended log | 2027-01-01 |
+| D-150 | Main program | The database check is a text | A warning about an athlete opens that athlete | toggle: Open from the check | 2027-01-01 |
 
 ## Changes
 
@@ -142,6 +150,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-143 to D-150 new, with the backups, the database check and the log. The check was laid beside JudoShiai's own answers
+  for 48 competitions with planted faults. That the folder is forgotten and the 15 copies were seen there. D-144, D-145 and the faults in D-146 are read in its code.
 - D-142 new: what the rules of a year mean.
 - D-136 to D-141 new, with the properties of the competition and of the age groups, and the colours. D-136 and D-137 were
   tried in JudoShiai, D-138, D-141 and the long age text in D-139 are read in its code.

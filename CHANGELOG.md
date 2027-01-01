@@ -21,6 +21,9 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
+- **Tournament Backup:** a copy in a folder, best on a memory stick, after each result and weight. The latest 15 are kept. The folder is remembered, and the lamp turns yellow if the stick is out (D-143, D-144, D-145, D-148).
+- **Validate Database** looks for double athletes and seedings, typing errors, strange weights and uneven draws (D-146).
+- **A log file** beside the competition (D-147).
 - **All properties of the competition** can be changed: date format, rules, points, pools, team events, default systems, grade names and colours. *Cancel* takes back what *Apply* filled in. Team events are saved, but teams cannot be run yet (D-137, D-140).
 - **Age groups, times and weights** can be changed, under *Categories, Properties* and with *Edit* in the window of a category. Women and men with the same age text both stay, and the clock gets new times at once (D-136, D-138, D-139).
 - **Colours** of the categories and the rounds: *Show Colors* and *Init Colors* in the menu *Categories*, and *Color...* in the row menu (D-141).
@@ -36,6 +39,8 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 - Change competitors at the scale (D-116).
 - Clear the weight when the scale is empty (D-118).
 - *Explain the rules*: a question mark at 2017, 2018 and 2025 tells what the rules mean, and that the clock has a choice of its own (D-142).
+- *Extended log*: everything that is changed, from what to what, in which program and from which device. With search, filters and sorting (D-149).
+- *Open from the check*: press a warning in *Validate Database* to open the competitor (D-150).
 - Show the results on the web while the competition goes on, on CompDesk's live page. Needs an account (D-79). Standard pages that look like JudoShiai's are prepared but cannot be chosen yet (D-80).
 
 ## 2026-12-31

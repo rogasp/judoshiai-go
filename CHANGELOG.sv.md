@@ -21,6 +21,9 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Nytt
 
+- **Tävlingens säkerhetskopia:** en kopia i en mapp, helst på ett USB-minne, efter varje resultat och vikt. De 15 senaste sparas. Mappen blir ihågkommen, och lampan blir gul om minnet är ur (D-143, D-144, D-145, D-148).
+- **Validera databas** letar efter dubbla tävlande och seedningar, skrivfel, konstiga vikter och ojämna lottningar (D-146).
+- **En loggfil** bredvid tävlingen (D-147).
 - **Alla egenskaper för tävlingen** går att ändra: datumformat, regler, poäng, pooler, lagtävling, standardsystem, grader och färger. *Avbryt* ångrar det som *Verkställ* fyllde i. Lagtävling sparas, men lag går inte att köra än (D-137, D-140).
 - **Åldersgrupper, tider och vikter** går att ändra, under *Kategorier, Egenskaper* och med *Redigera* i fönstret för en klass. Damer och herrar med samma ålderstext finns båda kvar, och klockan får nya tider direkt (D-136, D-138, D-139).
 - **Färger** på klasserna och omgångarna: *Visa färger* och *Initiera färger* i menyn *Kategorier*, och *Färg...* i radmenyn (D-141).
@@ -36,6 +39,8 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - Ändra tävlande vid vågen (D-116).
 - Töm vikten när vågen är tom (D-118).
 - *Förklara reglerna*: ett frågetecken vid 2017, 2018 och 2025 berättar vad reglerna innebär, och påminner om att klockan har ett eget val (D-142).
+- *Utökad logg*: allt som ändras, från vad till vad, i vilket program och från vilken enhet. Med sök, filter och sortering (D-149).
+- *Öppna från kontrollen*: tryck på en varning i *Validera databas* för att öppna den tävlande (D-150).
 - Visa resultaten på nätet medan tävlingen pågår, på CompDesks livesida. Kräver ett konto (D-79). Standardsidor som ser ut som JudoShiais är förberedda men går inte att välja än (D-80).
 
 ## 2026-12-31

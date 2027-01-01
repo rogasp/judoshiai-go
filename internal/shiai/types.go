@@ -142,6 +142,10 @@ type Store interface {
 	Save(Change) error
 	// Changed tells if another program has written to it since the last Load or Save.
 	Changed() (bool, error)
+	// Copy is the whole file as it is now.
+	Copy() ([]byte, error)
+	// Raw is the competitors and the categories as they are, for the check.
+	Raw() (people, categories *rawTable, err error)
 	Close() error
 }
 
@@ -166,5 +170,7 @@ type Extras struct {
 	Site   bool `json:"site"`   // a new page with the results, for phones too (deviation D-73)
 	Online bool `json:"online"` // the results are shown on the web while the competition goes on (deviation D-79)
 	Rules  bool `json:"rules"`  // what the rules of a year mean is told in the properties (deviation D-142)
+	Log    bool `json:"log"`    // everything that is changed is logged, with the program and the screen (deviation D-149)
+	Check  bool `json:"check"`  // a warning in the database check opens the competitor (deviation D-150)
 	Weigh  bool `json:"weigh"`  // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

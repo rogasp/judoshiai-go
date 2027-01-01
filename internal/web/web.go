@@ -80,6 +80,7 @@ func Handler(o Options) http.Handler {
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return
 		}
+		o.seen(r, s.Sender(), 0)
 		changed, stop := s.Watch()
 		defer stop()
 		stream(w, r, changed, func() any { return s.View() })
@@ -277,6 +278,10 @@ func (o Options) station(name string) (*weigh.Station, error) {
 func post[T any](do func(T) (any, error)) http.HandlerFunc { return postUpTo(8192, do) }
 
 func postUpTo[T any](limit int64, do func(T) (any, error)) http.HandlerFunc {
+	return postFrom(limit, func(_ *http.Request, in T) (any, error) { return do(in) })
+}
+
+func postFrom[T any](limit int64, do func(*http.Request, T) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			http.Error(w, "json only", http.StatusUnsupportedMediaType)
@@ -287,7 +292,7 @@ func postUpTo[T any](limit int64, do func(T) (any, error)) http.HandlerFunc {
 			http.Error(w, "not understood", http.StatusBadRequest)
 			return
 		}
-		out, err := do(in)
+		out, err := do(r, in)
 		w.Header().Set("Content-Type", "application/json")
 		if err != nil {
 			w.WriteHeader(http.StatusUnprocessableEntity)

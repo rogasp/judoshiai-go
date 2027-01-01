@@ -62,7 +62,7 @@ func TestHostFiles(t *testing.T) {
 	}
 	left, err := os.ReadDir(dir)
 	ok(t, err)
-	if len(left) != 3 { // two competitions and the copies
+	if len(left) != 5 { // two competitions with their logs, and the copies
 		t.Error(left)
 	}
 	copies, _ := os.ReadDir(filepath.Join(dir, "backup"))
@@ -219,7 +219,7 @@ func TestScale(t *testing.T) {
 	if got = s.edit(wire.EditCompetitor{Operation: wire.OpGetByID, ID: "ABC-1"}); got.Operation != wire.OpGet {
 		t.Errorf("answered %+v", got)
 	}
-	if l := h.Log(); l[len(l)-1].Class != 1 {
+	if l := h.Log(); l[len(l)-1].Class != logError {
 		t.Errorf("%+v", l)
 	}
 	if len(board.in) != 0 {

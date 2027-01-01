@@ -372,6 +372,49 @@ func (f *file) now() (v int64, err error) {
 	return
 }
 
+// Copy is taken through the database: to open the file once more, and close it, would let go of SQLite's locks on it.
+func (f *file) Copy() (b []byte, err error) {
+	err = f.conn.Raw(func(c any) error {
+		s, ok := c.(interface{ Serialize() ([]byte, error) })
+		if !ok {
+			return errors.New("no copy")
+		}
+		b, err = s.Serialize()
+		return err
+	})
+	return
+}
+
+func (f *file) Raw() (people, categories *rawTable, err error) {
+	get := func(name string) (*rawTable, error) {
+		rows, err := f.conn.QueryContext(bg, "SELECT * FROM "+name+" ORDER BY rowid")
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		t := &rawTable{}
+		if t.columns, err = rows.Columns(); err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			v, to := make([]sql.NullString, len(t.columns)), []any{}
+			for i := range v {
+				to = append(to, &v[i])
+			}
+			if err := rows.Scan(to...); err != nil {
+				return nil, err
+			}
+			t.rows = append(t.rows, v)
+		}
+		return t, rows.Err()
+	}
+	if people, err = get("competitors"); err != nil {
+		return
+	}
+	categories, err = get("categories")
+	return
+}
+
 func (f *file) Changed() (bool, error) {
 	v, err := f.now()
 	return v != f.version, err

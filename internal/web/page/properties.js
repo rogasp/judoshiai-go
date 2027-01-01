@@ -52,7 +52,7 @@ function explained(item, text) {
     onkeydown: (e) => { if (e.key === "Escape" && !tip.hidden) { e.preventDefault(); e.stopPropagation(); show(false); } } });
   return [b, tip];
 }
-const TICKS = {
+export const TICKS = {
   rules: [["WinNeededForMedal", "Medal will be awarded \nonly if a contest was won:"], ["SeededToFixedPlaces", "Seeded to fixed places:"], ["SeededDontGetAutomaticByes", "Seeded don't get automatic byes:"], ["UseFirstPlacesOnly", "Use the first places only:"],
     ["GoldenScoreWinGives1Point", "Win in Golden Score gives 1 point"], ["Rules2017", "2017 Rules:"], ["Rules2018", "2018 Rules:"], ["Rules2025", "2025 Rules:"], ["UseConf2", "Use configuration 2:"]],
   pool: [["DPool2CarriedForwardPoints", "Double Pool 2 with carried forward points:"], ["TwoPoolBronzes", "Two pool bronzes:"], ["Resolve3WayTiesByScoreType", "Resolve 3-way ties by score type:"], ["Resolve3WayTiesByTime", "Resolve 3-way ties by time:"],
@@ -60,6 +60,9 @@ const TICKS = {
   team: [["ExtraMatchInTeamsPointsTie", "Add extra match in teams points tie:"], ["IgnorePointsInTeamEvent", "Only wins count, ignore match points:"], ["SkipUnnecessaryMatches", "The first team reaching the majority\nof wins is declared the winner.\nThe remaining contests will not be fought:"],
     ["ExtraMatchGoldenScore", "The athletes in the drawn category will\nrefight a golden score contest:"], ["ExtraMatchIfOneCompMissing", "Draw for extra match is done from\nall categories regardless\nif the team has a player or not:"]],
 };
+// What the settings in the file are called.
+export const TITLES = Object.fromEntries([["Competition", "Tournament:"], ["Date", "Date:"], ["DateFormat", "Date format:"], ["Place", "Place:"], ["Time", "Start time:"], ["NumTatamis", "Number of tatamis:"], ["DrawSystem", "Drawing system:"], ["GradeNames", "Grade names"], ["Colors", "Colors"], ["CatOpts", "CatOpts"],
+  ...["Ippon", "Wazaari", "Yuko", "Hantei"].flatMap((t) => ["", "_2"].map((n) => [`${t}Value${n}`, `${t.replace("Wazaari", "Waza-ari")} value:`])), ...Object.values(TICKS).flat()]);
 const SHADES = [["Categories", 0, 16], ["Round", 16, 8], ["Repechage", 24, 1], ["Round Robin", 32, 1], ["Semifinal", 33, 1], ["Bronze", 34, 1], ["Silver", 35, 1], ["Final", 36, 1]];
 const hex = (v) => `#${(+v || 0xffffff).toString(16).padStart(6, "0")}`;
 

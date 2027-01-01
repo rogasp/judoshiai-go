@@ -119,12 +119,13 @@ func run() error {
 			}
 			return in, red, ask, ok
 		}
-		host.Decide = func(ask any, to string) error {
+		host.Decide = func(sender int32, ask any, to string) error {
 			c, q := main.Contest(), ask.(shiai.Question)
 			if c == nil {
 				return shiai.Problem{Text: "No competition is open"}
 			}
-			return c.Answer(q, to)
+			at, _ := main.Screens.Of(sender, 0)
+			return c.By(shiai.Source{App: shiai.AppScale, From: at}).Answer(q, to)
 		}
 		main.Still = func() bool { return host.Settings().Main.Still }
 		main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }

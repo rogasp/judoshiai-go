@@ -314,13 +314,13 @@ func (k *desk) tell(kind *Category, f *fight) {
 	if w := f.winner(); w != 0 {
 		k.won[mat] = won{kind.Index, f.number, [3]int32{0, f.blue, f.white}[w]}
 	}
-	k.say(3, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
+	k.say(logInfo, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
 		strconv.Itoa(int(f.bluePoints))+"-"+strconv.Itoa(int(f.whitePoints)))
 }
 
 // result wraps what changes a match: a category that becomes tied is told in the log.
 func (c *Contest) result(category, number int32, do func(k *desk, f *fight, kind *Category) error) error {
-	return c.work(func(k *desk) error {
+	err := c.work(func(k *desk) error {
 		f, kind, err := k.match(category, number)
 		if err != nil {
 			return err
@@ -330,10 +330,14 @@ func (c *Contest) result(category, number int32, do func(k *desk, f *fight, kind
 			return err
 		}
 		if kind = k.cat(category); !was && k.tied(*kind) {
-			k.say(2, mat, "Three-way tie detected!|"+kind.Name)
+			k.say(logWarning, mat, "Three-way tie detected!|"+kind.Name)
 		}
 		return nil
 	})
+	if err == nil {
+		c.copy()
+	}
+	return err
 }
 
 // SetPoints is a point button at the next match of a mat.

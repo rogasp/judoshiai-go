@@ -17,12 +17,12 @@ var errClosed = errors.New("No competition is open")
 
 // contest passes on to the competition that is open.
 func contest[T any](o Options, do func(*shiai.Contest, T) (any, error)) http.HandlerFunc {
-	return post(func(in T) (any, error) {
+	return postFrom(8192, func(r *http.Request, in T) (any, error) {
 		c := o.Main.Contest()
 		if c == nil {
 			return nil, errClosed
 		}
-		return do(c, in)
+		return do(c.By(source(r)), in)
 	})
 }
 
@@ -55,6 +55,7 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 	o.print(get, set, pageFile(files, "print.html"))
 	o.site(get, set)
 	o.online(get, set)
+	o.safety(get, set)
 	get("events", func(w http.ResponseWriter, r *http.Request) {
 		changed, stop := o.Main.Watch()
 		defer stop()
@@ -133,9 +134,24 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 	})
 
 	type file struct{ Name string }
-	set("new", post(func(r file) (any, error) { return nil, o.Main.New(r.Name, system()) }))
-	set("open", post(func(r file) (any, error) { return nil, o.Main.Open(r.Name, system()) }))
-	set("close", post(func(struct{}) (any, error) { return nil, o.Main.Close() }))
+	set("new", postFrom(8192, func(q *http.Request, r file) (any, error) {
+		err := o.Main.New(r.Name, system())
+		if err == nil {
+			o.Main.Note(source(q), shiai.Entry{Kind: "Tournament", What: "new", About: r.Name})
+		}
+		return nil, err
+	}))
+	set("open", postFrom(8192, func(q *http.Request, r file) (any, error) {
+		err := o.Main.Open(r.Name, system())
+		if err == nil {
+			o.Main.Note(source(q), shiai.Entry{Kind: "Tournament", What: "opened", About: r.Name})
+		}
+		return nil, err
+	}))
+	set("close", postFrom(8192, func(q *http.Request, _ struct{}) (any, error) {
+		o.Main.Note(source(q), shiai.Entry{Kind: "Tournament", What: "closed"})
+		return nil, o.Main.Close()
+	}))
 	set("upload", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Content-Type") != "application/octet-stream" { // no other web site can send this
 			http.Error(w, "file only", http.StatusUnsupportedMediaType)
@@ -150,8 +166,15 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		reply(w, map[string]string{"name": name})
 	})
-	set("extras", post(func(r shiai.Extras) (any, error) {
-		defer o.Main.Again()
+	set("extras", postFrom(8192, func(q *http.Request, r shiai.Extras) (any, error) {
+		was := o.Host.Settings().Main.Extra
+		defer func() { // also when it is the log itself that is turned on or off
+			if r.Log {
+				o.Main.Again()
+			}
+			o.Main.Note(source(q), was.Differ(r)...)
+			o.Main.Again()
+		}()
 		if err := o.Host.Change(func(s *weigh.Settings) error { s.Main.Extra = r; return nil }); err != nil {
 			return nil, err
 		}
@@ -303,7 +326,8 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 	}) (any, error) {
 		return c.DraftStep(r.ID, r.What, r.At)
 	}))
-	set("delay", post(func(r struct{ On bool }) (any, error) {
+	set("delay", postFrom(8192, func(q *http.Request, r struct{ On bool }) (any, error) {
+		o.Main.Note(source(q), shiai.Entry{Kind: "Settings", What: "Automatic Match Delay", Now: map[bool]string{true: "on", false: "off"}[r.On]})
 		if c := o.Main.Contest(); c != nil {
 			c.Still(!r.On)
 		}

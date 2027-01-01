@@ -153,6 +153,9 @@ func New(ctx context.Context, address func() string) *Host {
 	return h
 }
 
+// Sender is the number all the clocks here have in what they send.
+func (h *Host) Sender() int32 { return h.link.Sender }
+
 func (h *Host) lamp(l link.Light) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

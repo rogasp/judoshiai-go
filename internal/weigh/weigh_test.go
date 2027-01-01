@@ -269,7 +269,7 @@ func TestDecide(t *testing.T) {
 		}
 		return in, true, question{i}, true
 	}
-	h.Decide = func(q any, to string) error { chosen = append(chosen, q, to); in = to; return nil }
+	h.Decide = func(_ int32, q any, to string) error { chosen = append(chosen, q, to); in = to; return nil }
 	weigh := func(s *Station, id string) {
 		s.Enter(id)
 		until(t, "the name", func() bool { return s.View().Name != "?" })

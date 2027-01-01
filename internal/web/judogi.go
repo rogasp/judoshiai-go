@@ -42,11 +42,12 @@ func (o Options) judogi(m *http.ServeMux) {
 	}) (any, error) {
 		return nil, o.Judogi.Pick(r.Station, r.Index, r.Mats)
 	}))
-	m.HandleFunc("POST /judogi/set", post(func(r struct {
+	m.HandleFunc("POST /judogi/set", postFrom(8192, func(q *http.Request, r struct {
 		Station string
 		Index   int32
 		OK      bool
 	}) (any, error) {
+		o.seen(q, o.Judogi.Sender(), r.Index)
 		sent, err := o.Judogi.Set(r.Station, r.Index, r.OK)
 		return map[string]bool{"sent": sent}, err
 	}))

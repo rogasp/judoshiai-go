@@ -177,6 +177,7 @@ func scalesAndJudogi(p *program) bool { return p.app == wire.AppWeight || p.app 
 
 func (s *server) got(p *program, c *Contest, m wire.Message) {
 	only := func(o *program) bool { return o == p }
+	c = c.By(s.source(p, m))
 	switch {
 	case m.Type == wire.TypeDummy:
 		s.mu.Lock()
@@ -193,11 +194,11 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 	case m.Result != nil:
 		s.tell(wire.Message{Type: wire.TypeAck, Mat: m.Result.Tatami})
 		if err := c.Result(ended(*m.Result)); err != nil {
-			s.host.sayOf(1, m.Result.Tatami, fmt.Sprintf("Result not saved|%d:%d: %v", m.Result.Category, m.Result.Number, err))
+			s.host.sayOf(logError, m.Result.Tatami, fmt.Sprintf("Result not saved|%d:%d: %v", m.Result.Category, m.Result.Number, err))
 		}
 	case m.Cancel != nil:
 		if err := c.NoRest(m.Cancel.Category, m.Cancel.Number, m.Cancel.Blue != 0, m.Cancel.White != 0); err != nil {
-			s.host.say(1, err.Error())
+			s.host.say(logError, err.Error())
 		}
 	case m.Lookup != nil:
 		s.send(wire.EncodeAnswer(s.sender, wire.Lookup{Name: m.Lookup.Name, Hits: c.lookup(m.Lookup.Name)}), scales)
@@ -207,19 +208,19 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
 	case m.Edit != nil && m.Edit.Operation == wire.OpSet: // no answer, as in JudoShiai
 		if err := c.set(*m.Edit); err != nil {
-			s.host.say(1, fmt.Sprintf("Not saved|%s %s: %v", m.Edit.First, m.Edit.Last, err))
+			s.host.say(logError, fmt.Sprintf("Not saved|%s %s: %v", m.Edit.First, m.Edit.Last, err))
 		}
 	case m.Edit != nil && m.Edit.Operation == wire.OpSetWeight:
 		out, err := c.weighed(m.Edit.Index, m.Edit.Weight, m.Edit.Deleted)
 		if err != nil { // no answer: the scale shows that it is still waiting
-			s.host.say(1, fmt.Sprintf("Weight not saved|%d: %v", m.Edit.Index, err))
+			s.host.say(logError, fmt.Sprintf("Weight not saved|%d: %v", m.Edit.Index, err))
 			return
 		}
 		out.Operation = wire.OpConfirm
 		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
 	case m.Edit != nil && m.Edit.Operation == wire.OpSetJudogi: // no answer: the matches are told again
 		if err := c.SetJudogi(m.Edit.Index, m.Edit.MatchFlags); err != nil {
-			s.host.say(1, fmt.Sprintf("Judogi control not saved|%d: %v", m.Edit.Index, err))
+			s.host.say(logError, fmt.Sprintf("Judogi control not saved|%d: %v", m.Edit.Index, err))
 		}
 	}
 }
@@ -297,6 +298,7 @@ func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, err
 			return wire.EditCompetitor{}, err
 		}
 	}
+	c.copy()
 	e := c.edit(p)
 	if p.RegCategory != "" {
 		e.EstimCategory = c.rules.correct(0, p.Weight, 0, p.RegCategory, false)
@@ -368,7 +370,11 @@ func (c *Contest) set(e wire.EditCompetitor) error {
 		if p.Index, err = c.free(); err != nil {
 			return err
 		}
-		return c.save(Change{Add: []Person{p}})
+		if err := c.save(Change{Add: []Person{p}}); err != nil {
+			return err
+		}
+		c.copy()
+		return nil
 	}
 	if p == *old {
 		return nil
@@ -376,6 +382,7 @@ func (c *Contest) set(e wire.EditCompetitor) error {
 	if err := c.save(Change{Update: []Person{p}}); err != nil {
 		return err
 	}
+	c.copy()
 	c.tellName(p.Index)
 	return c.follow(p.Category)
 }

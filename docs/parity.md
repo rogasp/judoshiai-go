@@ -17,7 +17,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 72 | 63 | 51 | 16 | 13 | 215 |
+| JudoShiai | 73 | 65 | 49 | 15 | 13 | 215 |
 | The file .shi | 8 | 49 | 7 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
@@ -26,7 +26,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Network | 7 | 7 | 42 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **90** | **242** | **148** | **44** | **39** | **563** |
+| **All** | **91** | **244** | **146** | **43** | **39** | **563** |
 
 ## Faults found
 
@@ -135,7 +135,7 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 ## JudoShiai
 
 
-### JudoShiai: D, missing, not known before (16)
+### JudoShiai: D, missing, not known before (15)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -144,7 +144,6 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Menu: Manual | `judoshiai/menus.c:971` |  | `internal/web/page/main.js:569` | A few lines, where the original opens the handbook in the language chosen |
 | Short names and home towns of clubs, file clubs.txt | `judoshiai/completion.c:212` | Club Name Abbreviations and Hometowns |  | `club=short>town`. The short name goes to the sheets and the clocks, the town to the results. The handbook has a chapter about it |
 | The name of the club is filled in while you type | `judoshiai/competitors.c:916` | Club Name Abbreviations and Hometowns |  | From clubs.txt and the clubs already there. Matters for the draw: a club spelled in two ways is not kept apart |
-| A log file beside the competition, `<name>.log` | `judoshiai/log.c:242` |  |  | Every line with date, class and mat. Ours shows the log on a tab and forgets it at the end |
 | Sheets: zoom with the wheel, move with the right button | `judoshiai/sheets.c:3977` |  |  | Large trees are hard to read without it. Ours has pages and scrolling |
 | Competitors: three columns for comments | `judoshiai/competitors.c:89` |  |  | The comments can be written and are kept, but are not seen in the list |
 | Competitors: the comment as a tip at the pointer | `judoshiai/competitors.c:2133` |  |  |  |
@@ -156,12 +155,10 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Start with a file: `judoshiai <file.shi>` | `judoshiai/main.c:617` |  |  | A double click on a file opens the program |
 | Ctrl+Q | `judoshiai/menus.c:204` |  |  | Small; the browser may keep the key |
 
-### JudoShiai: C, not built, known (51)
+### JudoShiai: C, not built, known (49)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
-| Menu: Tournament Backup | `judoshiai/menus.c:870` | Backup | `internal/web/page/main.js:555` | Grey, but on no list for part 6. A copy to a folder after every result, weight and change of the order, the last 16 kept. Ours copies only when a file is opened (D-35) |
-| Menu: Validate Database | `judoshiai/menus.c:871` | Database Validation | `internal/web/page/main.js:555` | Grey, but on no list for part 6. Finds duplicate seedings, athletes and clubs, missing categories, strange weights, extra spaces, damaged rows, and draws with too many of a club or country in one half |
 | Menu: Load Custom Systems | `judoshiai/menus.c:872` |  | `internal/web/page/main.js:555` |  |
 | Menu: SQL Dialog | `judoshiai/menus.c:873` |  | `internal/web/page/main.js:555` | Grey, but on no list for part 6. Questions and scripts straight to the file |
 | Menu: Select From Another Shiai | `judoshiai/menus.c:878` | Add a Competitor from Another Database | `internal/web/page/main.js:556` | One athlete, or a whole category with its matches |
@@ -212,10 +209,12 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
 | Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
 
-### JudoShiai: B, built, compared with the code (63)
+### JudoShiai: B, built, compared with the code (65)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
+| Menu: Tournament Backup | `judoshiai/menuacts.c` | Backup | `internal/shiai/copies.go` | D-143, D-144, D-145, D-148. After a result, a weight and a changed competitor, as there, not after a drawing. The last 15. TestBackups |
+| A log file beside the competition, `<name>.log` | `judoshiai/log.c:242` |  | `internal/shiai/log.go` | D-147. Every line with date, class and mat. TestLogFile |
 | Menu: Tournament | `judoshiai/menus.c:856` |  | `internal/web/page/main.js:554` | Heading of a menu |
 | Menu: Competitors | `judoshiai/menus.c:857` |  | `internal/web/page/main.js:554` | Heading of a menu |
 | Menu: Categories | `judoshiai/menus.c:858` |  | `internal/web/page/main.js:554` | Heading of a menu |
@@ -280,10 +279,11 @@ All 85 in deviations.md have a mark in the code. Those that are not named in a r
 | Category properties: Layout of the clock for an age group | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | Saved and sent to JudoTimer. Our own clock cannot change layout yet |
 | Category properties: Four exceptions from the rules | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/properties.js` | D-136, D-139, D-140. TestAges |
 
-### JudoShiai: A, the same, compared (72)
+### JudoShiai: A, the same, compared (73)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
+| Menu: Validate Database | `judoshiai/menus.c:871` | Database Validation | `internal/shiai/check.go` | D-146. TestCheckAsTheOriginal: the same text for 48 competitions with planted faults, 3 of them in the repository |
 | Menu: Print Accreditation Cards | `judoshiai/menus.c:889` |  | `internal/web/page/main.js:559` | Laid beside the original by eye (results.md); TestCards and TestAllCards look at ours only. The window is ours, D-68 |
 | Menu: Create Categories | `judoshiai/menus.c:896` |  | `internal/shiai/contest.go:562` | Compared in the lab, see main.md |
 | Menu: Print All | `judoshiai/menus.c:899` |  | `internal/web/page/main.js:561` | TestPrintAll and 164 pages laid beside the original; the window is ours, D-68 |

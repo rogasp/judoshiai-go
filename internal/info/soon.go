@@ -97,6 +97,9 @@ func (b *Board) Light() (link.Light, bool) {
 }
 
 // Send to JudoShiai. What is sent while the connection is down waits.
+// Sender is the number in it.
+func (b *Board) Sender() int32 { return b.link.Sender }
+
 func (b *Board) Send(m wire.Message) bool { return b.link.Send(m) }
 
 // Tell says that there is something new to show.

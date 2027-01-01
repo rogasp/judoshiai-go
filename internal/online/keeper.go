@@ -258,7 +258,7 @@ func (k *Keeper) round(ctx context.Context) (*sender, time.Duration) {
 		k.keep()
 		k.sender = nil
 		k.state("stopped")
-		go k.Host.Tell(1, "Another program sends this competition to the web. This one has stopped sending.")
+		go k.Host.Tell("Another program sends this competition to the web. This one has stopped sending.")
 		return nil, 0
 	}
 	if k.now.Sent > 0 {
@@ -275,7 +275,7 @@ func (k *Keeper) round(ctx context.Context) (*sender, time.Duration) {
 		return s, soonAgain
 	}
 	if was2 != k.now.State {
-		go k.Host.Tell(1, "The results are no longer sent to the web. Open Results, Show on the web...")
+		go k.Host.Tell("The results are no longer sent to the web. Open Results, Show on the web...")
 	}
 	return s, laterAgain
 }
