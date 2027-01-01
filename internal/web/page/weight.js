@@ -171,6 +171,7 @@ async function real() {
   if (n === asked && r.real !== undefined) $("real").textContent = r.real;
 }
 function fromScale() {
+  if (settings.empty && $("scale").textContent === "---") return; // deviation D-118
   $("weight").value = $("scale").textContent;
   real();
 }
@@ -234,22 +235,24 @@ function password() {
 }
 async function extras() {
   await load();
-  const on = make("input", { type: "checkbox", checked: settings.search }), edit = make("input", { type: "checkbox", checked: settings.edit });
-  const say = make("p"), tell = () => { say.textContent = _(on.checked || edit.checked ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
-  on.onchange = edit.onchange = tell;
+  const on = make("input", { type: "checkbox", checked: settings.search }), edit = make("input", { type: "checkbox", checked: settings.edit }), empty = make("input", { type: "checkbox", checked: !!settings.empty });
+  const say = make("p"), tell = () => { say.textContent = _(on.checked || edit.checked || empty.checked ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
+  on.onchange = edit.onchange = empty.onchange = tell;
   tell();
   const [word, row] = field(_("Password:"), { type: "password" });
   box(_("Extra functions"), [say, make("label", { className: "sw" }, on, make("b", { textContent: _("Search by last name") }),
     make("small", { textContent: _("Type the start of the last name in the ID field and choose in the list.") })),
   make("label", { className: "sw" }, edit, make("b", { textContent: _("Change competitors at the scale") }),
-    make("small", { textContent: _("A tab where a competitor can be found, corrected or added. Asks for the password, if there is one, once on each screen.") })), ...(settings.password ? [row] : [])], async () => {
-    if (!(await send("extras", { search: on.checked, edit: edit.checked, password: word.value })).ok) return _("Wrong password!");
+    make("small", { textContent: _("A tab where a competitor can be found, corrected or added. Asks for the password, if there is one, once on each screen.") })),
+  make("label", { className: "sw" }, empty, make("b", { textContent: _("Clear the weight when the scale is empty") }),
+    make("small", { textContent: _("The weight on the button goes away when the scale shows 5 kg or less, so that the next one does not get it. What is already in the field stays.") })), ...(settings.password ? [row] : [])], async () => {
+    if (!(await send("extras", { search: on.checked, edit: edit.checked, empty: empty.checked, password: word.value })).ok) return _("Wrong password!");
     await load();
     limits();
     return "";
   });
   $("box-extra").textContent = _("Turn all off");
-  $("box-extra").onclick = () => { on.checked = edit.checked = false; tell(); };
+  $("box-extra").onclick = () => { on.checked = edit.checked = empty.checked = false; tell(); };
   $("box-extra").hidden = false;
 }
 function limits() {

@@ -14,14 +14,21 @@ const (
 
 // ScaleReader puts a weight together from what a scale sends, one character at a time.
 type ScaleReader struct {
-	Kind            int
+	Kind int
+	// Empty is set when the last character ended a line that said 5 kg or less. JudoShiai passes over such a line.
+	Empty           bool
 	weight, decimal int
+	digits          bool // the line has a number in it
 }
 
 // Read takes one character. A weight is returned when a whole one has come; reply is a character to
 // send back, 0 for none.
 func (s *ScaleReader) Read(c byte) (weight int, ok bool, reply byte) {
 	digit := int(c) - '0'
+	s.Empty = false
+	if digit >= 0 && digit <= 9 {
+		s.digits = true
+	}
 	switch {
 	case c == '.' || c == ',':
 		s.decimal = 1
@@ -30,7 +37,8 @@ func (s *ScaleReader) Read(c byte) (weight int, ok bool, reply byte) {
 	case digit < 0 || digit > 9:
 		if s.done(c) {
 			weight, ok = s.weight, s.weight > 5000 && s.weight < 300000
-			s.weight, s.decimal = 0, 0
+			s.Empty = s.digits && s.weight <= 5000
+			s.weight, s.decimal, s.digits = 0, 0, false
 			if !ok {
 				weight = 0
 			}

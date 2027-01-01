@@ -319,7 +319,7 @@ function editPerson(p, inCategory = "?") {
     seeding: select([[0, _("No seeding")], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, n])], p.seeding), clubSeeding: input(p.clubSeeding, num), id: input(p.id), coachID: input(p.coach),
     gender: select([[0, "?"], [1, _("Male")], [2, _("Female")]], p.gender), control: select([[0, "?"], [1, _("OK")], [2, _("NOK")]], p.control), hansokuMake: check(p.out), hide: check(p.hide) };
   let who = p.i, live = null;
-  const weight = settings.mainScale ? make("div", { className: "scale" }, f.weight, live = make("button", { type: "button", textContent: "---", onclick: () => { f.weight.value = live.textContent; } })) : f.weight;
+  const weight = settings.mainScale ? make("div", { className: "scale" }, f.weight, live = make("button", { type: "button", textContent: "---", onclick: () => { if (!settings.empty || live.textContent !== "---") f.weight.value = live.textContent; } })) : f.weight;
   const comment = p.comment.map((c) => input(c)), numbers = new Set(["birthYear", "belt", "seeding", "clubSeeding", "gender", "control"]);
   const value = (k) => numbers.has(k) ? whole(f[k]) : f[k].type === "checkbox" ? f[k].checked : f[k].value.trim();
   const before = Object.fromEntries(Object.keys(f).map((k) => [k, value(k)])), said = comment.map((c) => c.value).join("\n");

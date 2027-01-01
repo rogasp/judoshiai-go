@@ -132,8 +132,8 @@ func Handler(o Options) http.Handler {
 	}))
 	o.scale(m)
 	m.HandleFunc("POST /extras", post(func(r struct {
-		Search, Edit *bool
-		Password     string
+		Search, Edit, Empty *bool
+		Password            string
 	}) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
 			if !o.Host.Word(r.Password, s.Password) {
@@ -144,6 +144,9 @@ func Handler(o Options) http.Handler {
 			}
 			if r.Edit != nil {
 				s.Edit = *r.Edit
+			}
+			if r.Empty != nil {
+				s.Empty = *r.Empty
 			}
 			return nil
 		})
@@ -321,7 +324,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "edit": s.Edit, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still})
+		"search": s.Search, "edit": s.Edit, "empty": s.Empty, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

@@ -109,6 +109,60 @@ func say(c chan byte, s string) {
 	}
 }
 
+// Only a line with a number in it says that the scale is empty: not the end of a line that came in two parts, and no noise.
+func TestScaleSaysEmpty(t *testing.T) {
+	for _, l := range []struct {
+		kind  int
+		say   string
+		empty bool
+	}{{ScaleNormal, "0.00 kg\r", true}, {ScaleNormal, "  0.00 kg\r\n", true}, {ScaleNormal, "5.00\r", true}, {ScaleNormal, "5.01\r", false}, {ScaleNormal, "\r", false},
+		{ScaleNormal, "400\r", false}, {ScaleStathmos, "\x020\x1e", true}, {ScaleStathmos, "\x1e", false}, {ScaleAP1, "\x01 0.00k", true}, {ScaleAP1, "\x06", false},
+		{ScaleAP1, "65.4k\x04\x03", false}, {ScaleMyWeight, "0.00kg\r", true}, {ScaleMyWeight, "65.4kg\r", false}} {
+		r, empty := ScaleReader{Kind: l.kind}, false
+		for i := range len(l.say) {
+			r.Read(l.say[i])
+			empty = empty || r.Empty
+		}
+		if empty != l.empty {
+			t.Errorf("%d %q: %v", l.kind, l.say, empty)
+		}
+	}
+}
+
+func TestEmptyScale(t *testing.T) {
+	_, h, _ := setup(t)
+	b := &bench{in: map[string]chan byte{}}
+	one := station(t, h, "one")
+	one.cable.open = b.Open
+	if err := one.UseScale(true, Serial{"COM3", 1, ScaleNormal}); err != nil {
+		t.Fatal(err)
+	}
+	c := b.plug("COM3")
+	until(t, "found", func() bool { return one.View().Cable == "ok" })
+	say(c, "65.35\r0.00\r70\r0.00\r")
+	until(t, "as JudoWeight", func() bool { return one.View().Reading == 2 })
+	time.Sleep(50 * time.Millisecond)
+	if v := one.View(); v.Scale != "70.00" {
+		t.Error("off: the last weight stays", v.Scale)
+	}
+	if err := h.Change(func(s *Settings) error { s.Empty = true; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	say(c, "0.00\r")
+	until(t, "empty", func() bool { return one.View().Scale == "---" })
+	if v := one.View(); v.Reading != 2 || v.Cable != "ok" {
+		t.Error("nothing was weighed", v)
+	}
+	one.mu.Lock()
+	kept := one.shown["70.00"]
+	one.mu.Unlock()
+	if !kept {
+		t.Error("one may step off before OK, also with No manual edit")
+	}
+	say(c, "33.4\r")
+	until(t, "the next one", func() bool { return one.View().Scale == "33.40" })
+}
+
 func TestCable(t *testing.T) {
 	_, h, _ := setup(t)
 	b := &bench{in: map[string]chan byte{}}

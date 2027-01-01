@@ -41,6 +41,7 @@ const (
 // Cable is the physical scale, as one screen or the main program sees it.
 type Cable struct {
 	got  func(weight string) // called for each weight, without any lock held
+	zero func() bool         // whether an empty scale takes the weight away
 	open func(name string, baud int) (serial.Port, error)
 
 	mu    sync.Mutex
@@ -58,8 +59,8 @@ type CableView struct {
 	Reading int    `json:"reading"` // goes up with each weight, also when it is the same again
 }
 
-func newCable(got func(string)) *Cable {
-	return &Cable{got: got, open: serial.Open, view: CableView{Weight: "---"}, watch: map[chan struct{}]bool{}}
+func newCable(got func(string), zero func() bool) *Cable {
+	return &Cable{got: got, zero: zero, open: serial.Open, view: CableView{Weight: "---"}, watch: map[chan struct{}]bool{}}
 }
 
 // View is how it is now.
@@ -197,6 +198,9 @@ func (c *Cable) read(ctx context.Context, p serial.Port, kind int) {
 			if ok {
 				c.weight(ctx, Text(grams))
 			}
+			if r.Empty && c.zero() { // deviation D-118
+				c.empty(ctx)
+			}
 			if say == 0 {
 				say = reply
 			}
@@ -221,6 +225,16 @@ func (c *Cable) weight(ctx context.Context, w string) {
 	c.tell()
 	c.mu.Unlock()
 	c.got(w)
+}
+
+// empty is when nobody stands on the scale any more. What is already in the field Weight stays there.
+func (c *Cable) empty(ctx context.Context) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if ctx.Err() == nil && c.view.Weight != "---" {
+		c.view.Weight = "---"
+		c.tell()
+	}
 }
 
 var errDevice = errors.New("device")

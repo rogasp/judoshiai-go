@@ -111,7 +111,7 @@ func newStation(h *Host) *Station {
 	ctx, stop := context.WithCancel(context.Background())
 	s := &Station{host: h, stop: stop, watch: map[chan struct{}]bool{}, left: time.Now(),
 		view: View{Light: Yellow, Name: "?"}, shown: map[string]bool{}, waits: map[*wait]bool{}}
-	s.cable = newCable(s.SetScale)
+	s.cable = newCable(s.SetScale, h.zero)
 	scale, _ := s.cable.Watch()
 	s.link = link.New(rand.Int32N(1<<30)+1, wire.AppWeight, h.address, s.got,
 		func(l Light) {

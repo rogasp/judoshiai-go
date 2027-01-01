@@ -93,6 +93,12 @@ operation 1). JudoShiai does not answer it, so we ask for the competitor again a
 - Nothing is kept in line while the connection is down.
 - Ten wrong passwords in a minute, from all screens together, and nobody gets in until a minute has passed.
 
+**Clear the weight when the scale is empty.** JudoWeight only listens to weights over 5 kg and under 300 kg, so the
+last weight stays on the button when somebody steps off, and the next one can get it by mistake. With this on, the
+button goes back to "---" when the scale says 5 kg or less, and "---" cannot be put in the field. What is already in the
+field stays, so one may step off before *OK*. The button in the main program does the same. A scale that only
+speaks when somebody stands on it never says that it is empty, and then nothing changes.
+
 ## How it was compared
 
 2027-01-01: JudoWeight 4.4.2 with a made-up scale at the other end of the cable, all four types, 9600 to 115200. What

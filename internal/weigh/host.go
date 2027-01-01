@@ -30,6 +30,8 @@ type Settings struct {
 	Search bool `json:"search"`
 	// Edit lets the screens change competitors. (deviation D-116)
 	Edit bool `json:"edit"`
+	// Empty takes the weight away when nobody stands on the scale. (deviation D-118)
+	Empty bool `json:"empty"`
 	// Serial is the scale chosen last, MainSerial that of the main program.
 	Serial     Serial `json:"serial"`
 	MainSerial Serial `json:"mainSerial"`
@@ -84,7 +86,8 @@ const keepStation = 10 * time.Minute
 func NewHost(dir string) (*Host, error) {
 	h := &Host{Own: func() string { return "" }, Placed: func(int32) (string, bool, any, bool) { return "", false, nil, false },
 		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{},
-		cables: map[string]*Cable{}, Desk: newCable(func(string) {})}
+		cables: map[string]*Cable{}}
+	h.Desk = newCable(func(string) {}, h.zero)
 	if dir == "" {
 		return h, nil
 	}
@@ -104,6 +107,9 @@ func (h *Host) Settings() Settings {
 	defer h.mu.Unlock()
 	return h.settings
 }
+
+// zero is whether an empty scale takes the weight away.
+func (h *Host) zero() bool { return h.Settings().Empty }
 
 // Change saves new settings.
 func (h *Host) Change(f func(*Settings) error) error {
