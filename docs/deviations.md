@@ -103,7 +103,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-84 | Judogi control | The rest, *Category starts* and the round are written on top of each other | One of them: the rest, otherwise the round, otherwise *Category starts* | fault | 2027-01-01 |
 | D-85 | Judogi control | Always two mats above each other. *Quit* closes the program | On a phone that stands up the mats are below each other and the page scrolls. *Quit* goes to the start page | touch, browser | 2027-01-01 |
 | D-86 | Judogi control | An ID is scanned or written | A name can also be touched, or searched for. Larger buttons, signs as well as colours, and how many are left | toggle: Touch the name | 2027-01-01 |
-| D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
+| D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there, for a click or a finger only, never a key. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
 | D-88 | Clock | A picture of a judogi with a line through it blinks when the control is required and an athlete is not approved | The same sign, drawn by us. It is still on a screen that is set to show less motion | browser | 2027-01-01 |
 | D-89 | Clock | The sign for a judogi that is not approved stays on its row when the sides are switched and the names change places, so it is shown at the wrong athlete | It follows the athlete | fault | 2027-01-01 |
 | D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team event, a team, or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
@@ -139,6 +139,7 @@ The newest first. A number is never used again.
 - D-110 to D-117 new, with the cable to the scale, the labels and changing competitors at the scale. The numbers between
   are not used.
 - D-81 to D-89 new, with the judogi control. D-07 is for it too.
+- D-87 changed after Roger's test: a second press on Space started the match by mistake. Now only a click on *Start anyway* does.
 - D-90 to D-96 new, found when JudoShiai was run with many random competitions and settings. D-91 to D-96 are faults of
   the original, in the medal sheet, on sheets and in the rest between matches, D-90 protects what this program cannot make again.
 - D-80 new, with the standard pages at CompDesk.

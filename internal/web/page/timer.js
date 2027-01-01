@@ -250,8 +250,8 @@ $("judogi-go").onclick = () => {
   did(() => engine.anyway());
   $("judogi-go").blur(); // Space is the clock again
 };
-// The same press must not both be stopped and start the match.
-$("judogi").addEventListener("keydown", (e) => { if (e.repeat) e.preventDefault(); });
+// No key may start the match by mistake, so the button never gets the focus: it takes a click or a finger.
+$("judogi-go").onmousedown = (e) => e.preventDefault();
 
 /* time. The state is sent when something has happened, not because time goes */
 let last = performance.now(), hidden = 0, saved = 0;
@@ -364,11 +364,10 @@ document.addEventListener("keydown", (e) => {
     if (does) { stop(); if (!e.repeat) does(); }
     return;
   }
-  if (e.target.closest("#board button,#judogi") && (key === " " || key === "Enter")) return; // the button itself
+  if (e.target.closest("#board button") && (key === " " || key === "Enter")) return; // the button itself
   if (KEYS[key]) {
     stop();
     if (!e.repeat) did(() => engine.key(KEYS[key], e.shiftKey));
-    if ((key === " " && !engine.s.run || key === "Enter" && !engine.s.hold) && engine.unchecked.length) $("judogi-go").focus(); // the next press starts it
   } else if (/^[0-69]$/.test(key)) { if (!e.repeat) did(() => engine.key(key)); } else if (key === "t") did(() => engine.show());
 });
 new ResizeObserver(build).observe(board);

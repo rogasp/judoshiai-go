@@ -46,8 +46,8 @@ They hold for all the clocks.
 sign blinks at the name before the match. The match can still be started.
 
 With the extra function *The clock waits for the judogi control* neither the clock nor a hold starts before both are
-approved. A line below the board says who is missing, with the button *Start anyway*. With a keyboard, the first
-press on Space goes to that button and the next one starts the match. The log says who was missing. It never waits:
+approved. A line below the board says who is missing, with the button *Start anyway*. Only a click or
+a finger on that button starts the match then, never a key, so that nobody starts it by mistake with Space. The log says who was missing. It never waits:
 
 - without contact with the main program, as nobody could be approved then
 - without a match with two names
