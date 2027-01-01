@@ -193,8 +193,9 @@ export async function edit(c) {
   from.setAttribute("aria-label", _("Copy"));
   const fill = (a) => body.replaceChildren(block({ ...(a ?? { age: "", weights: [], pins: [] }), name: all.group }, false, true));
   fill(own);
+  const filled = () => ({ ...body.firstChild.read(), women: !!sex.value }), first = JSON.stringify(filled());
   over(c.name, [body, div("copy", make("label", { htmlFor: sex.id = "sex", textContent: _("Gender:") }), sex, from, make("button", { type: "button", textContent: _("Copy"), onclick: () => { const a = all.ages[from.value]; if (a) { fill(a); sex.value = a.women ? "1" : ""; } } }))],
-    () => main.ask("classes", { alone: true, changes: [{ was, now: { ...body.firstChild.read(), women: !!sex.value } }] }));
+    async () => JSON.stringify(filled()) === first ? { ok: true } : main.ask("classes", { alone: true, changes: [{ was, now: filled() }] })); // deviation D-140
 }
 
 /* the colours */
