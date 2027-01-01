@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"strconv"
 	"unicode/utf8"
 )
 
@@ -36,15 +37,21 @@ const (
 // What an EditCompetitor message asks for or tells.
 const (
 	OpGet       = 0
+	OpSet       = 1
 	OpSetWeight = 2
 	OpGetByID   = 8
+	OpSetJudogi = 16
 	OpConfirm   = 32
 )
 
-// Bits in EditCompetitor.Deleted. The field also holds gender and more: change only these two.
+// Bits in EditCompetitor.Deleted. The field holds more than these: change only what is meant.
+// In EditCompetitor.MatchFlags the judogi bits are about the next match.
 const (
-	JudogiOK  = 0x20
-	JudogiNOK = 0x40
+	HansokuMake = 0x02
+	JudogiOK    = 0x20
+	JudogiNOK   = 0x40
+	Male        = 0x80
+	Female      = 0x100
 )
 
 const (
@@ -88,6 +95,20 @@ type Message struct {
 	Cancel *CancelRest
 	Label  *Label
 }
+
+// Bits in Match.Flags and NextMatch.Flags: what the match decides, and the judogi of the first and the second.
+const (
+	SemifinalA = 0x0020
+	SemifinalB = 0x0040
+	BronzeA    = 0x0080
+	BronzeB    = 0x0100
+	Gold       = 0x0200
+	Silver     = 0x0400
+	Judogi1OK  = 0x0800
+	Judogi1NOK = 0x1000
+	Judogi2OK  = 0x2000
+	Judogi2NOK = 0x4000
+)
 
 // Match is one row on the info board. Position 0 is the match that ended last, with the winner in Blue.
 type Match struct {
@@ -164,6 +185,31 @@ func Cut(s string, size int) string {
 		n--
 	}
 	return s[:n]
+}
+
+// Same is how the other side reads this: long texts are cut.
+func Same(e EditCompetitor) (out EditCompetitor, err error) {
+	err = errors.New("nothing")
+	var d Decoder
+	d.Feed(Encode(Message{Type: TypeEditCompetitor, Edit: &e}), func(m Message, wrong error) {
+		if err = wrong; err == nil {
+			out = *m.Edit
+		}
+	})
+	return
+}
+
+// Atoi reads a number as C does: as far as it goes, and 0 when there is none.
+func Atoi(s string) int32 {
+	n := 0
+	if n < len(s) && (s[n] == '-' || s[n] == '+') {
+		n++
+	}
+	for n < len(s) && s[n] >= '0' && s[n] <= '9' {
+		n++
+	}
+	v, _ := strconv.Atoi(s[:n])
+	return int32(v) //nolint:gosec // as C does
 }
 
 // Encode makes the bytes to send, framed.

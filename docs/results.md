@@ -23,7 +23,7 @@ the next matches and a page for the coaches, and everything is written again abo
 there are no PDF files.
 
 The folder is `results/<name of the competition>` beside the competitions, on the computer where the program runs. It can
-be changed there, not from a tablet or a phone. *Open* shows the pages. The program does not send them anywhere: copy the
+be changed there, not from a tablet or a phone. *Open* shows the pages. The program does not send these pages anywhere: copy the
 folder to your own web site, or let another program do it. *Copy to Server* and *Run Script* are not built yet.
 
 The folder has a file `judoshiaigo.json` with the names of what was written. The program removes what it no longer writes,
@@ -49,6 +49,45 @@ are as in JudoShiai.
 An extra function, off from the start: *Preferences, Extra functions..., New page with the results*. It has results,
 medals and next matches in one page that fits a phone. The link *Mobile* leads to it.
 
+## On the web
+
+An extra function, off from the start: *Preferences, Extra functions..., Show the results on the web*. Then *Results* has
+*Show on the web...* at the end. It shows the competition at an address at [CompDesk](https://compdesk.app), on a page made
+for the phone, while the competition goes on.
+
+1. **Account.** Your e-mail address, the code that comes there, and your club. A club that is new there has to be approved
+   before its page can be public. All can be prepared until then, and looked at.
+2. **Show.** Next matches, brackets and results, each on or off, and the names of children: first name, whole name or none.
+3. **Look.** Their live page, or the standard pages, the way JudoShiai makes them ([what is different](standard-pages.md)).
+   The standard pages are grey when CompDesk does not have them. The look can be changed at any time, and whoever has the
+   old address is sent on to the new one.
+4. **Publish.** Nothing about the competition is sent before this.
+
+Afterwards the same window shows how it goes, the address, and *Close the page*. A result is seen after about a second.
+Without the internet the competition goes on as usual, and what has changed is sent when it is back, also when the
+program has been restarted in between. A result that is taken back disappears there too.
+
+What is sent: the name and the day of the competition, the names of the categories, first name, last name and club of those
+who are in them, their country, matches with scores and times, places, what comes next on each mat, and which kind of bracket it is. Year of birth
+is not sent, but two answers from it are: a child or not, and under 18 or not. Everyone has a number, the row in the file.
+CompDesk does not show country, the two answers or the kind of bracket's number to the audience. Not sent: ID, year of birth, weight,
+grade, coach, comments, and categories that are not drawn. The score while a match goes on is not sent either.
+
+When the standard pages can be chosen, two more things are sent: the place of the competition, and the settings that decide how
+pools are counted and drawn. They are numbers. The one that sorts three equal by weight is not sent.
+
+The strictest of these decides about a name, and it is shortened before it leaves the computer:
+
+- *Hide* on the athlete: neither name, club nor country. The matches stay, with a blank.
+- *Results, GDPR*: neither name, club nor country under the limit, and a category under its limit is not sent at all. Here, unlike
+  in the web pages above, who has no year of birth counts as under the limit.
+- The names of children at CompDesk, until the year after the one they reach the age chosen there. Who has no year of birth counts as a child.
+
+One program at a time sends a competition. When another one does already, this one says so and asks before it takes over.
+
+A sign-in lasts until the program is closed. What was published goes on without it, and the page can be closed. To change
+what is shown, sign in again.
+
 ## How it is made
 
 `internal/paper` draws a page once and writes it as PDF, PNG or SVG with Go's standard library, so the files are the same
@@ -70,6 +109,11 @@ different systems, of which 10 were finished:
 - Those who are hidden were looked for in every file and in what is drawn on every sheet (`TestHidden`), also when the limit
   was set after the pages were written (`TestLimitAfterwards`).
 - The weigh-in sheets, the medal sheets, the schedule, the cards and the CSV file were laid beside those of JudoShiai.
+
+The results on the web: every match, winner, score, name and place, and the next matches, were compared between the program and the public answer of
+a CompDesk on the same computer, for nine files with 172 categories and all systems. Also with the network broken, the program
+restarted, results taken back, two programs, and an unapproved club. The places are those of the result lists, also with the
+rules of each country. The list of competitors can have a place more, for someone without a win where one is needed.
 
 The first two tests need the files of JudoShiai (`SHIAI_KEY`) and are left out without them.
 

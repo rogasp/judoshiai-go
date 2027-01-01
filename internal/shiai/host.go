@@ -314,7 +314,7 @@ func (h *Host) Open(name string, system int) error {
 	if err := h.ready(); err != nil {
 		return err
 	}
-	s, err := openFile(filepath.Join(h.dir, name), h.backup(name))
+	s, err := openFile(filepath.Join(h.dir, name), system, h.backup(name))
 	if err != nil {
 		h.rest()
 		return Problem{"The file cannot be opened", err.Error()}

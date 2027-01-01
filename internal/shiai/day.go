@@ -366,7 +366,7 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 		}
 		return p.who[at].Index
 	}
-	three := p.n == 2 && p.matches == 3
+	three := p.n == 2 && (p.matches == 3 || b.isFor("three_matches_for_two", k.Name))
 	s := &Sheet{Wide: p.n == 7, Columns: []int{}, Rows: []SheetRow{}, Lines: []SheetLine{}, Order: []SheetEnd{}}
 	columns := int(p.n)
 	if three {
@@ -393,13 +393,18 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 			for i := range r.Cells {
 				if s.Columns[i] == at {
 					r.Cells[i] = "X"
+					if p.matches == 1 {
+						break
+					}
 				}
 			}
 		}
 		s.Rows = append(s.Rows, r)
 	}
 	s.Order = b.inOrder(p, k.Name)
-	if p.finished {
+	if b.said != nil {
+		b.sayOrder(k, s)
+	} else if p.finished {
 		for i, e := range s.Order {
 			s.Rows[p.place[i+1]-1].Place = strconv.Itoa(e.Place)
 		}
@@ -423,7 +428,7 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 			} else {
 				l.Result = b.pointsText(f.bluePoints, k.Name) + "-" + b.pointsText(f.whitePoints, k.Name)
 			}
-			l.Time = clock(f.seconds)
+			l.Time = b.timeOf(f)
 		}
 		s.Lines = append(s.Lines, l)
 		column := func(against int) int {
@@ -443,6 +448,14 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 		}
 	}
 	return s, p.tie[0]
+}
+
+// timeOf is how long a match took. CompDesk is not told it when nobody won.
+func (b book) timeOf(f fight) string {
+	if b.said != nil && f.seconds == 0 && f.winner() == 0 {
+		return ""
+	}
+	return clock(f.seconds)
 }
 
 func clock(seconds int32) string {

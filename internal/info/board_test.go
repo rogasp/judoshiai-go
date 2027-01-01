@@ -121,7 +121,7 @@ func TestSheetIsFetchedOnce(t *testing.T) {
 	defer web.Close()
 	b.Web = func() string { return web.URL }
 	for _, mat := range []int{1, 2, 3, 1, 1} {
-		if body, kind, err := b.Sheet(context.Background(), mat); err != nil || kind != "image/png" || len(body) < 1000 {
+		if body, kind, err := b.Sheet(context.Background(), mat, "en"); err != nil || kind != "image/png" || len(body) < 1000 {
 			t.Fatal(mat, kind, err)
 		}
 	}
@@ -129,7 +129,7 @@ func TestSheetIsFetchedOnce(t *testing.T) {
 		t.Error("asked", asked)
 	}
 	b.Web = func() string { return "http://127.0.0.1:1" }
-	if _, _, err := b.Sheet(context.Background(), 2); err == nil {
+	if _, _, err := b.Sheet(context.Background(), 2, "en"); err == nil {
 		t.Error("no picture, no answer")
 	}
 }
@@ -177,5 +177,75 @@ func TestFlag(t *testing.T) {
 		if got := Flag(in); got != want {
 			t.Errorf("%q: %q", in, got)
 		}
+	}
+}
+
+// While JudoShiai is away and until it has told them again, the names stay.
+func TestNamesStayWhenItComesBack(t *testing.T) {
+	b := New(func() string { return "" })
+	b.match(wire.Match{Tatami: 1, Position: 1, Category: 10005, Number: 2, Blue: 50, White: 60})
+	for n, name := range map[int32]string{10005: "U11", 50: "Mall", 60: "Prov"} {
+		b.got(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: n, Last: name}})
+	}
+	b.match(wire.Match{Tatami: 1})
+	if len(b.missing()) != 0 {
+		t.Fatal(b.missing())
+	}
+	b.lamp(link.Red)
+	b.lamp(link.Green)
+	if r := b.View().Mats[0].Rows[1]; r.Label != "U11 #2" || r.Blue.Last != "Mall" || len(b.missing()) != 3 {
+		t.Errorf("%+v %v", r, b.missing())
+	}
+	b.got(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: 50, Last: "New"}})
+	if r := b.View().Mats[0].Rows[1]; r.Blue.Last != "New" || len(b.missing()) != 2 {
+		t.Errorf("%+v %v", r, b.missing())
+	}
+}
+
+type ownMain struct{ drawn int }
+
+func (*ownMain) Countries() map[int32]string { return map[int32]string{50: "SWE"} }
+func (o *ownMain) Bracket(category, number int32, lang string) ([]byte, error) {
+	o.drawn++
+	if category != 10005 || number != 2 {
+		return nil, nil
+	}
+	return []byte(lang), nil
+}
+
+func TestOwnMainDrawsTheSheet(t *testing.T) {
+	b, o := New(func() string { return "" }), &ownMain{}
+	b.Own = func() Own { return o }
+	b.match(wire.Match{Tatami: 1, Position: 1, Category: 10005, Number: 2, Blue: 50, White: 60})
+	b.match(wire.Match{Tatami: 2, Position: 1, Category: 10006, Number: 1})
+	for _, lang := range []string{"en", "sv", "en", "sv", "sv"} {
+		if got, kind, err := b.Sheet(context.Background(), 1, lang); err != nil || kind != "image/png" || string(got) != lang {
+			t.Error(string(got), kind, err)
+		}
+	}
+	if o.drawn != 2 {
+		t.Error("drawn", o.drawn)
+	}
+	if _, _, err := b.Sheet(context.Background(), 2, "en"); err == nil {
+		t.Error("a picture of nothing")
+	}
+	b.Own = func() Own { return &ownMain{} } // another competition with the same numbers
+	_, _, _ = b.Sheet(context.Background(), 1, "en")
+	if b.sheets["1en"].key == "" {
+		t.Error("nothing kept")
+	}
+}
+
+// The name of a team match is not written to the file, only that of its category when it is known.
+func TestFileAsJudoInfo(t *testing.T) {
+	b := New(func() string { return "" })
+	b.match(wire.Match{Tatami: 1})
+	b.match(wire.Match{Tatami: 1, Position: 1, Category: 10005 | 3<<16, Number: 2, Blue: 50, White: 60})
+	b.match(wire.Match{Tatami: 1, Position: 2, Category: 10006, Number: 1, Blue: 50})
+	b.got(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: 10005 | 2<<24, Last: "Team (-66)"}})
+	b.got(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: 10006, Last: "U13"}})
+	b.got(wire.Message{Type: wire.TypeNameInfo, Name: &wire.Name{Index: 50, Last: "Mall;dahl", First: "Milo", Club: "Dojo"}})
+	if got, want := b.Text(1, 4), ";Mall;dahl;Milo;Dojo;;;\r\nU13;Mall;dahl;Milo;Dojo;;;\r\n;;;;;;\r\n"; got != want {
+		t.Errorf("%q", got)
 	}
 }

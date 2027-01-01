@@ -49,6 +49,10 @@ What is not built is grey in the menus and says so.
 
 ## Scales, boards and clocks
 
+A physical scale can also be connected to this program: *Preferences, Scale Serial Interface...*, see
+[the scale](scale.md#the-cable). Then the window of a competitor has a button with the weight. A weight from before the
+window was opened is not shown.
+
 While a competition is open here this computer is what JudoShiai is otherwise. It answers on TCP 2310, and
 with `--lan` it tells the network so. Our own scale and a real JudoWeight find it by themselves, and the
 weight is saved in the competition at once. With no competition open, the program follows a JudoShiai as
@@ -100,6 +104,7 @@ Off from the start: *Preferences, Extra functions...*
     The moves are erased together with the athlete.
   - The scale needs no password for this. It can only decide about the one it has just weighed, once.
   - A real JudoWeight cannot ask: the athlete stays, and the list shows it.
+- **Show the results on the web.** The competition at an address, while it goes on: [results](results.md#on-the-web).
 
 The colour of the *name* is JudoShiai's own: green for control OK, red for NOK. What the control stands for is
 up to the organiser.

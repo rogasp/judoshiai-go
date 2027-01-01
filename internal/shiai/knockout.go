@@ -582,6 +582,9 @@ func (b book) tied(k Category) bool {
 
 // order is who comes where in a drawn category.
 func (b book) order(k Category) []SheetEnd {
+	if b.said != nil {
+		return b.said[k.Index]
+	}
 	if k.pools() == 1 {
 		s, _ := b.sheet(k)
 		return s.Order
@@ -589,12 +592,17 @@ func (b book) order(k Category) []SheetEnd {
 	if k.System == systemTwoPools2 {
 		return b.inOrder(b.lastPool(k, b.fights), k.Name)
 	}
-	return b.medals(k, b.fights)
+	list, m := b.medals(k, b.fights)
+	if t := k.Table; k.tree() != nil && t != tableSpanishDouble && t != tableDoubleOneBronze && t != tableOneBronze {
+		b.nobodyWon(k, m, list)
+	}
+	return known(list)
 }
 
-// medals are who comes where after the last matches, nobody until there is gold.
-func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
-	t, m := k.tree(), map[int]fight{}
+// medals are who comes where after the last matches, those who are known, and the matches by number.
+func (b book) medals(k Category, fights []fight) (list []SheetEnd, m map[int]fight) {
+	t := k.tree()
+	m = map[int]fight{}
 	for _, f := range fights {
 		if f.category == k.Index {
 			m[int(f.number)] = f
@@ -609,14 +617,12 @@ func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
 		return 0
 	}
 	lost := func(n int) int32 {
-		switch f := m[n]; won(n) {
-		case 0:
-			return 0
-		case f.blue:
+		if f := m[n]; f.blueWon() || f.white == bye {
 			return f.white
-		default:
+		} else if f.whitePoints > f.bluePoints || f.blue == bye {
 			return f.blue
 		}
+		return 0
 	}
 	add := func(place int, who int32) { list = append(list, SheetEnd{place, who}) }
 	if t == nil {
@@ -648,7 +654,7 @@ func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
 			add(2, lost(n+2))
 			add(3, third)
 		}
-		return known(list)
+		return list, m
 	}
 	// The loser of a match that was won by points, for the places after the medals.
 	beaten := func(n int) int32 {
@@ -664,7 +670,7 @@ func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
 		add(1, won(final))
 		add(2, won(c))
 		add(3, lost(c))
-		return known(list)
+		return list, m
 	case tableDoubleLost:
 		add(1, won(final))
 		add(2, lost(final))
@@ -675,7 +681,7 @@ func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
 		add(5, lost(later(c)))
 		add(7, lost(abs(t.from[later(a)][0])))
 		add(7, lost(abs(t.from[later(c)][0])))
-	case tableNone:
+	case tableNone: // deviation D-93: on a sheet for 33 to 64 JudoShiai has the two from the final as third too
 		add(1, won(final))
 		add(2, lost(final))
 		add(3, lost(from(final, 0)))
@@ -702,10 +708,7 @@ func (b book) medals(k Category, fights []fight) (list []SheetEnd) {
 		add(7, lost(from(a, 0)))
 		add(7, lost(from(c, 0)))
 	}
-	if k.Table != tableSpanishDouble && k.Table != tableDoubleOneBronze && k.Table != tableOneBronze {
-		b.nobodyWon(k, m, list)
-	}
-	return known(list)
+	return list, m
 }
 
 // nobodyWon sets the places after a match where both were out: both are second, or both fifth.
@@ -716,7 +719,7 @@ func (b book) nobodyWon(k Category, m map[int]fight, list []SheetEnd) {
 			case roundFinal:
 				list[0], list[1] = SheetEnd{2, f.blue}, SheetEnd{2, f.white}
 			case roundSemifinal:
-				if len(list) > 5 {
+				if len(list) > 5 { // deviation D-96: not under a list that has no fifth place
 					list[4].Who, list[5].Who = f.blue, f.white
 				}
 			}

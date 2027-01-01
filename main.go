@@ -22,7 +22,9 @@ import (
 
 	"judoshiaigo/internal/demo"
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/link"
+	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
@@ -47,6 +49,7 @@ func run() error {
 	data := flag.String("data", "", "folder for settings and log (default: your own settings folder)")
 	names := flag.String("name", "", "names the page is opened under, with commas between")
 	trial := flag.Bool("demo", false, "try it with made-up athletes, without JudoShiai. Nothing is saved.")
+	cloud := flag.String("cloud", online.Production, "address of CompDesk, for the results on the web when they are turned on")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -76,6 +79,7 @@ func run() error {
 	folder, listen := filepath.Join(dir, "competitions"), func() (net.Listener, error) { return shiai.Listen(at, wire.Port) }
 	var main *shiai.Host
 	var pages *results.Keeper
+	var sending *online.Keeper
 	shown := host.Address // what the boards and clocks follow
 	if *trial {
 		listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
@@ -140,16 +144,31 @@ func run() error {
 	if pages != nil {
 		go pages.Run(ctx)
 	}
+	if main != nil && !*trial { // the made-up competition is never sent anywhere
+		if sending, err = online.NewKeeper(main, filepath.Join(dir, "online.json"), *cloud, version, func() shiai.Settings { return host.Settings().Main }); err != nil {
+			return err
+		}
+		go sending.Run(ctx)
+	}
 
 	board := info.New(shown)
 	board.Revision = host.Revision
 	board.Allowed = func() info.Extras { return host.Settings().Info }
 	board.Web = func() string {
 		ip, _, err := net.SplitHostPort(host.Address())
-		if err != nil || own() != "" { // our own has no sheets yet
+		if err != nil {
 			return ""
 		}
 		return "http://" + net.JoinHostPort(ip, "8088")
+	}
+	board.Own = func() info.Own {
+		if main == nil || own() == "" || shown() != own() {
+			return nil
+		}
+		if c := main.Contest(); c != nil {
+			return c
+		}
+		return nil // not a nil Contest in an Own
 	}
 	clocks := timer.New(ctx, shown)
 	clocks.Revision = host.Revision
@@ -200,7 +219,11 @@ func run() error {
 		}
 	}
 
+	control := judogi.New(shown)
+	control.Revision = host.Revision
+	control.Allowed = func() judogi.Extras { return host.Settings().Judogi }
 	go board.Run(ctx)
+	go control.Run(ctx)
 
 	l, err := net.Listen("tcp", net.JoinHostPort(at, fmt.Sprint(*port)))
 	if err != nil {
@@ -210,7 +233,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Main: main, Results: pages, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Judogi: control, Main: main, Results: pages, Online: sending, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {

@@ -189,13 +189,14 @@ function build() {
 // What the board is built from. Everything else is only changed in place.
 const still = () => { const { cur, switched, opt, pins } = engine.s; return JSON.stringify([cur, switched, opt.rules, pins]); };
 function draw() {
+  wait();
   if (still() !== built) build();
   else { update(now()); screens(); }
 }
 
 /* the winner, who is to fight, and the question about golden score */
 function screens() {
-  const { s } = engine, winner = engine.winner(true), is = [s.screen, running, s.screen === "ask" ? winner : 0, common.lang.code].join();
+  const { s } = engine, winner = engine.winner(true), is = [s.screen, running, s.screen === "ask" ? winner : 0, s.screen === "show" ? s.control : 0, common.lang.code].join();
   if (is === shown) return;
   shown = is;
   const f = $("full"), button = (textContent, onclick, className = "") => make("button", { textContent, onclick, className });
@@ -229,6 +230,29 @@ $("box").addEventListener("close", () => {
   if (running && engine.s.screen === "golden") did(() => engine.golden(null));
 });
 
+// deviation D-87
+/* the clock waits for the judogi control, but not when we cannot hear that somebody is approved */
+function gate() { engine.gate = running && extra("judogi") && $("lamp").dataset.is === "ok"; }
+function wait() {
+  gate();
+  const who = running ? engine.unchecked : [], people = [person(engine.s.cur.blue1), person(engine.s.cur.white1)];
+  const text = who.map((w) => people[w - 1].last).join(", ");
+  if ($("judogi").hidden !== !text) $("judogi").hidden = !text;
+  if (text && $("judogi-who").dataset.is !== text + common.lang.code) {
+    $("judogi-who").dataset.is = text + common.lang.code;
+    $("judogi-who").textContent = `${_("The judogi has not been checked:")} ${text}`;
+    $("judogi-go").textContent = _("Start anyway");
+  }
+}
+$("judogi-go").onclick = () => {
+  const { cur } = engine.s, people = [person(cur.blue1), person(cur.white1)], who = engine.unchecked.map((w) => people[w - 1].last).join(", ");
+  note(`${_("Started without judogi control:")} ${who}`);
+  did(() => engine.anyway());
+  $("judogi-go").blur(); // Space is the clock again
+};
+// No key may start the match by mistake, so the button never gets the focus: it takes a click or a finger.
+$("judogi-go").onmousedown = (e) => e.preventDefault();
+
 /* time. The state is sent when something has happened, not because time goes */
 let last = performance.now(), hidden = 0, saved = 0;
 const signature = () => JSON.stringify(engine.s, (k, v) => (k === "el" || k === "hel" || k === "left" || k === "past" ? undefined : v));
@@ -240,6 +264,7 @@ function pass() {
 // Something was pressed.
 function did(what) {
   pass();
+  gate();
   const was = JSON.stringify([engine.s.el, engine.s.hel, engine.s.past.length]);
   what();
   changed(JSON.stringify([engine.s.el, engine.s.hel, engine.s.past.length]) !== was);
@@ -340,7 +365,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.target.closest("#board button") && (key === " " || key === "Enter")) return; // the button itself
-  if (KEYS[key]) { stop(); if (!e.repeat) did(() => engine.key(KEYS[key], e.shiftKey)); } else if (/^[0-69]$/.test(key)) { if (!e.repeat) did(() => engine.key(key)); } else if (key === "t") did(() => engine.show());
+  if (KEYS[key]) {
+    stop();
+    if (!e.repeat) did(() => engine.key(KEYS[key], e.shiftKey));
+  } else if (/^[0-69]$/.test(key)) { if (!e.repeat) did(() => engine.key(key)); } else if (key === "t") did(() => engine.show());
 });
 new ResizeObserver(build).observe(board);
 finger.addEventListener("change", build);
@@ -417,7 +445,8 @@ function font() {
 const EXTRAS = [["panel", "Control panel", "Large buttons instead of the board, on tablets and phones."], ["board", "New board", "Large names, shido as cards and a bar for the hold."],
   ["times", "Add up golden scores", "The time of a match with several golden scores is all of it, not only the last one."],
   // deviation D-27
-  ["undo", "Undo", "Takes back the last press. Ctrl+Z on a computer."], ["flags", "Flags", "The flag of the country at the name."]];
+  ["undo", "Undo", "Takes back the last press. Ctrl+Z on a computer."], ["flags", "Flags", "The flag of the country at the name."],
+  ["judogi", "The clock waits for the judogi control", "A match does not start until both judogi are approved. It can always be started anyway."]];
 async function extras() {
   await load();
   const on = settings.timer ?? {}, ticks = {}, state = make("p"), any = () => { state.textContent = _(Object.values(ticks).some((t) => t.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };

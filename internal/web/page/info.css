@@ -16,10 +16,15 @@ summary::before{content:"+";width:18px;font-weight:700}details[open]>summary::be
 /* As JudoInfo: --b is the height of a line, --c the colour of the second athlete. */
 .old{font-family:Arial,"Liberation Sans",sans-serif;height:100%;display:grid;font-size:calc(var(--b)*.8);line-height:var(--b)}
 .mat{border-inline-start:3px solid #000;overflow:hidden;position:relative}.mat>h3{margin:0;font-size:inherit;height:var(--b);padding-inline-start:10px;border-bottom:3px solid #000;overflow:hidden;white-space:nowrap}
+/* deviation D-133 */
 .m{height:calc(var(--b)*4);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:var(--b) calc(var(--b)*3);border-bottom:1px solid #000;overflow:hidden}.m>*{padding-inline-start:5px;white-space:nowrap;overflow:hidden}.m b,.m span{display:block;overflow:hidden}.m .bl{background:var(--c);color:#fff}
 .m .rd{color:#00f;display:flex;justify-content:space-between;padding-inline-end:4px}.m .rd.s{color:red}.m .rd.w{color:#c00}.m .tm{color:#333;font-weight:700}
-.m{cursor:pointer}.m.pw{background:#ff0;border-bottom:3px solid #00f}.m.pw.ok{background:#b2ffb2}.m:nth-of-type(3){border-bottom:3px solid #00f}
-.horiz .m:nth-of-type(3),.horiz .m.pw,.tree .m:nth-of-type(3),.tree .m.pw{border-bottom:1px solid #000}
+.m{cursor:pointer}.m.pw{background:#ff0}.m.pw.ok{background:#b2ffb2}
+/* The thick lines go across all of it, also where there is no mat or no match: below the headings, and blue below the first and the third match. */
+.old{position:relative}.old::before,.old::after{content:"";position:absolute;z-index:1;inset-inline:0;height:3px;pointer-events:none;background:#000}
+.old::before{top:calc(var(--b)*5 - 3px);background:#00f;box-shadow:0 calc(var(--b)*8) #00f}
+.old::after{top:calc(var(--b) - 3px)}.old h3{border-color:#0000}
+.tree::before{display:none}.horiz::before{top:calc(50% - 3px);background:#000;box-shadow:0 var(--b) #000}
 .old img.f{height:.72em;width:auto;margin-inline-end:.3em;border-radius:1px;box-shadow:0 0 0 1px #0003}
 .mine{box-shadow:inset 0 0 0 3px #ff8c00}
 .tree img.t{position:absolute;inset:var(--b) 0 0 25%;height:calc(100% - var(--b) - 4px);max-width:75%;object-fit:contain;object-position:0 0}

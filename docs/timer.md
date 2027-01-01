@@ -36,8 +36,22 @@ Every difference, with its reason and number, is in [deviations.md](deviations.m
 
 ## Extra functions, off until the organiser turns them on
 
-Control panel (large buttons on tablets and phones), new board, undo, flags, and adding up the times of several golden scores.
+Control panel (large buttons on tablets and phones), new board, undo, flags, adding up the times of several golden scores, and
+waiting for the [judogi control](judogi.md).
 They hold for all the clocks.
+
+## The judogi control
+
+*Require judogi control* under Preferences is as in JudoTimer: the name of one who is not approved is shown, and a
+sign blinks at the name before the match. The match can still be started.
+
+With the extra function *The clock waits for the judogi control* neither the clock nor a hold starts before both are
+approved. A line below the board says who is missing, with the button *Start anyway*. Only a click or
+a finger on that button starts the match then, never a key, so that nobody starts it by mistake with Space. The log says who was missing. It never waits:
+
+- without contact with the main program, as nobody could be approved then
+- without a match with two names
+- in golden score, or after the match has begun once, also on a screen that takes over
 
 ## Good to know
 

@@ -351,3 +351,44 @@ func TestRoom(t *testing.T) {
 	}
 	_ = h.Close()
 }
+
+// The message from a scale that changes competitors, as JudoShiai 4.4.2 took it on 2027-01-01, and what we do not copy.
+func TestSetFromTheScale(t *testing.T) {
+	c, _ := example(t)
+	old := *find(t, c, "T-35")
+	yes, long := true, "Den långa klubben för alla som vill träna judo"
+	if err := c.Edit(old.Index, Edit{Club: &long, Hide: &yes}); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.byID("+" + strconv.Itoa(int(old.Index))); got.Index != old.Index {
+		t.Error("the scale asks for a number with a plus sign", got)
+	}
+	e, _ := wire.Same(c.byID("T-35"))
+	e.Operation, e.Weight, e.Category, e.Deleted, e.First = wire.OpSet, 34000, "U11-50", wire.Female|wire.JudogiNOK, "Åsa"
+	if err := c.set(e); err != nil {
+		t.Fatal(err)
+	}
+	p := *find(t, c, "T-35")
+	if p.Club != long || p.Weight != 34000 || p.Category != old.Category || p.Deleted != HideName|Female|ControlNOK || p.First != "Åsa" {
+		t.Errorf("%+v", p)
+	}
+	if err := c.set(wire.EditCompetitor{Last: "nykvist", First: "ada", ID: "N-1", Category: "U11-50", Visible: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if p := *find(t, c, "N-1"); p.Last != "nykvist" || p.Category != Unplaced || p.Visible != 1 {
+		t.Errorf("%+v", p)
+	}
+	for _, wrong := range []wire.EditCompetitor{{Index: 5000, Last: "A"}, {Last: " "}, {Last: "A", Weight: -1}} {
+		if c.set(wrong) == nil {
+			t.Errorf("%+v", wrong)
+		}
+	}
+	e.Deleted |= Deleted
+	if err := c.set(e); err != nil || c.byID("T-35").Index != 0 {
+		t.Error("removed", err)
+	}
+	e.Deleted = 0
+	if c.set(e) == nil {
+		t.Error("nobody comes back")
+	}
+}

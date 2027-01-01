@@ -6,6 +6,7 @@ package shiai
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -185,6 +186,7 @@ func (s *sheeter) match(at int, blue, white float64, n int, how manner, numberBl
 		fmt.Fprintf(&s.path, "M%.1f %.1fH%.1fq%.1f 0 %.1f %.1fV%.1f", x, blue, ring-r, r, r, r, y-2*r)
 		fmt.Fprintf(&s.path, "M%.1f %.1fH%.1fq%.1f 0 %.1f %.1fV%.1f", x, white, ring-r, r, r, -r, y+2*r)
 		s.p.Rings = append(s.p.Rings, PaperRing{ring, y, 2 * r, s.size, n})
+		// deviation D-94: after four pools JudoShiai writes numbers of other matches here
 		if t := s.k.tree(); t != nil {
 			for side, from := range t.from[n] {
 				if from < 0 {
@@ -519,6 +521,14 @@ func (s *sheeter) results(t *tree, height []float64) {
 
 func (s *sheeter) ends(x, y, high float64, widths []float64, labels []string) {
 	list := s.order(s.k)
+	if s.said != nil {
+		list = onRows(list, labels)
+	}
+	if slices.ContainsFunc(s.fights, func(f fight) bool {
+		return f.category == s.k.Index && f.bothOut() && s.k.tree() != nil && s.k.round(f.number)&roundTypes == roundFinal
+	}) {
+		labels[0] = "2" // nobody is first
+	}
 	r := PaperTable{X: x, Y: y, Height: high, Title: "Results", Widths: widths, Heads: []string{"Pos", "Name"}}
 	for i, l := range labels {
 		row := []PaperCell{{Text: l}, {}}
@@ -603,12 +613,20 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 		}
 		return list
 	}
-	place, _, done := s.inPart(p, of, pairs)
+	place, tie, done := s.inPart(p, of, pairs)
 	place2 := map[int]int{}
 	for i := 1; i <= of.n; i++ {
 		place2[place[i]] = i
 	}
 	done = p.finished || plain && done && name != ""
+	if s.said != nil { // given.go: rather nothing than another place than in the hall
+		if name == "" {
+			place2 = s.saidIn(s.k, p, of)
+			done = true
+		} else if tie || s.quiet {
+			done = false
+		}
+	}
 	people := PaperTable{X: paperLeft, Y: y, Height: high, Title: "Competitors" + name, Widths: w(0.03, 0.25, 0.08, 0.20), Heads: []string{"No", "Name", "Grade", "Club"}}
 	for i := range of.n {
 		people.Widths = append(people.Widths, paperWidth*0.03)
@@ -616,7 +634,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 	}
 	people.Widths = append(people.Widths, w(0.04, 0.04, 0.04)...)
 	people.Heads = append(people.Heads, "Wins", "Pts", "Pos")
-	won := map[[2]int]string{}
+	won, keep := map[[2]int]string{}, name == "" && s.is("KeepLosersPoints")
 	// deviation D-53: the matches of the second pool have a B
 	matches := PaperTable{X: paperLeft, Y: y + float64(of.n+3)*high, Height: high, Title: "Matches" + name, Widths: w(0.06, 0.27, 0.03, 0.027, 0.3, 0.1, 0.07),
 		Heads: []string{"Match", "Blue", "", "", "White", "Result", "Time"}}
@@ -640,11 +658,11 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 				} else {
 					row[5].Text = s.pointsText(f.bluePoints, s.k.Name) + "-" + s.pointsText(f.whitePoints, s.k.Name)
 				}
-				row[6].Text = clock(f.seconds)
-				switch f.winner() {
-				case 1:
+				row[6].Text = s.timeOf(f)
+				if is := f.winner(); is == 1 || is == 2 && keep {
 					won[pair] = s.pointsText(f.bluePoints, s.k.Name)
-				case 2:
+				}
+				if is := f.winner(); is == 2 || is == 1 && keep {
 					won[[2]int{pair[1], pair[0]}] = s.pointsText(f.whitePoints, s.k.Name)
 				}
 			}
@@ -660,7 +678,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 			}
 		}
 		for j := range of.n {
-			if row[4+j].Text = won[[2]int{i, of.from + j}]; of.from+j == i && !plain && name != "" {
+			if row[4+j].Text = won[[2]int{i, of.from + j}]; of.from+j == i && !plain && (name != "" || s.draw == drawCanadian) {
 				row[4+j].Text = "X"
 			}
 		}
@@ -671,7 +689,11 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 			row[5+of.n].Text = sumText(p.points[i])
 		}
 		if done && place2[i] > 0 {
-			row[6+of.n].Text = strconv.Itoa(place2[i])
+			at := place2[i]
+			if at == 4 && name == "" && s.said == nil && s.isFor("TwoPoolBronzes", s.k.Name) {
+				at = 3
+			}
+			row[6+of.n].Text = strconv.Itoa(at)
 		}
 		people.Rows = append(people.Rows, row)
 	}

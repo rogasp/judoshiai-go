@@ -180,3 +180,13 @@ func (f *folder) read(name string) ([]byte, error) {
 	defer root.Close()
 	return root.ReadFile(name)
 }
+
+// Common are the files that every page needs, without those of the page for the coaches.
+func Common() (list []shiai.SiteFile) {
+	for _, f := range fixed() {
+		if f.Name != "coach.html" && f.Name != "jquery.tablesorter.js" {
+			list = append(list, f)
+		}
+	}
+	return list
+}

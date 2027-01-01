@@ -172,6 +172,9 @@ func (s *server) remind() {
 // Every scale hears the answers, not only the one that asked: it knows its own.
 func scales(p *program) bool { return p.app == wire.AppWeight }
 
+// JudoShiai tells those who check the judogi about athletes too.
+func scalesAndJudogi(p *program) bool { return p.app == wire.AppWeight || p.app == wire.AppJudogi }
+
 func (s *server) got(p *program, c *Contest, m wire.Message) {
 	only := func(o *program) bool { return o == p }
 	switch {
@@ -201,7 +204,11 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 	case m.Edit != nil && m.Edit.Operation == wire.OpGetByID:
 		out := c.byID(m.Edit.ID)
 		out.Operation = wire.OpGet
-		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scales)
+		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
+	case m.Edit != nil && m.Edit.Operation == wire.OpSet: // no answer, as in JudoShiai
+		if err := c.set(*m.Edit); err != nil {
+			s.host.say(1, fmt.Sprintf("Not saved|%s %s: %v", m.Edit.First, m.Edit.Last, err))
+		}
 	case m.Edit != nil && m.Edit.Operation == wire.OpSetWeight:
 		out, err := c.weighed(m.Edit.Index, m.Edit.Weight, m.Edit.Deleted)
 		if err != nil { // no answer: the scale shows that it is still waiting
@@ -209,7 +216,11 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 			return
 		}
 		out.Operation = wire.OpConfirm
-		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scales)
+		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
+	case m.Edit != nil && m.Edit.Operation == wire.OpSetJudogi: // no answer: the matches are told again
+		if err := c.SetJudogi(m.Edit.Index, m.Edit.MatchFlags); err != nil {
+			s.host.say(1, fmt.Sprintf("Judogi control not saved|%d: %v", m.Edit.Index, err))
+		}
 	}
 }
 
@@ -223,15 +234,18 @@ func ended(r wire.Result) Ended {
 func (c *Contest) edit(p Person) wire.EditCompetitor {
 	e := wire.EditCompetitor{Index: p.Index, Last: p.Last, First: p.First, BirthYear: p.BirthYear, Club: p.Club, RegCategory: p.RegCategory,
 		Belt: p.Belt, Weight: p.Weight, Visible: p.Visible, Category: p.Category, Deleted: p.Deleted, Country: p.Country, ID: p.ID,
-		Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Comment: p.Comment, CoachID: p.CoachID}
+		Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Comment: p.Comment, CoachID: p.CoachID,
+		MatchFlags: c.judogi(p.Index)}
 	if g := c.grades(); p.Belt >= 0 && int(p.Belt) < len(g) {
 		e.BeltStr = g[p.Belt]
 	}
 	return e
 }
 
-// number reads the digits a text starts with.
+// number reads the digits a text starts with, as C does: a plus sign may stand before them, and our own scale
+// sends one to ask for a number and not for an ID.
 func number(s string) int32 {
+	s = strings.TrimPrefix(s, "+")
 	if i := strings.IndexFunc(s, func(r rune) bool { return r < '0' || r > '9' }); i >= 0 {
 		s = s[:i]
 	}
@@ -294,6 +308,76 @@ func (c *Contest) weighed(index, grams, control int32) (wire.EditCompetitor, err
 		e.EstimCategory = c.rules.correct(c.year()-p.BirthYear, p.Weight, gender, "", true)
 	}
 	return e, nil
+}
+
+// set takes a whole competitor from a screen at the scale, a new one when there is no number.
+//
+// deviation D-117: JudoShiai puts all of it in the file as it came. Here the category and Hide name stay as
+// they are, texts that were only cut to fit in the message too, and one who has been removed meanwhile does
+// not come back.
+func (c *Contest) set(e wire.EditCompetitor) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err := c.fresh(); err != nil {
+		return err
+	}
+	p := Person{Visible: 1, Category: Unplaced}
+	old := c.person(e.Index)
+	if old != nil {
+		p = *old
+	} else if e.Index != 0 {
+		return Problem{"The competitor is no longer there", ""}
+	}
+	if noName(e.Last) {
+		return Problem{"Last name is missing", ""}
+	}
+	if e.Weight < 0 || e.Weight > 999999 {
+		return Problem{"The weight is not right", ""}
+	}
+	was := c.edit(p)
+	var sent wire.EditCompetitor
+	if old != nil {
+		var err error
+		if sent, err = wire.Same(was); err != nil {
+			return err
+		}
+	}
+	for _, t := range []struct {
+		to        *string
+		now, then string
+	}{{&p.Last, e.Last, sent.Last}, {&p.First, e.First, sent.First}, {&p.Club, e.Club, sent.Club}, {&p.RegCategory, e.RegCategory, sent.RegCategory}, {&p.Country, e.Country, sent.Country},
+		{&p.ID, e.ID, sent.ID}, {&p.CoachID, e.CoachID, sent.CoachID}, {&p.Comment, e.Comment, sent.Comment}} {
+		if t.now != t.then {
+			*t.to = clean(t.now, 100)
+		}
+	}
+	p.BirthYear, p.Belt, p.Weight = min(max(e.BirthYear, 0), 9999), min(max(e.Belt, 0), 63), e.Weight
+	p.Seeding, p.ClubSeeding = min(max(e.Seeding, 0), 8), min(max(e.ClubSeeding, 0), 9999)
+	const fromThere = Male | Female | checked | HansokuMake
+	p.Deleted = p.Deleted&^fromThere | e.Deleted&fromThere
+	if e.Deleted&Deleted != 0 {
+		if old == nil {
+			return nil
+		}
+		if err := c.remove(&p); err != nil {
+			return err
+		}
+	}
+	if old == nil {
+		var err error
+		if p.Index, err = c.free(); err != nil {
+			return err
+		}
+		return c.save(Change{Add: []Person{p}})
+	}
+	if p == *old {
+		return nil
+	}
+	if err := c.save(Change{Update: []Person{p}}); err != nil {
+		return err
+	}
+	c.tellName(p.Index)
+	return c.follow(p.Category)
 }
 
 // lookup finds athletes whose last name starts like this, in the order of the list.

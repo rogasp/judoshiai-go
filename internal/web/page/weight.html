@@ -19,6 +19,8 @@
 <span id="trial" hidden>Demo: T-1, T-2, T-3, T-42, T-81</span>
 </nav>
 <main>
+<div id="tabs" role="tablist" hidden><button type="button" role="tab" id="t-weight" aria-selected="true"></button><button type="button" role="tab" id="t-change" aria-selected="false"></button></div>
+<div id="weighing">
 <form id="find"><label for="id" id="l-id"></label><input id="id" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus><ul id="hits" role="listbox" hidden></ul></form>
 <form id="weigh">
 <span class="l" id="l-name"></span><output id="name">?</output>
@@ -26,13 +28,24 @@
 <span class="l" id="l-real"></span><output id="real"></output>
 <label class="l" for="control" id="l-control"></label><select id="control"><option value="0">?</option><option value="1">OK</option><option value="2">NOK</option></select><span id="checked"></span>
 <button type="button" id="ok"></button>
+<p id="cable" role="status" hidden></p>
 </form>
 <section id="answer" aria-live="polite" hidden>
 <div class="big" id="a-name"></div><div class="big" id="a-club"></div>
 <div class="t" id="l-aweight"></div><div class="huge" id="a-weight"></div>
 <div class="t" id="l-acat"></div><div class="huge" id="a-cat"></div>
 </section>
+</div>
+<section id="changing" hidden>
+<div class="c-top"><form id="c-find"><label for="c-id" id="l-c-id"></label><input id="c-id" autocomplete="off" autocapitalize="characters" spellcheck="false"></form>
+<form id="c-look"><label for="c-name" id="l-c-name"></label><input id="c-name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></form>
+<button type="button" id="c-new"></button></div>
+<div id="c-hits"></div>
+<p id="c-say" role="status"></p>
+<form id="c-form" hidden><div id="c-fields"></div><button id="c-ok"></button></form>
+</section>
 </main>
+<div id="paper"><img id="label" alt=""></div>
 <div id="menu" role="menu" hidden></div>
 <dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
 <script src="weight.js" type="module"></script>

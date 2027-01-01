@@ -15,11 +15,13 @@ nav{background:#f6f5f4;flex:none;flex-wrap:nowrap;min-height:30px;overflow:hidde
 .mats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mats button{height:max(40px,var(--h));border:1px solid #cdc7c2;border-radius:5px;background:#fff;cursor:pointer}.mats button[aria-pressed=true]{border-color:#1b6acb;box-shadow:inset 0 0 0 1px #1b6acb}
 .log{font-variant-numeric:tabular-nums;max-height:50vh;overflow:auto;margin:0;padding:0;list-style:none}.log li{padding:3px 0;border-top:1px solid #e1dedb}
 .radio{display:flex;gap:8px;align-items:center;min-height:max(26px,calc(var(--h) - 8px));cursor:pointer}
+#judogi{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 10px;background:#ffe08a;color:#3b2a00;font-weight:700;font-size:max(15px,var(--f))}#judogi button{min-height:max(36px,var(--h));padding:0 14px;border:1px solid #3b2a00;border-radius:6px;background:#fff;color:inherit;font:inherit;cursor:pointer}
 /* the winner, and who is to fight */
 #full{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#000;color:#fff;font-family:Arial,"Liberation Sans",sans-serif}
 #full.only{background:#000c}#full .ask{display:flex;gap:4px;align-items:center;flex:none;background:#f6f5f4;color:#2e3436;padding:2px 4px;font:var(--f) "DejaVu Sans",Verdana,"Noto Sans",sans-serif;flex-wrap:wrap}
 #full .ask button,#full .ask select{height:max(30px,var(--h));width:auto;padding:0 16px;border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}#full .ask .wide{flex:1}
 #full .l{min-height:0;display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:0 10px;white-space:nowrap;overflow:hidden;line-height:1;font-size:min(calc((100dvh - var(--h) - 4px)*var(--p)*.006),calc(100vw*var(--p)*.0036))}
+#full .l{position:relative}#full .ctl{position:absolute;inset-inline-end:0;top:0;height:100%;aspect-ratio:1;background:#000;animation:ctl 2s steps(1) infinite}@keyframes ctl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){#full .ctl{animation:none}}
 /* as JudoTimer */
 .old{position:absolute;inset:0;background:#000;color:#fff;font-weight:700;line-height:1;overflow:hidden}
 .old div{position:absolute;display:flex;align-items:center;justify-content:center;white-space:pre;overflow:hidden}.old .s{justify-content:flex-start}.old .f{height:.75em;margin-inline-end:.3em;flex:none}

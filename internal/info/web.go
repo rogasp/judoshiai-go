@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strconv"
 	"sync"
@@ -39,16 +40,29 @@ func (b *Board) readCountries(ctx context.Context) {
 			return
 		case <-tick.C:
 		}
-		if !b.Allowed().Flags || time.Since(last) < countriesEvery || b.Web() == "" {
+		if !b.Allowed().Flags {
+			continue
+		}
+		if own := b.Own(); own != nil {
+			b.take(own.Countries())
+			continue
+		}
+		if time.Since(last) < countriesEvery || b.Web() == "" {
 			continue
 		}
 		last = time.Now()
 		if got, err := countries(ctx, b.Web()); err == nil {
-			b.mu.Lock()
-			b.countries = got
-			b.tell()
-			b.mu.Unlock()
+			b.take(got)
 		}
+	}
+}
+
+func (b *Board) take(countries map[int32]string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !maps.Equal(b.countries, countries) {
+		b.countries = countries
+		b.tell()
 	}
 }
 
@@ -88,25 +102,44 @@ type sheet struct {
 }
 
 // Sheet gives JudoShiai's own picture of the bracket for the next match on the mat. It is fetched once
-// for each match, however many screens there are.
-func (b *Board) Sheet(ctx context.Context, mat int) ([]byte, string, error) {
-	if mat < 1 || mat > mats || b.Web() == "" {
+// for each match, however many screens there are. Our own main program draws it here, in the language of the
+// screen (deviation D-132), and needs no web pages for it.
+func (b *Board) Sheet(ctx context.Context, mat int, lang string) ([]byte, string, error) {
+	own, from := b.Own(), b.Web()
+	if own != nil {
+		from = fmt.Sprintf("%p", own)
+	} else {
+		lang = ""
+	}
+	if mat < 1 || mat > mats || from == "" {
 		return nil, "", errors.New("no such mat")
 	}
 	b.mu.Lock()
 	m, done := b.mats[mat-1][1], b.mats[mat-1][0]
+	s := b.sheets[itoa(mat)+lang]
+	if s == nil {
+		s = &sheet{}
+		b.sheets[itoa(mat)+lang] = s
+	}
 	b.mu.Unlock()
 	if !m.have || m.Number >= noMatch {
 		return nil, "", errors.New("no match")
 	}
-	key := fmt.Sprint(b.Web(), m.Category, m.Number, done.Category, done.Number)
-	s := &b.sheets[mat-1]
+	key := fmt.Sprint(from, " ", m.Category, m.Number, done.Category, done.Number)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.key == key {
 		return s.body, s.kind, nil
 	}
-	r, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/web?op=5&t=%d&s=1", b.Web(), mat), nil)
+	if own != nil {
+		body, err := own.Bracket(m.Category, m.Number, lang)
+		if err != nil || body == nil {
+			return nil, "", errors.New("no picture")
+		}
+		s.key, s.body, s.kind = key, body, "image/png"
+		return s.body, s.kind, nil
+	}
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/web?op=5&t=%d&s=1", from, mat), nil)
 	if err != nil {
 		return nil, "", err
 	}

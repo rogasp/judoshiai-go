@@ -21,6 +21,8 @@ let view = null, seen = {}, tab = 0;
 const matName = (n) => (view?.alpha ? String.fromCharCode(64 + n) : String(n));
 // The mats this screen has chosen. Until then JudoInfo shows the ones that have matches.
 const chosen = () => (mine.mats.length ? [...mine.mats] : (view?.mats ?? []).filter((m) => m.live).map((m) => m.number)).sort((a, b) => a - b);
+// Green until the first winner, as in JudoInfo.
+const isSeen = (n, r) => (seen[n] ?? "0-0") === r.key;
 const rowsOf = (n) => view?.mats.find((m) => m.number === n)?.rows ?? [];
 
 /* a round is a type, a half and a number in one */
@@ -47,7 +49,7 @@ function oldMat(n, lines) {
     ...(p ? [make("span", { textContent: p.first }), make("b", { textContent: p.last }), make("span", {}, flag(p), p.club)] : []));
   rowsOf(n).slice(0, lines).forEach((r, k) => {
     if (k === 0) {
-      mat.append(make("div", { className: `m pw${seen[n] === r.key ? " ok" : ""}` }, make("div", { textContent: own("Prev. winner:") }), make("div"),
+      mat.append(make("div", { className: `m pw${isSeen(n, r) ? " ok" : ""}` }, make("div", { textContent: own("Prev. winner:") }), make("div"),
         make("b", { textContent: r.label }), person(r.blue, "")));
       return;
     }
@@ -68,7 +70,7 @@ function newMat(n, count) {
   section.dataset.mat = n;
   const known = (p) => p && (p.last || p.first);
   section.append(make("h3", {}, make("span", { textContent: `${common.lang.code === "sv" ? _("Mat") : common.lang.texts.Tatami ?? _("Mat")} ${matName(n)}` }),
-    make("small", { className: last && seen[n] === last.key ? "ok" : "", textContent: known(last?.blue) ? `${_("Winner")}: ${last.blue.first} ${last.blue.last}` : "" })));
+    make("small", { className: last && isSeen(n, last) ? "ok" : "", textContent: known(last?.blue) ? `${_("Winner")}: ${last.blue.first} ${last.blue.last}` : "" })));
   const person = (p, c) => (known(p)
     ? make("div", { className: `p ${c}${ours(p)}` }, make("div", { className: "n" }, make("b", { textContent: p.last }), ` ${p.first}`), flag(p), make("div", { className: "k", textContent: p.club }))
     : make("div", { className: `p ${c} none` }, make("div", { textContent: _("Not known yet") })));
@@ -90,7 +92,7 @@ function newMat(n, count) {
 /* JudoShiai's own picture of the bracket, new when the match that is on changes */
 let picture = null;
 function bracket(n) {
-  const rows = rowsOf(n), src = rows.length > 1 ? `info/sheet?mat=${n}&k=${rows[0].key}_${rows[1].key}` : "";
+  const rows = rowsOf(n), src = rows.length > 1 ? `info/sheet?mat=${n}&lang=${common.lang.code}&k=${rows[0].key}_${rows[1].key}` : "";
   if (!src) return "";
   if (picture?.dataset.src !== src) {
     picture = make("img", { className: "t", src, alt: _("Show bracket") });
@@ -182,9 +184,8 @@ setMenus({
     [_("Communication node"), node], [_("Own IP addresses"), ownAddresses], null,
     [_("Show bracket"), flip("tree"), mine.tree],
     ...Array.from({ length: MATS }, (x, i) => i + 1).map((n) => [`${_("Show Tatami")} ${matName(n)}`, () => {
-      const now = chosen();
-      keep({ mats: now.includes(n) ? now.filter((m) => m !== n) : [...now, n] });
-    }, chosen().includes(n)]), null,
+      keep({ mats: mine.mats.includes(n) ? mine.mats.filter((m) => m !== n) : [...mine.mats, n] });
+    }, mine.mats.includes(n)]), null,
     [_("Write to file"), toFile], [_("SVG Templates"), () => notYet(_("SVG Templates"))], [_("Font"), font], null,
     [_("Extra functions") + "...", extras],
   ],

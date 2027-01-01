@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
+	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
@@ -34,8 +36,10 @@ type Options struct {
 	Host    *weigh.Host
 	Board   *info.Board
 	Timer   *timer.Host
+	Judogi  *judogi.Host
 	Main    *shiai.Host
 	Results *results.Keeper // the web pages with the results, nil without them
+	Online  *online.Keeper  // nil: not in the trial
 	Version string
 	Demo    bool
 	// Names the page may be opened under, besides localhost and plain addresses.
@@ -53,7 +57,7 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html", "/main": "main.html"} {
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/judogi": "judogi.html", "/timer": "timer.html", "/main": "main.html"} {
 		if o.Main == nil && path == "/main" {
 			continue
 		}
@@ -82,6 +86,7 @@ func Handler(o Options) http.Handler {
 	})
 	o.board(m)
 	o.timer(m)
+	o.judogi(m)
 	o.main(m, files)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
@@ -125,15 +130,24 @@ func Handler(o Options) http.Handler {
 		}
 		return map[string]bool{"sent": s.Pick(r.Index)}, nil
 	}))
+	o.scale(m)
 	m.HandleFunc("POST /extras", post(func(r struct {
-		Search   bool
-		Password string
+		Search, Edit, Empty *bool
+		Password            string
 	}) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+			if !o.Host.Word(r.Password, s.Password) {
 				return errors.New("password")
 			}
-			s.Search = r.Search
+			if r.Search != nil {
+				s.Search = *r.Search
+			}
+			if r.Edit != nil {
+				s.Edit = *r.Edit
+			}
+			if r.Empty != nil {
+				s.Empty = *r.Empty
+			}
 			return nil
 		})
 	}))
@@ -168,7 +182,7 @@ func Handler(o Options) http.Handler {
 		Password string
 	}) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if s.Password != 0 && weigh.PasswordSum(r.Password) != s.Password {
+			if !o.Host.Word(r.Password, s.Password) {
 				return errors.New("password")
 			}
 			s.NoManual = r.Off
@@ -177,7 +191,7 @@ func Handler(o Options) http.Handler {
 	}))
 	m.HandleFunc("POST /password", post(func(r struct{ Old, New string }) (any, error) {
 		return nil, o.Host.Change(func(s *weigh.Settings) error {
-			if weigh.PasswordSum(r.Old) != s.Password {
+			if s.Password == 0 && r.Old != "" || !o.Host.Word(r.Old, s.Password) {
 				return errors.New("password")
 			}
 			s.Password = weigh.PasswordSum(r.New)
@@ -217,7 +231,7 @@ var ownFile = regexp.MustCompile(`"((?:\.\./)?[a-z]+\.(?:js|css))"`)
 func (o Options) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "private, no-cache")
@@ -310,7 +324,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "info": s.Info, "timer": s.Timer, "main": s.Main.Extra, "still": s.Main.Still})
+		"search": s.Search, "edit": s.Edit, "empty": s.Empty, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

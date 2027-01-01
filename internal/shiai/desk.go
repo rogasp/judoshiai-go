@@ -57,12 +57,14 @@ type tale struct {
 	text  string
 }
 
-func (c *Contest) book() book { return book{c.data, c.rules, c.draw, c.faults} }
+func (c *Contest) book() book {
+	return book{Data: c.data, rules: c.rules, draw: c.draw, faults: c.faults}
+}
 
 func (c *Contest) desk() *desk {
 	d := *c.data
 	d.fights, d.Categories = slices.Clone(d.fights), slices.Clone(d.Categories)
-	k := &desk{book: book{&d, c.rules, c.draw, c.faults}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
+	k := &desk{book: book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
 		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load()}
 	maps.Copy(k.last, c.last)
 	maps.Copy(k.order, c.order)
@@ -329,7 +331,7 @@ func (b book) who(index int32) string {
 	return ""
 }
 
-// rests is when an athlete may have a match again, in this category.
+// rests is when an athlete may have a match again, in this category. deviation D-95: it is so for everybody.
 func (k *desk) rests(index int32, category string) (until int64) {
 	at, ok := k.last[k.who(index)]
 	g := k.rules.group(category)

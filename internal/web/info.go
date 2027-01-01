@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -23,7 +24,11 @@ func (o Options) board(m *http.ServeMux) {
 	})
 	m.HandleFunc("GET /info/sheet", func(w http.ResponseWriter, r *http.Request) {
 		mat, _ := strconv.Atoi(r.URL.Query().Get("mat"))
-		body, kind, err := o.Board.Sheet(r.Context(), mat)
+		lang := r.URL.Query().Get("lang")
+		if !langName.MatchString(lang) || !shiai.Speaks(lang) {
+			lang = "en"
+		}
+		body, kind, err := o.Board.Sheet(r.Context(), mat, lang)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
