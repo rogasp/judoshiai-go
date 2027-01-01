@@ -50,11 +50,16 @@ type book struct {
 	own   map[string]map[string]bool // by category, what isFor would have said
 }
 
-func (b book) number(item string) int32 { return number(strings.TrimSpace(b.info(b.draw, item))) }
-func (b book) is(item string) bool      { return b.number(item) != 0 }
+func (b book) number(item string) int32 {
+	if item == "WhiteFirst" { // JudoShiai does not look: it is from before the white one was always first
+		return 1
+	}
+	return number(strings.TrimSpace(b.info(b.draw, item)))
+}
+func (b book) is(item string) bool { return b.number(item) != 0 }
 
 // Rules that can be set for one age group, and their numbers in JudoShiai's CatOpts.
-var forGroup = map[string]int{"three_matches_for_two": 7, "SeededToFixedPlaces": 9, "UseFirstPlacesOnly": 11, "GoldenScoreWinGives1Point": 12, "Rules2017": 13, "Rules2018": 14,
+var forGroup = map[string]int{"three_matches_for_two": 7, "WinNeededForMedal": 8, "SeededToFixedPlaces": 9, "UseFirstPlacesOnly": 11, "GoldenScoreWinGives1Point": 12, "Rules2017": 13, "Rules2018": 14,
 	"Rules2025": 15, "DPool2CarriedForwardPoints": 22, "TwoPoolBronzes": 23, "UseConf2": 32}
 
 // isFor tells whether a rule applies to a category.
@@ -65,10 +70,11 @@ func (b book) isFor(item string, category string) bool {
 	if g := b.rules.group(category); g >= 0 {
 		for i, o := range strings.Split(b.info(b.draw, "CatOpts"), ";") {
 			v, _ := strconv.Atoi(o)
-			if i < 4 && v>>2 == forGroup[item] && b.rules[g].flags&(1<<(2+i)) != 0 {
-				if v&3 != 0 {
+			if i < 4 && v>>2 == forGroup[item] {
+				if v&3 != 0 && b.rules[g].flags&(1<<(2+i)) != 0 {
 					return v&1 != 0
 				}
+				break // the first exception with the rule is the one that counts
 			}
 		}
 	}

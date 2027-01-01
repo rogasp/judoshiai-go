@@ -6,6 +6,7 @@ package shiai
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -185,6 +186,7 @@ func (s *sheeter) match(at int, blue, white float64, n int, how manner, numberBl
 		fmt.Fprintf(&s.path, "M%.1f %.1fH%.1fq%.1f 0 %.1f %.1fV%.1f", x, blue, ring-r, r, r, r, y-2*r)
 		fmt.Fprintf(&s.path, "M%.1f %.1fH%.1fq%.1f 0 %.1f %.1fV%.1f", x, white, ring-r, r, r, -r, y+2*r)
 		s.p.Rings = append(s.p.Rings, PaperRing{ring, y, 2 * r, s.size, n})
+		// deviation D-94: after four pools JudoShiai writes numbers of other matches here
 		if t := s.k.tree(); t != nil {
 			for side, from := range t.from[n] {
 				if from < 0 {
@@ -522,6 +524,11 @@ func (s *sheeter) ends(x, y, high float64, widths []float64, labels []string) {
 	if s.said != nil {
 		list = onRows(list, labels)
 	}
+	if slices.ContainsFunc(s.fights, func(f fight) bool {
+		return f.category == s.k.Index && f.bothOut() && s.k.tree() != nil && s.k.round(f.number)&roundTypes == roundFinal
+	}) {
+		labels[0] = "2" // nobody is first
+	}
 	r := PaperTable{X: x, Y: y, Height: high, Title: "Results", Widths: widths, Heads: []string{"Pos", "Name"}}
 	for i, l := range labels {
 		row := []PaperCell{{Text: l}, {}}
@@ -627,7 +634,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 	}
 	people.Widths = append(people.Widths, w(0.04, 0.04, 0.04)...)
 	people.Heads = append(people.Heads, "Wins", "Pts", "Pos")
-	won := map[[2]int]string{}
+	won, keep := map[[2]int]string{}, name == "" && s.is("KeepLosersPoints")
 	// deviation D-53: the matches of the second pool have a B
 	matches := PaperTable{X: paperLeft, Y: y + float64(of.n+3)*high, Height: high, Title: "Matches" + name, Widths: w(0.06, 0.27, 0.03, 0.027, 0.3, 0.1, 0.07),
 		Heads: []string{"Match", "Blue", "", "", "White", "Result", "Time"}}
@@ -652,10 +659,10 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 					row[5].Text = s.pointsText(f.bluePoints, s.k.Name) + "-" + s.pointsText(f.whitePoints, s.k.Name)
 				}
 				row[6].Text = s.timeOf(f)
-				switch f.winner() {
-				case 1:
+				if is := f.winner(); is == 1 || is == 2 && keep {
 					won[pair] = s.pointsText(f.bluePoints, s.k.Name)
-				case 2:
+				}
+				if is := f.winner(); is == 2 || is == 1 && keep {
 					won[[2]int{pair[1], pair[0]}] = s.pointsText(f.whitePoints, s.k.Name)
 				}
 			}
@@ -671,7 +678,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 			}
 		}
 		for j := range of.n {
-			if row[4+j].Text = won[[2]int{i, of.from + j}]; of.from+j == i && !plain && name != "" {
+			if row[4+j].Text = won[[2]int{i, of.from + j}]; of.from+j == i && !plain && (name != "" || s.draw == drawCanadian) {
 				row[4+j].Text = "X"
 			}
 		}
@@ -682,7 +689,11 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 			row[5+of.n].Text = sumText(p.points[i])
 		}
 		if done && place2[i] > 0 {
-			row[6+of.n].Text = strconv.Itoa(place2[i])
+			at := place2[i]
+			if at == 4 && name == "" && s.said == nil && s.isFor("TwoPoolBronzes", s.k.Name) {
+				at = 3
+			}
+			row[6+of.n].Text = strconv.Itoa(at)
 		}
 		people.Rows = append(people.Rows, row)
 	}

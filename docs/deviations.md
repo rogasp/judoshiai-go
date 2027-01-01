@@ -98,6 +98,12 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
 | D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team event, a team, or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
+| D-91 | Results | In Best of 3 the second has no silver on the medal sheet when both matches were won with TT, two throws for waza-ari: the sheet has that number down as "did not go on". The list of results has the second | Only KG counts as "did not go on" | fault | 2027-01-01 |
+| D-92 | Results | When both are out in the final, the medal sheet gives gold to one of them and silver to the other, and after a semifinal where both were out a medal can go to someone who was not third, or to the same person twice. The lists of results do not | Both from the final have silver, as on the sheet, and the bronzes are those in the results | fault | 2027-01-01 |
+| D-93 | Sheets | *No Repechage* with 33 to 64: on the sheet the two from the final are also the two thirds, and those who lost the semifinals come under them | The thirds are those who lost the semifinals, as in the lists of results | fault | 2027-01-01 |
+| D-94 | Sheets | After four pools, numbers of other matches stand under some of the lines on the last page | No such numbers | fault | 2027-01-01 |
+| D-95 | Main program | Some athletes never get their rest between matches: the program cannot find when they last had one. Which ones depends on the names in the competition. With made-up names, one competition in four had such athletes | Everybody gets the rest that is set for the category | fault | 2027-01-01 |
+| D-96 | Sheets | When both are out in a semifinal and there is no repechage, or the *modified* one, their names are written under the table of results, without a place. The lists of results do not have them | Not written there | fault | 2027-01-01 |
 
 ## Changes
 
@@ -105,7 +111,9 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
-- D-90 new: it protects what this program cannot make again. D-81 to D-89 are kept for another part.
+- D-90 to D-96 new, found when JudoShiai was run with many random competitions and settings. D-91 to D-96 are faults of
+  the original, in the medal sheet, on sheets and in the rest between matches, D-90 protects what this program cannot make again. D-81 to D-89 are kept for
+  another part.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31

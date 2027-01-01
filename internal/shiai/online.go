@@ -280,8 +280,12 @@ func (p *printer) placesOnline(k Category) json.RawMessage {
 		return nil
 	}
 	list := []onlinePlace{}
-	for i, o := range p.book.order(k) {
-		if a := p.athlete(o.Who); a != nil && i < mostPlaces && p.counts(k, a) {
+	ends := p.book.results(k)
+	if p.ranked(k) == nil { // as on the sheet, which also has those who were both out
+		ends = p.book.order(k)
+	}
+	for i, o := range ends {
+		if p.athlete(o.Who) != nil && i < mostPlaces {
 			list = append(list, onlinePlace{o.Place, o.Who})
 		}
 	}

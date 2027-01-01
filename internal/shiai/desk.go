@@ -331,7 +331,7 @@ func (b book) who(index int32) string {
 	return ""
 }
 
-// rests is when an athlete may have a match again, in this category.
+// rests is when an athlete may have a match again, in this category. deviation D-95: it is so for everybody.
 func (k *desk) rests(index int32, category string) (until int64) {
 	at, ok := k.last[k.who(index)]
 	g := k.rules.group(category)

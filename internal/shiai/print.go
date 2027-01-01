@@ -121,7 +121,7 @@ func (p *printer) sheetWord(s string) string {
 }
 
 func (p *printer) belt(who *Person) string {
-	if p.NoGrade || who.Belt <= 0 || int(who.Belt) >= len(p.belts) {
+	if p.NoGrade || p.given || who.Belt < 0 || int(who.Belt) >= len(p.belts) {
 		return ""
 	}
 	return p.belts[who.Belt]
@@ -345,7 +345,7 @@ func (p *printer) sheet(k Category, s *Paper) *paper.Page {
 			if a.Club != "" {
 				rest = ", " + a.Club
 			}
-			if g := p.belt(a); g != "" {
+			if g := p.belt(a); g != "" && a.Belt != 0 {
 				tail = " (" + g + ")"
 			}
 		}
@@ -597,20 +597,8 @@ func (p *printer) medalSheet(k Category) *paper.Page {
 	case k.System == 0:
 		rows = 0
 	}
-	won := make([]*Person, rows)
-	if k.ours() {
-		at := 0
-		for _, o := range p.book.order(k) {
-			a := p.athlete(o.Who)
-			if a == nil || o.Place > 3 || !p.counts(k, a) {
-				continue
-			}
-			if at = max(at, o.Place-1); at < rows { // deviation D-65: every system
-				won[at] = a
-				at++
-			}
-		}
-	}
+	won, label := p.medalists(k, rows)
+	rows = len(won)
 	x, y, high := paperLeft, paperTop, nameHeight
 	widths := []float64{paperWidth * 0.17, paperWidth * 0.45, paperWidth * 0.30}
 	all := widths[0] + widths[1] + widths[2]
@@ -619,8 +607,10 @@ func (p *printer) medalSheet(k Category) *paper.Page {
 		top := y + high*float64(8*i+1)
 		base := y + high*(8*float64(i)+4.5)
 		pg.Line(x, top, x+all, top, thin)
-		pg.Text(x+textOffset, base+5, textHeight*1.5, false, p.w(wordGold+min(i, 2)))
 		if a := won[i]; a != nil {
+			if label[i] > 0 {
+				pg.Text(x+textOffset, base+5, textHeight*1.5, false, p.w(wordGold+label[i]-1))
+			}
 			size, name := nameHeight*1.2, a.First+" "+a.Last
 			size = max(size*0.7, min(size, size*(widths[1]-12)/paper.Width(name, size, false)))
 			pg.Text(x+widths[0]+textOffset, base+6, size, false, paper.Fit(name, "", "", widths[1]-12, size, false))
@@ -636,18 +626,4 @@ func (p *printer) medalSheet(k Category) *paper.Page {
 	}
 	pg.Box(x, y, all, bottom-y, thick)
 	return pg
-}
-
-// counts is whether someone in a finished pool gets a place: not without a victory, where that is the rule.
-func (p *printer) counts(k Category, a *Person) bool {
-	if k.pools() != 1 && k.System != systemTwoPools2 {
-		return true
-	}
-	return a.Deleted&HansokuMake == 0 && (!p.is("WinNeededForMedal") || p.hasWon(a.Index, k.Index))
-}
-
-func (p *printer) hasWon(who, category int32) bool {
-	return slices.ContainsFunc(p.fights, func(f fight) bool {
-		return f.category == category && (f.blue == who && f.blueWon() || f.white == who && f.whitePoints > f.bluePoints)
-	})
 }

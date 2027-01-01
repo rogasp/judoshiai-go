@@ -323,6 +323,7 @@ func wanted(draw int) []Wanted {
 
 const (
 	wantDefault = 0
+	wantBestOf3 = 18
 	wantCustom  = 22
 	wantIJF     = 11
 	tableIJF    = 7
@@ -424,9 +425,8 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table,
 func (d *Data) defaultSystem(draw int, age, n int32) (want, table int32, ok bool) {
 	for i := 1; i <= 6; i++ {
 		var oldest, from, to, sys, t int32
-		if _, err := fmt.Sscan(d.info(draw, fmt.Sprintf("DefaultCat%d", i)), &oldest, &from, &to, &sys, &t); err != nil {
-			continue
-		}
+		// An empty one is for everybody, and the country decides, as in JudoShiai.
+		_, _ = fmt.Sscan(d.info(draw, fmt.Sprintf("DefaultCat%d", i)), &oldest, &from, &to, &sys, &t)
 		if (age == 0 || oldest == 0 || age <= oldest) && n >= from && (n <= to || to == 0) {
 			return sys, t, true
 		}
