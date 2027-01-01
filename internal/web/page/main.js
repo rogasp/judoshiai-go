@@ -7,7 +7,10 @@ const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, no
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
 let sort = "last", dir = 1, open = new Set(), chosen = new Set(), anchor = null, only = { q: "", unweighed: false };
 const small = matchMedia("(max-width:700px)"), touch = matchMedia("(pointer:coarse)");
-const hidden = new Set(JSON.parse(store(localStorage, "main-hidden") ?? "[]"));
+let order = JSON.parse(store(localStorage, "main-order") ?? "[]"), dragged = "";
+let hidden = new Set(JSON.parse(store(localStorage, "main-hidden") ?? "[]"));
+if (!hidden.delete("2")) for (const k of ["comment1", "comment2", "comment3"]) hidden.add(k); // saved before these columns came, or never
+
 
 /* texts */
 const kg = (grams) => grams ? (grams / 1000).toFixed(2).replace(".", ",") : "0";
@@ -34,7 +37,7 @@ async function ask(path, body = {}) {
 const many = (r, text) => toast(!r.ok ? tell(r.error) : `${r.n} ${_(text)}` + (r.not?.length ? `. ${_("Not changed")}: ${r.not.slice(0, 5).join(", ")}${r.not.length > 5 ? "..." : ""}` : ""));
 
 /* the list */
-const COLUMNS = [["last", "Last Name", (p) => p.last], ["first", "First Name", (p) => p.first], ["place", "Placing", (p) => p.place || "", "m"], ["year", "Year of Birth", (p) => p.year, "m"], ["belt", "Grade", (p) => grade(p.belt)],
+const COLUMNS = [["last", "Last Name", (p) => p.last], ["first", "First Name", (p) => p.first], ...[1, 2, 3].map((n) => [`comment${n}`, `Comment ${n}`, (p) => p.comment[n - 1], "m"]), ["place", "Placing", (p) => p.place || "", "m"], ["year", "Year of Birth", (p) => p.year, "m"], ["belt", "Grade", (p) => grade(p.belt)],
   ["club", "Club", (p) => p.club], ["country", "Country", (p) => p.country], ["reg", "Reg. Category", (p) => p.reg, "m"], ["weight", "Weight", (p) => kg(p.weight)],
   ["status", "Status"], ["id", "Id", (p) => p.id], ["seeding", "Seeding", (p) => p.seeding || ""], ["clubSeeding", "Club Seeding", (p) => p.clubSeeding || ""]];
 const THEN = { club: ["last"], country: ["club"], reg: ["weight"], belt: ["weight"], last: ["first"], first: ["last"] };
@@ -42,7 +45,28 @@ const text = new Intl.Collator(undefined, { numeric: true });
 const by = (key) => (a, b) => typeof a[key] === "number" ? a[key] - b[key] : text.compare(a[key], b[key]);
 const extra = () => settings.main ?? {};
 const ONLY = { status: "weigh", place: "place" }; // columns that an extra function brings
-const columnsNow = () => COLUMNS.filter(([k]) => !ONLY[k] || extra()[ONLY[k]]);
+const columnsNow = () => inOrder(order).filter(([k]) => !ONLY[k] || extra()[ONLY[k]]);
+
+// The columns as this screen has them. One that is not in the saved order, since it is new, stands after its neighbour.
+function inOrder(order) {
+  const all = [...order.map((k) => COLUMNS.find((c) => c[0] === k)).filter(Boolean)];
+  COLUMNS.forEach((c, i) => { if (!all.includes(c)) all.splice(i ? all.indexOf(COLUMNS[i - 1]) + 1 : 0, 0, c); });
+  return [COLUMNS[0], ...all.filter((c) => c !== COLUMNS[0])];
+}
+const AWAY = ["comment1", "comment2", "comment3"]; // hidden from the start
+function keepColumns(now, gone) {
+  order = now;
+  hidden = gone;
+  store(localStorage, "main-order", JSON.stringify(order));
+  store(localStorage, "main-hidden", JSON.stringify([...hidden, "2"]));
+  draw();
+}
+// Moves a column before another one, or to the end.
+function moveColumn(key, before) {
+  const now = inOrder(order).map(([k]) => k).filter((k) => k !== key);
+  now.splice(before ? now.indexOf(before) : now.length, 0, key);
+  keepColumns(now, hidden);
+}
 
 /* the weigh-in at a glance (deviation D-09): a scale for everyone, an arrow for those who have moved or have to */
 const svg = (className, inside) => `<svg class="ic ${className}" viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;
@@ -99,7 +123,7 @@ const weighed = (c) => {
   const n = c.all.filter((p) => p.weight).length;
   return make("span", { className: n < c.all.length ? "miss" : "done", textContent: `${n}/${c.all.length} ${_("weighed")}` });
 };
-const nameOf = (p, wide) => make("span", { className: "n", textContent: (p.tie ? "! " : "") + p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") + (p.place && !(wide && extra().place && !hidden.has("place")) ? ` [${p.place}]` : "") });
+const nameOf = (p, wide) => make("span", { className: "n", title: p.comment.filter(Boolean).join("\n"), textContent: (p.tie ? "! " : "") + p.last + (p.seeding ? ` (${p.seeding})` : "") + (p.comment.some(Boolean) ? " *" : "") + (p.place && !(wide && extra().place && !hidden.has("place")) ? ` [${p.place}]` : "") });
 const mat = (c) => `T ${clubs.mat(c.mat)}`;
 const catClass = (c) => `c${c.team ? " team" : ""}${c.name.startsWith("_") || c.team ? " grey" : c.known || c.name === "?" ? "" : " unknown"}`;
 const personClass = (p) => `k${p.out ? " out" : ""}${p.hide ? " hid" : ""}${["", " ok", " nok"][p.control] || (p.late ? " late" : "")}`;
@@ -142,6 +166,16 @@ function competitors() {
   const head = shownColumns().map(([k, t]) => {
     const e = make("th", {}, make("button", { type: "button", textContent: _(t), onclick: () => { dir = k === sort ? -dir : 1; sort = k; draw(); } }));
     if (k === sort) e.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
+    if (k !== "last") e.draggable = true;
+    e.ondragstart = (d) => { dragged = k; d.dataTransfer.effectAllowed = "move"; d.dataTransfer.setData("text/plain", _(t)); };
+    e.ondragend = () => { dragged = ""; };
+    e.ondragover = (d) => { if (dragged) d.preventDefault(); };
+    e.ondrop = (d) => {
+      if (!dragged || dragged === k) return;
+      d.preventDefault();
+      const r = e.getBoundingClientRect(), after = (d.clientX > r.left + r.width / 2) !== (document.dir === "rtl") || k === "last", all = inOrder(order).map(([x]) => x);
+      moveColumn(dragged, after ? all.slice(all.indexOf(k) + 1).find((x) => x !== dragged) : k);
+    };
     return e;
   });
   return make("table", {}, make("thead", {}, make("tr", {}, ...head)), make("tbody", {}, ...rows));
@@ -320,7 +354,7 @@ const form = (...rows) => make("div", { className: "f" }, ...rows.flatMap(([labe
 const whole = (e) => parseInt(e.value, 10) || 0;
 const grams = (t) => Math.round(parseFloat(t.replace(",", ".")) * 1000) || 0;
 
-function editPerson(p, inCategory = "?") {
+function editPerson(p, inCategory = "?", scanned = "") {
   const isNew = !p;
   p ??= { last: "", first: "", year: 0, belt: 0, club: "", country: "", reg: "", cat: inCategory, weight: 0, seeding: 0, clubSeeding: 0, id: "", coach: "", gender: 0, control: 0, out: false, comment: ["", "", ""], hide: false };
   const num = { inputMode: "numeric" };
@@ -355,6 +389,12 @@ function editPerson(p, inCategory = "?") {
     who = r.index;
     return "";
   }, [_("Print"), saveAnd(() => results.cards([who]))]);
+  clubs.suggest(f.club);
+  if (scanned) {
+    f.weight.value = scanned;
+    f.weight.classList.add("read");
+    note(_("The weight came from the bar code. It is saved when you press OK."));
+  }
   if (live) { // the physical scale, as long as the window is open
     f.weight.setAttribute("aria-label", _("Weight:"));
     let first = null, warned = "";
@@ -461,14 +501,49 @@ const sure = (title, text, act) => dialog(title, [make("p", { textContent: _(tex
 const quit = () => sure(_("Quit"), "Close the competition? Then JudoShiai can open the file.", async () => { const r = await ask("close"); if (!r.ok) toast(tell(r.error)); });
 
 /* preferences */
+// deviation D-163: also the order, which the original changes by dragging the heading only
 function columns() {
-  const all = columnsNow().slice(1).map(([k, t]) => [k, t, check(!hidden.has(k))]);
-  dialog(_("Show"), all.map(([, t, e]) => make("label", { className: "sw" }, e, make("span", { textContent: _(t) }))), async () => {
-    for (const [k, , e] of all) if (e.checked) hidden.delete(k); else hidden.add(k);
-    store(localStorage, "main-hidden", JSON.stringify([...hidden]));
-    draw();
-    return "";
-  });
+  const list = make("div", { className: "cols" });
+  let now, ticks;
+  const fill = (focus) => {
+    const all = now.filter((k) => !ONLY[k] || extra()[ONLY[k]]);
+    list.replaceChildren(...all.map((k, i) => {
+      const name = _(COLUMNS.find((c) => c[0] === k)[1]), fixed = k === "last";
+      const go = (by, sign, text) => make("button", { type: "button", textContent: sign, disabled: fixed || !all[i + by] || all[i + by] === "last", aria: { "aria-label": `${_(text)}: ${name}` }, onclick: () => {
+        now = now.filter((x) => x !== k);
+        now.splice(now.indexOf(all[i + by]) + (by > 0), 0, k);
+        fill([k, by]);
+      } });
+      const row = make("div", {}, make("label", { className: "sw" }, ticks[k], make("span", { textContent: name })), go(-1, "↑", "Move up"), go(1, "↓", "Move down"));
+      ticks[k].disabled = fixed;
+      if (focus?.[0] === k) setTimeout(() => { const b = row.children[focus[1] < 0 ? 1 : 2]; (b.disabled ? row.children[focus[1] < 0 ? 2 : 1] : b).focus(); });
+      return row;
+    }));
+  };
+  const begin = (o, gone) => {
+    now = inOrder(o).map(([k]) => k);
+    ticks = Object.fromEntries(now.map((k) => [k, check(k === "last" || !gone.has(k))]));
+    fill();
+  };
+  begin(order, hidden);
+  dialog(_("Show"), [list], async () => { keepColumns(now, new Set(now.filter((k) => !ticks[k].checked))); return ""; }, [_("Reset to Defaults"), () => begin([], new Set(AWAY))]);
+}
+// deviation D-162: says when nobody has the number, and comes back for the next card when the competitor is closed
+function scan() {
+  const code = input("", { autocapitalize: "off", spellcheck: false });
+  const look = () => {
+    const text = code.value.trim(), all = list.people, one = all.find((p) => p.id && p.id === text), its = text && !one ? all.filter((p) => p.coach && p.coach === text) : [];
+    code.value = "";
+    note("");
+    if (!text) return;
+    const p = one ?? all.find((p) => p.i === parseInt(text, 10)), at = text.indexOf("W");
+    if (!p && !its.length) return note(`${_("Nobody with that number")}: ${text}. ${_("The number is not in this competition. The field is empty and ready for the next card.")}`);
+    if (its.length) results.cards(its.map((p) => p.i)); else editPerson(p, "?", at < 0 ? "" : text.slice(at + 1));
+    const back = () => $("box").addEventListener("close", () => setTimeout(() => { if ($("box").open) back(); else if (list) scan(); }, 120), { once: true });
+    back();
+  };
+  dialog(_("Bar code search"), [form(["Type the barcode:", code])], async () => { look(); return $("box-note").textContent || " "; });
+  code.focus();
 }
 async function password() {
   await state();
@@ -486,6 +561,7 @@ const EXTRAS = [["bar", "Search bar and filter", "Search name, club, country and
   ["rules", "Explain the rules", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program."],
   ["online", "Show the results on the web", "The competition is shown at an address at CompDesk while it goes on. Nothing is sent before you have chosen what is shown and pressed Publish."],
   ["log", "Extended log", "Everything that is changed is written down: from what to what, in which program and on which screen. With search, filters and sorting, on the tab Log."],
+  ["clubs", "Club list", "Change abbreviations and home towns in the program instead of in a text file. Clubs with almost the same name are shown, and can be merged: a club that is spelled in two ways is not kept apart in the draw."],
   ["several", "Several main programs", "Several computers work in the same competition at the same time. One of them is the main computer and has the file. The others show the same, and what is done there is saved on the main computer. Every connected computer also gets the copies, so that it can take over if the main computer stops. That never happens by itself."],
   ["check", "Open from the check", "In Validate Database, press a warning to open the competitor."]];
 async function extras() {
@@ -551,7 +627,7 @@ setMenus({
   competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
-    item("Delete Removed", here(need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted"))))), null, not("Bar Code Search"), null, item("Print Accreditation Cards", need(() => results.cards([])))],
+    item("Delete Removed", here(need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted"))))), null, item("Bar Code Search", need(() => scan())), ...(extra().clubs ? [item("Club list", need(() => clubs.list()))] : []), null, item("Print Accreditation Cards", need(() => results.cards([])))],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
     item("Init Colors", need(() => says("paint"))), [_("Show Colors"), () => { store(localStorage, "main-colors", coloured() ? "" : "1"); draw(); }, coloured()], null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => props.groups())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
@@ -559,7 +635,7 @@ setMenus({
   results: () => [item("Print All (Web And PDF)", need(() => results.site())), item("Print Schedule", need(async () => results.schedule((await fetch("main/general").then((r) => r.json())).time))), not("Copy to Server"), not("Run Script"), item("GDPR", need(() => results.limits())), ...(extra().online ? [[dots("Show on the web"), here(need(() => online.open()))]] : [])],
   pref: () => [not("Communication"), item("Language Selection", () => $("lang").click()), ...["Club Text Selection", "Name Format", "Sheet Layout"].map((t) => item(t, need(clubs.look))), item("Show", columns), null,
     [_("Automatic Sheet Update"), () => store(localStorage, "main-sheet", sheetFollows() ? "" : "1"), sheetFollows()], [_("Mirror Tatami Order"), () => { store(localStorage, "main-mirror", day.mirrored() ? "" : "1"); draw(); }, day.mirrored()], [_("Alpha tatami (eg. A, B, etc.)"), need(() => clubs.change({ letters: !clubs.format().letters })), !!clubs.format().letters],
-    [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), item("Scale Serial Interface", async () => { await load(); cable.dialog(settings.mainSerial, settings.mainScale, async (is) => { const r = await ask("serial", is); await load(); return r; }); }), not("Move Medal Matches"), null,
+    [_("Automatic Match Delay"), async () => { await send("main/delay", { on: !!settings.still }); await load(); }, !settings.still], null, item("Password", password), item("Scale Serial Interface", async () => { await load(); cable.dialog(settings.mainSerial, settings.mainScale, async (is) => { const r = await ask("serial", is); await load(); return r; }); }), item("Move Medal Matches", need(clubs.medals)), null,
     [dots("Extra functions"), here(extras)]],
   help: () => [item("Manual", () => dialog(_("Manual"), [make("p", { textContent: _("Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.") })])),
     item("About", () => about("JudoShiaiGO"))],
@@ -596,7 +672,7 @@ online.start({ dialog, form, select, input, ask, tell });
 safety.start({ dialog, form, input, ask, tell, toast, extra, person: (i) => person(`p${i}`), titles: { ...props.TITLES, ...Object.fromEntries(EXTRAS.map(([k, t]) => [k, t])) }, ticks: new Set(Object.values(props.TICKS).flat().map(([k]) => k)), systems: () => list?.systems ?? [],
   // The check is made again when the window is closed: the warning may be gone.
   edit: (i) => { $("box").close(); setTimeout(() => { editPerson(person(`p${i}`)); $("box").addEventListener("close", () => setTimeout(safety.check, 0), { once: true }); }, 0); } });
-clubs.start({ dialog, select, check, ask, tell, toast, drawn: () => list.cats.filter((c) => day.day?.cats.some((d) => d.i === c.i && d.pages)) });
+clubs.start({ dialog, select, check, input, ask, mats: () => list.mats, tell, toast, drawn: () => list.cats.filter((c) => day.day?.cats.some((d) => d.i === c.i && d.pages)) });
 props.start({ dialog, form, select, input, check, ask, tell, toast });
 results.start({ dialog, form, select, input, ask, toast, drawing, });
 await state();

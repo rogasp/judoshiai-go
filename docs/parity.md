@@ -17,7 +17,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 87 | 69 | 34 | 11 | 14 | 215 |
+| JudoShiai | 89 | 75 | 31 | 6 | 14 | 215 |
 | The file .shi | 8 | 49 | 7 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
@@ -26,7 +26,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Network | 7 | 8 | 41 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **105** | **249** | **130** | **39** | **40** | **563** |
+| **All** | **107** | **255** | **127** | **34** | **40** | **563** |
 
 ## Faults found
 
@@ -128,29 +128,24 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 
 ## Deviations
 
-All 135 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80, D-93, D-94, D-96.
+All 138 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80, D-93, D-94, D-96.
 
 
 ## JudoShiai
 
 
-### JudoShiai: D, missing, not known before (11)
+### JudoShiai: D, missing, not known before (6)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
-| Menu: Reset to Defaults | `judoshiai/menus.c:961` |  | `internal/web/page/main.js:477` | Shows all the columns again. Small |
 | Menu: Manual | `judoshiai/menus.c:971` |  | `internal/web/page/main.js:569` | A few lines, where the original opens the handbook in the language chosen |
-| The name of the club is filled in while you type | `judoshiai/competitors.c:916` | Club Name Abbreviations and Hometowns |  | From clubs.txt and the clubs already there. Matters for the draw: a club spelled in two ways is not kept apart |
-| Competitors: three columns for comments | `judoshiai/competitors.c:89` |  |  | The comments can be written and are kept, but are not seen in the list |
-| Competitors: the comment as a tip at the pointer | `judoshiai/competitors.c:2133` |  |  |  |
-| Competitors: drag the columns to another order and width, remembered | `judoshiai/competitors.c:191` |  |  |  |
 | Competitors: type letters in the list to find a last name | `judoshiai/competitors.c:2030` |  |  | Ours has Ctrl+F, and the search bar as an extra |
 | Athlete: the list of everyone with the same coach | `judoshiai/competitors.c:333` |  |  | The button *Competitors* beside *Print* |
 | Double click on a match or category opens its sheet, tabs Matches and Tatami | `judoshiai/match-table.c:1058` |  |  | Small |
 | Start with a file: `judoshiai <file.shi>` | `judoshiai/main.c:617` |  |  | A double click on a file opens the program |
 | Ctrl+Q | `judoshiai/menus.c:204` |  |  | Small; the browser may keep the key |
 
-### JudoShiai: C, not built, known (34)
+### JudoShiai: C, not built, known (31)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -163,7 +158,6 @@ All 135 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: JSON | `judoshiai/menus.c:882` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
 | Menu: Read From Directory | `judoshiai/menus.c:883` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
 | Menu: Write To File | `judoshiai/menus.c:884` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
-| Menu: Bar Code Search | `judoshiai/menus.c:888` |  | `internal/web/page/main.js:559` | Grey, but on no list for part 6. Opens the athlete whose number is read from the card |
 | Menu: New Team | `judoshiai/menus.c:893` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: New Team Category | `judoshiai/menus.c:894` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: Copy to Server | `judoshiai/menus.c:914` | Upload Results to a Server | `internal/web/page/main.js:564` | FTP and SFTP, password or key, and a log file |
@@ -175,9 +169,7 @@ All 135 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: SVG Templates | `judoshiai/menus.c:953` | SVG Templates for the Sheets | `internal/web/page/main.js:565` |  |
 | Menu: Print Logo | `judoshiai/menus.c:958` |  | `internal/web/page/main.js:565` | Grey, but on no list for part 6. Ours draws them as they are from the start |
 | Menu: Scale Serial Interface... | `judoshiai/menus.c:965` |  | `internal/web/page/main.js:567` | Also shows the weight live in the window of the athlete |
-| Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/web/page/main.js:567` | Grey, but on no list for part 6. Sends finals, bronze matches and the last of a pool to a mat of their own, and delays them |
 | Menu: Scale Serial Interface | `judoshiai/menus.c:968` |  | `internal/web/page/main.js:567` | Also shows the weight live in the window of the athlete |
-| Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/web/page/main.js:567` | Grey, but on no list for part 6. Sends finals, bronze matches and the last of a pool to a mat of their own, and delays them |
 | Live weight from a scale in the window of an athlete | `judoshiai/competitors.c:794` |  |  | Needs the serial scale and the message SCALE |
 | Tatami tab: put another athlete in a match of a team | `judoshiai/matches.c:4393` | Team Events |  |  |
 | Row menu: Compose Unofficial Category | `judoshiai/popup-menu.c:754` |  | `internal/web/page/main.js:542` | Grey, but on no list for part 6. A name from gender, age and weight, such as `U13-38,5` |
@@ -189,7 +181,7 @@ All 135 in deviations.md have a mark in the code. Those that are not named in a 
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
 | Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
 
-### JudoShiai: B, built, compared with the code (69)
+### JudoShiai: B, built, compared with the code (75)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -262,8 +254,14 @@ All 135 in deviations.md have a mark in the code. Those that are not named in a 
 | Show Sheet in a window of its own, several at once | `judoshiai/matches.c:3877` |  | `internal/web/page/sheet.js` | D-160 |
 | Menu: Sheet Layout | `judoshiai/menus.c:943` |  | `internal/web/page/clubs.js` | D-157, D-158 |
 | Menu: Alpha tatami (eg. A, B, etc.) | `judoshiai/menus.c:956` |  | `internal/web/page/clubs.js` | D-158 |
+| Menu: Reset to Defaults | `judoshiai/menus.c:961` |  | `internal/web/page/main.js` | A button in the window Show. D-163 |
+| The name of the club is filled in while you type | `judoshiai/competitors.c:916` | Club Name Abbreviations and Hometowns | `internal/web/page/clubs.js` | D-156 |
+| Competitors: the comment as a tip at the pointer | `judoshiai/competitors.c:2133` |  | `internal/web/page/main.js` |  |
+| Menu: Bar Code Search | `judoshiai/menus.c:888` |  | `internal/web/page/main.js` | By Id, by coach and by number, with the weight after W. D-162 |
+| Competitors: three columns for comments | `judoshiai/competitors.c:89` |  | `internal/web/page/main.js` | Hidden from the start, as in the original |
+| Competitors: drag the columns to another order and width, remembered | `judoshiai/competitors.c:191` |  | `internal/web/page/main.js` | The order, on each screen. The width follows what is in the column. D-163 |
 
-### JudoShiai: A, the same, compared (87)
+### JudoShiai: A, the same, compared (89)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -354,6 +352,8 @@ All 135 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: Country/Club,  Surname Name | `judoshiai/menus.c:949` |  | `internal/web/page/clubs.js` | Web pages and sheets compared in seven combinations |
 | Menu: Pool Style 2 | `judoshiai/menus.c:950` |  | `internal/web/page/clubs.js` | Web pages compared |
 | Menu: Mirror Tatami Order | `judoshiai/menus.c:955` |  | `internal/web/page/day.js` | Seen in the original: only the tab Categories |
+| Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/shiai/movemedals.go` | TestMedalsKey: three choices in two competitions |
+| Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/shiai/movemedals.go` | TestMedalsKey |
 
 ### JudoShiai: E, left out (14)
 
@@ -897,9 +897,8 @@ Every key the programs save in their own files. They say again what is in the ta
 
 | Program | Status | Keys | Why |
 | --- | --- | --- | --- |
-| judoshiai | B | `alphatatami`, `autoarrange`, `clubabbr`, `clubtext`, `gradevisible`, `mirror`, `namelayout`, `poolstyle`, `weightvisible`, `automatic_sheet_update`, `drawsystem`, `gdprcatage`, `gdprcompage`, `language`, `printlanguagestr`, `showcolors`, `showcolumns` | kept in our own settings |
-| judoshiai | C | `printheaders`, `logofile`, `sheetfont`, `svgdir`, `printsvg`, `customdir`, `medalmatchdelays`, `medalmatchtatamis`, `serialbaudrate`, `serialdevice`, `serialtype`, `ftppassword`, `ftppath`, `ftpport`, `ftpproto`, `ftpserver`, `ftpuser`, `sshprivkeyfile`, `sshpubkeyfile`, `webpassword` | with its grey row in the menu, or port 8088 |
-| judoshiai | D | `ordercompcol` | see the row about columns |
+| judoshiai | B | `alphatatami`, `autoarrange`, `clubabbr`, `clubtext`, `medalmatchdelays`, `medalmatchtatamis`, `ordercompcol`, `gradevisible`, `mirror`, `namelayout`, `poolstyle`, `weightvisible`, `automatic_sheet_update`, `drawsystem`, `gdprcatage`, `gdprcompage`, `language`, `printlanguagestr`, `showcolors`, `showcolumns` | kept in our own settings |
+| judoshiai | C | `printheaders`, `logofile`, `sheetfont`, `svgdir`, `printsvg`, `customdir`, `serialbaudrate`, `serialdevice`, `serialtype`, `ftppassword`, `ftppath`, `ftpport`, `ftpproto`, `ftpserver`, `ftpuser`, `sshprivkeyfile`, `sshpubkeyfile`, `webpassword` | with its grey row in the menu, or port 8088 |
 | judoshiai | E | `beltcolors`, `nodeipaddress`, `win_x_pos`, `win_y_pos`, `win_width`, `win_height` | not needed: the browser, or a hidden menu |
 | judotimer | B | `color`, `confirmmatch`, `displayfont`, `displaylayout`, `fullscreen`, `judogicontrol`, `language`, `namelayout`, `nodeipaddress`, `notexts`, `rules`, `showcompetitornames`, `stopippon`, `tatami` | kept for each screen |
 | judotimer | C | `adsvgfile`, `adwin_h`, `adwin_w`, `adwin_x`, `adwin_y`, `confirmsvg`, `customlayoutfile`, `soundfile`, `videoipaddress`, `videoippath`, `videoipport`, `videopassword`, `videoproxyaddress`, `videoproxyport`, `videouser` | with the grey rows |

@@ -336,7 +336,40 @@ func (h *Host) lookAtClubs() {
 
 // KeepClubs writes what is changed in clubs.txt: lines with the name of a club replace those that are there. Nothing
 // but a name is a club without an abbreviation, which is still offered while typing.
-func (h *Host) KeepClubs(changed []Club) error {
+func (h *Host) KeepClubs(changed []Club) error { return h.keepClubs(changed, "") }
+
+// MergeClubs is for a club that is spelled in two ways. The one that is left keeps an abbreviation that only the other had.
+func (h *Host) MergeClubs(by Source, from, to string) (int, []string, error) {
+	c := h.Contest()
+	if c == nil {
+		return 0, nil, Problem{"No competition is open", ""}
+	}
+	n, not, err := c.By(by).MergeClubs(from, to)
+	if err != nil {
+		return n, not, err
+	}
+	old, kept := Club{}, Club{Name: to}
+	for _, o := range h.Clubs() {
+		switch o.Name {
+		case from:
+			old = o
+		case to:
+			kept = o
+		}
+	}
+	if old.Name == "" {
+		return n, not, nil
+	}
+	if kept.Short == "" {
+		kept.Short = old.Short
+	}
+	if kept.Town == "" {
+		kept.Town = old.Town
+	}
+	return n, not, h.keepClubs([]Club{kept}, from)
+}
+
+func (h *Host) keepClubs(changed []Club, gone string) error {
 	if h.ClubFile == "" || len(changed) == 0 {
 		return nil
 	}
@@ -346,7 +379,7 @@ func (h *Host) KeepClubs(changed []Club) error {
 		h.text.Unlock()
 		return Problem{"Not saved", err.Error()}
 	}
-	list := readClubs(b)
+	list := slices.DeleteFunc(readClubs(b), func(o Club) bool { return gone != "" && o.Name == gone })
 	for _, c := range changed {
 		if c = asClub(c); c.Name == "" {
 			continue

@@ -21,6 +21,10 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
+- **Move Medal Matches** sends the finals, the bronze matches and the last match of a pool to a mat of your choice, or lets them wait.
+- **Bar Code Search** opens the competitor on the card, or the cards of a coach's competitors. The window is ready for the next card at once (D-162).
+- **The columns** in the list can be moved, and there are three for comments (D-163).
+- **The clubs are offered** while the name of one is typed (D-156).
 - **How names and clubs are written:** club, country or both, three orders of the name, and abbreviations from a file *clubs.txt*. Also weights, grades and *Pool Style 2* on the sheets. One window shows what it will look like, and it counts on every screen, on paper, on the clocks and on the web (D-155, D-157, D-158, D-161).
 - **Sheets in windows of their own**, several at once, with print and zoom. They follow the matches by themselves (D-159, D-160).
 - **Letters for the mats** (A, B, C), and *Mirror Tatami Order* for the one who sits on the other side.
@@ -37,6 +41,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### Extra
 
+- *Club list*: change abbreviations and home towns in the program, and merge a club that is spelled in two ways (D-164).
 - The clock waits for the judogi control. Only a click on *Start anyway* starts the match then, never a key (D-87).
 - Touch the name instead of scanning, in the judogi control (D-86).
 - Change competitors at the scale (D-116).

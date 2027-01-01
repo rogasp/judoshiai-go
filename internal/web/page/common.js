@@ -31,7 +31,7 @@ const ours = { sv: {
   "The number is not in this competition. The field is empty and ready for the next card.": "Numret finns inte i den här tävlingen. Rutan är tom och redo för nästa kort.",
   "The weight came from the bar code. It is saved when you press OK.": "Vikten kom från streckkoden. Den sparas när du trycker OK.", "Comment 1": "Kommentar 1", "Comment 2": "Kommentar 2", "Comment 3": "Kommentar 3",
   "Move up": "Flytta upp", "Move down": "Flytta ned", "Move match": "Flytta match", "to tatami": "Till matchområde", "delay": "Försena", "Final": "Final", "Bronze1": "Brons 1", "Bronze2": "Brons 2", "Pool's last": "Poolens sista",
-  "No move": "Flytta inte", "matches changed": "matcher ändrade", "Clubs": "Klubbar", "Club list": "Klubblista", "Abbreviation": "Förkortning", "Home town": "Hemort", "Is it the same club?": "Är det samma klubb?",
+  "No move": "Flytta inte", "matches changed": "matcher ändrade", "competitor": "tävlande", "Clubs": "Klubbar", "Club list": "Klubblista", "Abbreviation": "Förkortning", "Home town": "Hemort", "Is it the same club?": "Är det samma klubb?",
   "Merge into": "Slå ihop till", "competitors were moved from": "tävlande flyttades från", "competitor was moved from": "tävlande flyttades från", "to": "till",
   "Change abbreviations and home towns in the program instead of in a text file. Clubs with almost the same name are shown, and can be merged: a club that is spelled in two ways is not kept apart in the draw.": "Ändra förkortning och hemort direkt i programmet i stället för i en textfil. Klubbar med nästan samma namn visas och kan slås ihop: en klubb som är stavad på två sätt hålls inte isär i lottningen.",
   "There are no clubs yet.": "Det finns inga klubbar än.",

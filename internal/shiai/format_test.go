@@ -84,3 +84,24 @@ func TestClubFile(t *testing.T) {
 		t.Error("written")
 	}
 }
+
+func TestMergeClubs(t *testing.T) {
+	h := newHost(t, t.TempDir())
+	h.ClubFile = filepath.Join(t.TempDir(), "clubs.txt")
+	ok(t, os.WriteFile(h.ClubFile, []byte("Testin Judo=TJ>Testby\nTesting Judo=>Old\n"), 0o600))
+	h.Rewrite()
+	ok(t, h.New("Cup", 2))
+	for _, club := range []string{"Testin Judo", "Testing Judo", "Testing Judo", "Another"} {
+		_, err := h.Contest().Add(Edit{Last: text("Mäki"), Club: text(club)})
+		ok(t, err)
+	}
+	if _, _, err := h.MergeClubs(Source{}, "Testin Judo", " "); err == nil {
+		t.Error("merged into nothing")
+	}
+	n, not, err := h.MergeClubs(Source{}, "Testin Judo", "Testing Judo")
+	ok(t, err)
+	want := []KnownClub{{Club{"Another", "", ""}, 1, false}, {Club{"Testing Judo", "TJ", "Old"}, 3, true}}
+	if got := h.Known(); n != 1 || len(not) != 0 || !reflect.DeepEqual(got, want) {
+		t.Errorf("%d %v %+v", n, not, got)
+	}
+}

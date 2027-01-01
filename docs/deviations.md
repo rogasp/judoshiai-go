@@ -154,6 +154,9 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-159 | Main program | A sheet is larger only while the wheel is turned with the button down, and small again after | + and − make it larger and smaller in the window of the sheet, and it stays | touch | 2027-01-01 |
 | D-160 | Main program | The window of a sheet is a window of the program | It is a window of the browser, or a tab on a phone or tablet, with the same picture as on paper. When the browser does not allow one, the sheet is shown on the tab Sheets | browser | 2027-01-01 |
 | D-161 | Main program | *Use Belt Colors* can be ticked, but changes nothing | It is not in the menu | fault | 2027-01-01 |
+| D-162 | Main program | *Bar Code Search* says nothing when nobody has the number. Its window is open all the time beside the others | It says so. The window comes back, empty and ready, when that of the competitor is closed. A weight that came with the code is marked, and is saved with OK as in the original | browser | 2027-01-01 |
+| D-163 | Main program | The order of the columns is changed by dragging the headings. *Show* is a menu in the menu | Headings can be dragged with a mouse. *Show* is a window, where arrows move a column too | touch | 2027-01-01 |
+| D-164 | Main program | Abbreviations and home towns are written in *clubs.txt* by hand | Also a list of the clubs with how many each has, where both can be changed, and where clubs with almost the same name can be merged | toggle: Club list | 2027-01-01 |
 
 ## Changes
 
@@ -161,6 +164,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-162 to D-164 new: *Bar Code Search*, the columns and the list of clubs. *Move Medal Matches* was laid beside the original
+  with three choices in two competitions, and every match is where the original put it.
 - D-155 to D-161 new: club text, name format, the look of sheets, letters for the mats, *clubs.txt* and sheets in windows of
   their own. 952 web pages with results in seven combinations were laid beside those of JudoShiai and are the same, and the
   sheets beside its own pictures.

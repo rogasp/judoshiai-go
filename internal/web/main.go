@@ -392,8 +392,29 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		return nil, nil
 	}))
+	// Where the medal matches go. What was chosen is there the next time.
+	set("medals", postFrom(1024, func(q *http.Request, r struct{ List [4]shiai.Medal }) (any, error) {
+		c := o.Main.Contest()
+		if c == nil {
+			return nil, errClosed
+		}
+		if err := c.By(source(q)).MoveMedals(r.List); err != nil {
+			return nil, err
+		}
+		return nil, o.Host.Change(func(s *weigh.Settings) error {
+			s.Main.Format.Medals = r.List
+			return nil
+		})
+	}))
 	// The clubs to choose from while typing: those in clubs.txt and those of the competition.
 	get("clubs", func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]any{"list": o.Main.Known()}) })
+	set("clubs", postFrom(1<<16, func(_ *http.Request, r struct{ List []shiai.Club }) (any, error) {
+		return nil, o.Main.KeepClubs(r.List)
+	}))
+	set("merge", postFrom(1024, func(q *http.Request, r struct{ From, To string }) (any, error) {
+		n, not, err := o.Main.MergeClubs(source(q), r.From, r.To)
+		return many{n, not}, err
+	}))
 	set("properties", contest(o, func(c *shiai.Contest, r struct {
 		System *int
 		Set    map[string]string

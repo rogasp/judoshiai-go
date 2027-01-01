@@ -578,6 +578,27 @@ func (c *Contest) Move(list []int32, to string) (int, []string, error) {
 	return c.each(chosen(list), func(p *Person) error { return c.place(p, to) })
 }
 
+// MergeClubs gives everyone in a club the name of another one: a club spelled in two ways is two clubs in the draw.
+func (c *Contest) MergeClubs(from, to string) (int, []string, error) {
+	if to = strings.TrimSpace(clean(to, 100)); to == "" || from == "" || from == to {
+		return 0, nil, Problem{"Not a value that can be used", to}
+	}
+	var who []int32
+	n, not, err := c.each(func(p Person) bool { return here(p) && p.Club == from }, func(p *Person) error {
+		p.Club = to
+		who = append(who, p.Index)
+		return nil
+	})
+	if err == nil {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		for _, i := range who {
+			c.tellName(i)
+		}
+	}
+	return n, not, err
+}
+
 // Remove takes athletes away. They can be restored.
 func (c *Contest) Remove(list []int32) (int, []string, error) {
 	return c.logged("Competitors removed")(c.each(chosen(list), c.remove))
