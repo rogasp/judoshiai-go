@@ -18,7 +18,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
 | JudoShiai | 72 | 46 | 68 | 16 | 13 | 215 |
-| The file .shi | 0 | 14 | 42 | 8 | 2 | 66 |
+| The file .shi | 8 | 14 | 42 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
 | JudoWeight | 2 | 9 | 5 | 1 | 1 | 18 |
@@ -26,34 +26,81 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Network | 7 | 7 | 42 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **82** | **190** | **200** | **52** | **39** | **563** |
+| **All** | **90** | **190** | **200** | **44** | **39** | **563** |
 
 ## Faults found
 
-The first four were run in JudoShiai 4.4.2 in a container and in our code, with the same made-up competition: three pools
-where every match is fought.
+Found when the two were laid side by side, and corrected on the same day but for F-3.
 
-- **F-1. Older files count other points in a pool.** Older versions wrote the points for a win as a choice, such as
-  `UsePts_10_7_5_1`. 4.4.2 turns that into `IpponValue` 20, `WazaariValue` 14 and `YukoValue` 10 when it opens the file. Ours
-  finds no such value and counts 200, 20 and 2. *Seen:* in a pool of five, two athletes had three wins each. The one with
-  three waza-ari won in the original (42 points to 40), the one with an ippon and two yuko in ours (204 to 60). Another winner.
-  The same function also fills in a property that is there but empty. Ours reads that as 0. *Seen:* three athletes in a circle with
-  the same wins and points, and the three `Resolve3WayTies...` empty: the original took the shortest time (20, 19, 18), ours did not (19, 20, 18).
-  Whether real files have such empty ones is not known. `judoshiai/properties.c`, `reset_props_1`; `internal/shiai/rules.go`, `info`.
-- **F-2. *Medal only if a contest was won*, as an exception for one age group, is not followed.** The list of such exceptions
-  in `internal/shiai/pool.go` (`forGroup`) lacks it, and `internal/shiai/print.go` (`counts`) asks for the whole competition only.
-  *Seen:* with the exception on, the original leaves out the last one in the pool, without a win. Ours gives the fifth place.
-  For the whole competition the rule works.
-- **F-3. The same rule together with *Two pool bronzes*.** In the web pages and files with the results the original then gives
-  the first four their places, with or without a win. *Seen:* in a pool of four the last one was third in the original, and not in the list in
-  ours. In a pool of three the third one was missing in ours too. The original is not of one mind: its medal sheet asks for a win. Following it
-  or declaring a deviation is a choice to make.
-- **F-4. "Three matches for two" in older files.** 4.4.2 turns such a category into the system Best of 3 when it opens the file, and
-  turns the rule off. Ours leaves it as a pool with three matches. *Seen* in the file. The places were the same in the one case that was run.
-  How the sheets differ was not looked at.
-- **F-5. Suspected, from the code only: the medal sheet after a double hansoku-make or a walkover.** In pools and Best of 3
-  the original gives two silvers, or no medal, by how the matches ended (`judoshiai/util.c`, `get_medal_winners`). Ours never looks at
-  how a match ended for this. Not run.
+- **F-1. Older files counted other points in a pool. Corrected 2027-01-01.** Older versions wrote the points for a win as a
+  choice, such as `UsePts_10_7_5_1`. 4.4.2 turns that into `IpponValue` 20, `WazaariValue` 14 and `YukoValue` 10 when it opens the
+  file, fills in every setting that is missing or empty, and writes all of them to the file at once. Ours now does the same,
+  each time a competition is opened (`internal/shiai/complete.go`). In the Finnish system the choice *IJF points* (20, 2, 0) is
+  filled in first and then goes before the others, as in the original. An empty line in the table of default systems is for
+  everybody in the original, and the country then decides. Ours went on to the next line. That is corrected too.
+- **F-2. *Medal only if a contest was won*, as an exception for one age group, was not followed. Corrected 2027-01-01.** The
+  lists of results now follow the exception. The medal sheet does not, in either program: it asks for the whole
+  competition only. Of two exceptions for the same rule only the first counts, as in the original.
+- **F-3. The same rule together with *Two pool bronzes*. A choice to make.** The lists of results are as they were. The medal sheet
+  follows the original since F-5. See the table below.
+- **F-4. "Three matches for two" in older files. Corrected 2027-01-01.** When the file is opened, a drawn category with two gets the system
+  Best of 3 and the rule is turned off, as in 4.4.2. Categories that are not drawn, and exceptions for an age group, are left as they are.
+  If such a category had been drawn with one match, both programs wait for two more that are not there.
+- **F-5. The medal sheet after a double hansoku-make or a walkover. Run 2027-01-01, corrected.** In pools and Best of 3 it is now worked out
+  as in the original, with three who share a medal and the fifth row. Two things there are faults in the original and are not copied: D-91
+  and D-92. The original also has special rules for codes that no window can give a match (24 to 26, double hansoku-make and
+  no-show), so an organiser never meets them.
+
+Found in the same runs and corrected: the last page of *Double Pool 2* lacked the points of the one who lost when *Keep losers' points* is on,
+the third place twice with *Two pool bronzes*, and the crosses in the Canadian system. A sheet lacked the "?" for an athlete without a grade.
+After a match where nobody was left to lose, one who came fifth was missing. The place "2" twice was missing when both were out in some finals.
+A rest that the original forgets for some athletes was found too: D-95.
+
+### F-3: what the original shows
+
+*Medal only if a contest was won* and *Two pool bronzes* are both on for the whole competition, and the last one in the pool has no win.
+Seen in JudoShiai 4.4.2.
+
+| The one without a win | Lists of results, paper and web | The sheet, paper and web | Medal sheet | File of the matches (CSV) |
+| --- | --- | --- | --- | --- |
+| Pool of 2, last | **2nd** | 2nd | no medal | no places at all |
+| Best of 3, last | **2nd** | 2nd | no medal | no places at all |
+| Pool of 3, last | **3rd** | 3rd | bronze | no places at all |
+| Pool of 4, last | **3rd** | 3rd | no medal | no places at all |
+| Pool of 5, last | not in the list | 5th | no medal | no places at all |
+
+In ours everything is the same but the first column in bold: there the one without a win is not in the list. With only
+*Medal only if a contest was won* on, the original leaves them out of the list too, in every size. Both programs then agree.
+
+Until the choice is made, ours does not agree with itself in one case: the last one in a pool of 3 has a bronze on the medal sheet, as in
+the original, and is not in the list of results. Before 2027-01-01 ours gave no bronze there either.
+
+The choice: **(a)** as the original, so that the list has the first four with or without a win, or **(b)** as now, without them, with a number in
+deviations.md. With (b) the bronze in a pool of 3 has to be decided too.
+
+### How F-1 to F-5 were looked for
+
+Made-up competitions were opened, drawn, fought and printed by JudoShiai 4.4.2 itself in a container, and then again by our code with the same random
+numbers. The files as opened, every match after every result, the lists of results, the medal sheets and every page of every sheet were
+compared. There were 420 competitions with 12,261 categories and about 150,000 results. 418 were compared to the end, and nothing is left
+that is not explained. In the other two the next match became another one because of D-95, and they were compared up to there only.
+Six of them are in the repository and run with the other tests (TestManyAsRecorded).
+
+- Each of these was missing, empty, 0 and 1, by chance, in all 14 drawing systems: three matches for two, medal only after a win, seeded to fixed
+  places, seeded without byes, first places only, one point for golden score, the rules of 2017, 2018 and 2025, points carried forward in Double Pool 2, two pool bronzes, the three ways to
+  part three who are equal, tie-breaker, matches mixed in rounds, switched gis, the second set of points, and losers' points.
+- The six old choices of points, and the eight values of now: set, missing, empty and a mix.
+- The table of default systems: of the country, missing, empty, mixed, or from another country.
+- Up to four exceptions for age groups, also the same rule twice.
+- Categories: pools of 2 to 7, Best of 3, pairs drawn beforehand with one or three matches, all double and quadruple pools, and
+  knockouts with up to 70.
+- Forms of knockout, by the number of the table in the file: for 8 and for 16 all of 0 to 16. For 32 all but 6 (Spanish double). For 64 only 0, 1, 4, 7, 9
+  and 11: *Double Repechage*, Swedish double, *No Repechage*, Spanish double repechage, *Modified* and *Double Lost*. For 128 only 0 and 7.
+- One to four mats, and rests of 0, 60 and 180 seconds.
+- Results by clock and by points, both out, hansoku-make on an athlete, every code for how a match ended, and competitions that were not finished.
+
+Not compared: other forms of knockout for 32, 64 and 128 than those above, team events, systems of one's own, the settings that are only for teams, the look of anything but the text on a sheet, and results that
+are changed after the next match is fought. Only the differences with a number in [deviations.md](deviations.md) (D-44, D-53, D-54, D-65, D-78 and D-91 to D-96) and F-3 are left out of the comparison.
 
 A mat with a match in a team event or a system of one's own gets no matches at all in ours, for clocks and boards,
 until that match is fought or moved. That is known, but an organiser with one such category feels it on the whole mat.
@@ -83,13 +130,13 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 - Languages: that the same ones are there. Not every text.
 - No real file with a team event or a system of one's own was run. One was made by hand, without the original, and opened in ours. Opening, *Draw All*,
   *Create Categories*, *Remove Empty* and a result in another category on the same mat left every such row, and a table we do not know, as they were.
-  *Place to 3 Tatamis* gave the member categories a mat, as the code of the original seems to do too. *Remove Drawing* takes away the matches of a system of one's own, and ours cannot draw it again.
+  *Place to 3 Tatamis* gave the member categories a mat, as the code of the original seems to do too. *Remove Drawing* took away the matches of a system of one's own, which ours cannot draw again. It now says no: D-90.
 - The fields in the windows were not listed one by one. They are judged with the window they are in.
 - Small things GTK does by itself: how a list scrolls, focus and the like.
 
 ## Deviations
 
-All 78 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80.
+All 85 in deviations.md have a mark in the code. Those that are not named in a row are our own additions, or faults of the original put right that are no item of their own: D-01, D-02, D-03, D-04, D-08, D-09, D-10, D-11, D-13, D-14, D-15, D-16, D-17, D-18, D-23, D-25, D-26, D-30, D-34, D-36, D-37, D-40, D-41, D-44, D-45, D-46, D-47, D-48, D-49, D-50, D-51, D-53, D-54, D-55, D-59, D-61, D-64, D-69, D-74, D-75, D-76, D-78, D-80, D-93, D-94, D-96.
 
 
 ## JudoShiai
@@ -184,7 +231,7 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Category properties: Layout of the clock for an age group | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. The clock can have a layout of its own for each group |
 | Category properties: Four exceptions from the rules | `judoshiai/set-categories.c:1205` | Category Properties | `internal/web/page/main.js:469` | The table can be seen and reset, not changed. Followed from the file, see CatOpts |
 | System: Custom | `judoshiai/judoshiai.h:161` | Supported Competition Systems | `internal/shiai/rules.go:478` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
-| Team events as a whole | `judoshiai/match-data.c:3387` | Team Events | `internal/shiai/pool.go:244` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
+| Team events as a whole | `judoshiai/match-data.c:3387` | Team Events | `internal/shiai/pool.go:250` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
 | Own template for the cards, with bar code and QR code | `judoshiai/print.c:33` | Accreditation Card Customization |  | Ours has the standard card |
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
 | Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
@@ -228,12 +275,12 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Row menu: Move Competitors to Category | `judoshiai/popup-menu.c:723` |  | `internal/web/page/main.js:541` | Ours refuses when the category is drawn, U-01 |
 | Row menu: Move Competitors Here | `judoshiai/popup-menu.c:748` |  | `internal/web/page/main.js:542` | As above |
 | Row menu: Draw and Print Selected | `judoshiai/popup-menu.c:766` |  | `internal/web/page/main.js:543` |  |
-| Row menu: Remove Drawing | `judoshiai/popup-menu.c:782` |  | `internal/shiai/draw.go:453` | Read side by side |
+| Row menu: Remove Drawing | `judoshiai/popup-menu.c:782` |  | `internal/shiai/draw.go:461` | Read side by side. Says no for team events and systems of one's own: D-90 |
 | Row menu: Remove Competitors | `judoshiai/popup-menu.c:803` |  | `internal/shiai/contest.go:525` |  |
 | Row menu: Show Sheet | `judoshiai/popup-menu.c:812` |  | `internal/web/page/main.js:546` | In the tab, U-03 |
-| Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | Ordinary ones were laid beside the original by eye; D-65. Double hansoku-make: suspected difference F-5 |
-| Category properties: Reset to Defaults | `judoshiai/set-categories.c:1225` | Category Properties | `internal/shiai/contest.go:797` | TestReset |
-| Who gets a place in the results | `judoshiai/write-results.c:416` |  | `internal/shiai/print.go:642` | Differs in two cases: F-2 and F-3 |
+| Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | The names and medals are compared in TestManyAsRecorded, the look by eye; D-65, D-91, D-92. F-5, corrected |
+| Category properties: Reset to Defaults | `judoshiai/set-categories.c:1225` | Category Properties | `internal/shiai/contest.go:798` | TestReset |
+| Who gets a place in the results | `judoshiai/write-results.c:416` |  | `internal/shiai/medals.go` | TestManyAsRecorded. Differs in one case, which waits for a choice: F-3 |
 | Schedule on paper | `judoshiai/print.c:1614` |  | `internal/shiai/schedule.go:4` | D-67 |
 | Statistics in the results | `judoshiai/write-results.c:41` | Online Results | `internal/shiai/site.go:164` | Part of the 557 files. Which columns are chosen in the tab Statistics, not built |
 | Row menu: Expand All and Collapse All | `judoshiai/popup-menu.c:707` |  | `internal/web/page/main.js:540` |  |
@@ -274,46 +321,46 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 | Row menu: Print Selected Weigh-in Sheets | `judoshiai/popup-menu.c:829` |  | `internal/web/page/main.js:547` | Laid beside the original by eye; D-66 |
 | Row menu: Print Selected Accreditation Cards | `judoshiai/popup-menu.c:840` |  | `internal/web/page/main.js:548` | Laid beside the original by eye |
 | Row menu: Move Matches | `judoshiai/popup-menu.c:268` |  | `internal/shiai/hand.go:227` | TestByHandAsRecorded, TestMoveRounds |
-| Country rules: International | `judoshiai/judoshiai.h:556` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Finnish | `judoshiai/judoshiai.h:557` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Swedish | `judoshiai/judoshiai.h:558` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Estonian | `judoshiai/judoshiai.h:559` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Spanish | `judoshiai/judoshiai.h:560` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Norwegian | `judoshiai/judoshiai.h:561` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: British | `judoshiai/judoshiai.h:562` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Australian | `judoshiai/judoshiai.h:563` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Danish | `judoshiai/judoshiai.h:564` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Polish | `judoshiai/judoshiai.h:565` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Slovakian | `judoshiai/judoshiai.h:566` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Ukrainian | `judoshiai/judoshiai.h:567` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: German | `judoshiai/judoshiai.h:568` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| Country rules: Canadian | `judoshiai/judoshiai.h:569` | Supported Competition Systems | `internal/shiai/rules.go:424` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
-| System: Pool | `judoshiai/judoshiai.h:139` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| System: Double pool | `judoshiai/judoshiai.h:140` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| System: Double pool 2 | `judoshiai/judoshiai.h:154` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| System: Double pool 3 | `judoshiai/judoshiai.h:160` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| System: Quad pool | `judoshiai/judoshiai.h:147` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| System: Best of 3 | `judoshiai/judoshiai.h:157` | Supported Competition Systems | `internal/shiai/rules.go:340` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
-| Knockout: Double Repechage (Finnish) | `judoshiai/judoshiai.h:141` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Swe Dubbelt Återkval | `judoshiai/judoshiai.h:116` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Swe Direkt Återkval | `judoshiai/judoshiai.h:117` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Est D Klass | `judoshiai/judoshiai.h:118` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: No Repechage | `judoshiai/judoshiai.h:119` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Swe Enkelt Återkval | `judoshiai/judoshiai.h:120` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Esp Doble Perdida | `judoshiai/judoshiai.h:121` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Esp Repesca Doble | `judoshiai/judoshiai.h:123` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Esp Repesca Simple | `judoshiai/judoshiai.h:124` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Modified Double Elimination | `judoshiai/judoshiai.h:125` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Double Repechage One Bronze | `judoshiai/judoshiai.h:126` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Double Lost | `judoshiai/judoshiai.h:127` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Gbr Knock Out | `judoshiai/judoshiai.h:128` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Den Double Elimination | `judoshiai/judoshiai.h:129` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Est D Klass One Bronze | `judoshiai/judoshiai.h:130` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Ger Repechage | `judoshiai/judoshiai.h:131` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
-| Knockout: Cdn Mod Dbl Elimination | `judoshiai/judoshiai.h:132` | Supported Competition Systems | `internal/shiai/rules.go:334` | TestGoesOnTheSame |
+| Country rules: International | `judoshiai/judoshiai.h:556` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Finnish | `judoshiai/judoshiai.h:557` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Swedish | `judoshiai/judoshiai.h:558` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Estonian | `judoshiai/judoshiai.h:559` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Spanish | `judoshiai/judoshiai.h:560` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Norwegian | `judoshiai/judoshiai.h:561` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: British | `judoshiai/judoshiai.h:562` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Australian | `judoshiai/judoshiai.h:563` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Danish | `judoshiai/judoshiai.h:564` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Polish | `judoshiai/judoshiai.h:565` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Slovakian | `judoshiai/judoshiai.h:566` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Ukrainian | `judoshiai/judoshiai.h:567` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: German | `judoshiai/judoshiai.h:568` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| Country rules: Canadian | `judoshiai/judoshiai.h:569` | Supported Competition Systems | `internal/shiai/rules.go:425` | The values were compared in the lab, from every system to every other; TestReset keeps some of them |
+| System: Pool | `judoshiai/judoshiai.h:139` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| System: Double pool | `judoshiai/judoshiai.h:140` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| System: Double pool 2 | `judoshiai/judoshiai.h:154` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| System: Double pool 3 | `judoshiai/judoshiai.h:160` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| System: Quad pool | `judoshiai/judoshiai.h:147` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| System: Best of 3 | `judoshiai/judoshiai.h:157` | Supported Competition Systems | `internal/shiai/rules.go:341` | TestGoesOnTheSame, TestPlacesAsJudoShiai |
+| Knockout: Double Repechage (Finnish) | `judoshiai/judoshiai.h:141` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Swe Dubbelt Återkval | `judoshiai/judoshiai.h:116` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Swe Direkt Återkval | `judoshiai/judoshiai.h:117` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Est D Klass | `judoshiai/judoshiai.h:118` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: No Repechage | `judoshiai/judoshiai.h:119` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Swe Enkelt Återkval | `judoshiai/judoshiai.h:120` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Esp Doble Perdida | `judoshiai/judoshiai.h:121` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Esp Repesca Doble | `judoshiai/judoshiai.h:123` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Esp Repesca Simple | `judoshiai/judoshiai.h:124` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Modified Double Elimination | `judoshiai/judoshiai.h:125` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Double Repechage One Bronze | `judoshiai/judoshiai.h:126` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Double Lost | `judoshiai/judoshiai.h:127` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Gbr Knock Out | `judoshiai/judoshiai.h:128` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Den Double Elimination | `judoshiai/judoshiai.h:129` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Est D Klass One Bronze | `judoshiai/judoshiai.h:130` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Ger Repechage | `judoshiai/judoshiai.h:131` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
+| Knockout: Cdn Mod Dbl Elimination | `judoshiai/judoshiai.h:132` | Supported Competition Systems | `internal/shiai/rules.go:335` | TestGoesOnTheSame |
 | How the draw is made: seeds, clubs, countries | `judoshiai/drawing.c:296` | Draw Algorithm | `internal/shiai/draw.go:60` | TestDrawsTheSame, TestDrawsAsJudoShiai; D-52 |
 | The order of the matches and the next match | `judoshiai/db-matches.c:1420` |  | `internal/shiai/desk.go:193` | TestAsRecorded |
-| Places in pools, with ties | `judoshiai/matches.c:666` |  | `internal/shiai/pool.go:423` | TestPlacesAsJudoShiai |
+| Places in pools, with ties | `judoshiai/matches.c:666` |  | `internal/shiai/pool.go:429` | TestPlacesAsJudoShiai |
 | Place to n tatamis | `judoshiai/menus.c:281` | New Category | `internal/shiai/desk.go:425` | TestPlacedAsJudoShiai |
 | Web pages of the results, and the files for other programs | `judoshiai/write-results.c:113` | Online Results | `internal/shiai/site.go:164` | 557 files the same |
 
@@ -338,84 +385,84 @@ All 78 in deviations.md have a mark in the code. Those that are not named in a r
 ## The file .shi
 
 
-### The file .shi: D, missing, not known before (8)
-
-| Item | Original | Handbook | Ours | Note |
-| --- | --- | --- | --- | --- |
-| Fills in the properties an older file lacks | `judoshiai/db.c:457` |  | `internal/shiai/rules.go:438` | Ours uses the values of the country without writing them. Not the same for the older points, nor for a property that is there but empty: F-1 |
-| Turns "three matches for two" into Best of 3 | `judoshiai/db.c:585` |  |  | F-4 |
-| Property UseIjfPoints | `judoshiai/properties.c:422` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-| Property UsePts_100_10_1_h | `judoshiai/properties.c:430` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-| Property UsePts_10_7_5_1 | `judoshiai/properties.c:438` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-| Property UsePts_10_1_h | `judoshiai/properties.c:446` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-| Property UsePts_10_3_1 | `judoshiai/properties.c:454` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-| Property UsePts_10_5_1 | `judoshiai/properties.c:462` |  |  | Points for a win as older versions wrote them. The original turns them into the new ones when it opens the file. Ours counts with other points: F-1 |
-
 ### The file .shi: C, not built, known (42)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Custom systems stored in the file | `judoshiai/custom-category.c:688` |  |  | Ours never writes to tables it does not know, so they stay |
-| Property three_matches_for_two | `judoshiai/properties.c:198` |  | `internal/shiai/pool.go:57` | Followed, but not turned into Best of 3 as the original does when it opens the file: F-4. No window |
-| Property WinNeededForMedal | `judoshiai/properties.c:206` |  | `internal/shiai/print.go:646` | Followed when it is in the file, but there is no window for changing it. F-2, F-3 |
-| Property SeededToFixedPlaces | `judoshiai/properties.c:212` |  | `internal/shiai/pool.go:57` | Followed when it is in the file, but there is no window for changing it |
+| Property three_matches_for_two | `judoshiai/properties.c:198` |  | `internal/shiai/pool.go:62` | Followed, and turned into Best of 3 when the file is opened, as in the original. No window |
+| Property WinNeededForMedal | `judoshiai/properties.c:206` |  | `internal/shiai/medals.go` | Followed when it is in the file, but there is no window for changing it. F-3 |
+| Property SeededToFixedPlaces | `judoshiai/properties.c:212` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
 | Property SeededDontGetAutomaticByes | `judoshiai/properties.c:218` |  | `internal/shiai/draw.go:388` | Followed when it is in the file, but there is no window for changing it |
-| Property UseFirstPlacesOnly | `judoshiai/properties.c:224` |  | `internal/shiai/pool.go:57` | Followed when it is in the file, but there is no window for changing it |
-| Property GoldenScoreWinGives1Point | `judoshiai/properties.c:237` |  | `internal/shiai/pool.go:57` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2017 | `judoshiai/properties.c:243` |  | `internal/shiai/pool.go:57` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2018 | `judoshiai/properties.c:250` |  | `internal/shiai/pool.go:57` | Followed when it is in the file, but there is no window for changing it |
-| Property Rules2025 | `judoshiai/properties.c:257` |  | `internal/shiai/pool.go:58` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat1 | `judoshiai/properties.c:264` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat2 | `judoshiai/properties.c:271` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat3 | `judoshiai/properties.c:278` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat4 | `judoshiai/properties.c:285` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat5 | `judoshiai/properties.c:292` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DefaultCat6 | `judoshiai/properties.c:299` |  | `internal/shiai/rules.go:427` | Followed when it is in the file, but there is no window for changing it |
-| Property DPool2CarriedForwardPoints | `judoshiai/properties.c:306` |  | `internal/shiai/pool.go:58` | Followed when it is in the file, but there is no window for changing it |
-| Property TwoPoolBronzes | `judoshiai/properties.c:312` |  | `internal/shiai/pool.go:58` | Followed when it is in the file, but there is no window for changing it. Together with the medal rule: F-3 |
-| Property Resolve3WayTiesByScoreType | `judoshiai/properties.c:318` |  | `internal/shiai/pool.go:453` | Followed when it is in the file, but there is no window for changing it |
-| Property Resolve3WayTiesByTime | `judoshiai/properties.c:324` |  | `internal/shiai/pool.go:454` | Followed when it is in the file, but there is no window for changing it |
-| Property Resolve3WayTiesByWeights | `judoshiai/properties.c:330` |  | `internal/shiai/pool.go:455` | Followed when it is in the file, but there is no window for changing it |
+| Property UseFirstPlacesOnly | `judoshiai/properties.c:224` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
+| Property GoldenScoreWinGives1Point | `judoshiai/properties.c:237` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
+| Property Rules2017 | `judoshiai/properties.c:243` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
+| Property Rules2018 | `judoshiai/properties.c:250` |  | `internal/shiai/pool.go:62` | Followed when it is in the file, but there is no window for changing it |
+| Property Rules2025 | `judoshiai/properties.c:257` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat1 | `judoshiai/properties.c:264` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat2 | `judoshiai/properties.c:271` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat3 | `judoshiai/properties.c:278` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat4 | `judoshiai/properties.c:285` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat5 | `judoshiai/properties.c:292` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DefaultCat6 | `judoshiai/properties.c:299` |  | `internal/shiai/rules.go:425` | Followed when it is in the file, but there is no window for changing it |
+| Property DPool2CarriedForwardPoints | `judoshiai/properties.c:306` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
+| Property TwoPoolBronzes | `judoshiai/properties.c:312` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it. Together with the medal rule: F-3 |
+| Property Resolve3WayTiesByScoreType | `judoshiai/properties.c:318` |  | `internal/shiai/pool.go:459` | Followed when it is in the file, but there is no window for changing it |
+| Property Resolve3WayTiesByTime | `judoshiai/properties.c:324` |  | `internal/shiai/pool.go:460` | Followed when it is in the file, but there is no window for changing it |
+| Property Resolve3WayTiesByWeights | `judoshiai/properties.c:330` |  | `internal/shiai/pool.go:461` | Followed when it is in the file, but there is no window for changing it |
 | Property TieBreakerDetected | `judoshiai/properties.c:336` |  | `internal/shiai/day.go:273` | Followed when it is in the file, but there is no window for changing it |
 | Property MixPoolMatchesIntoRounds | `judoshiai/properties.c:342` |  | `internal/shiai/desk.go:285` | Followed when it is in the file, but there is no window for changing it |
-| Property SwitchGis | `judoshiai/properties.c:348` |  | `internal/shiai/pool.go:195` | Followed when it is in the file, but there is no window for changing it |
-| Property GradeNames | `judoshiai/properties.c:354` |  | `internal/shiai/contest.go:919` | Followed when it is in the file, but there is no window for changing it |
-| Property CatOpts | `judoshiai/properties.c:361` |  | `internal/shiai/pool.go:66` | Exceptions for an age group. Followed, except *Medal only if a contest was won*: F-2. No window for changing it |
-| Property UseConf2 | `judoshiai/properties.c:368` |  | `internal/shiai/pool.go:58` | Followed when it is in the file, but there is no window for changing it |
-| Property IpponValue | `judoshiai/properties.c:374` |  | `internal/shiai/pool.go:124` | Followed when it is in the file, but there is no window for changing it |
-| Property WazaariValue | `judoshiai/properties.c:380` |  | `internal/shiai/pool.go:126` | Followed when it is in the file, but there is no window for changing it |
-| Property YukoValue | `judoshiai/properties.c:386` |  | `internal/shiai/pool.go:129` | Followed when it is in the file, but there is no window for changing it |
-| Property HanteiValue | `judoshiai/properties.c:392` |  | `internal/shiai/pool.go:134` | Followed when it is in the file, but there is no window for changing it |
-| Property IpponValue2 | `judoshiai/properties.c:398` |  | `internal/shiai/pool.go:124` | Followed when it is in the file, but there is no window for changing it |
-| Property WazaariValue2 | `judoshiai/properties.c:404` |  | `internal/shiai/pool.go:126` | Followed when it is in the file, but there is no window for changing it |
-| Property YukoValue2 | `judoshiai/properties.c:410` |  | `internal/shiai/pool.go:129` | Followed when it is in the file, but there is no window for changing it |
-| Property HanteiValue2 | `judoshiai/properties.c:416` |  | `internal/shiai/pool.go:134` | Followed when it is in the file, but there is no window for changing it |
+| Property SwitchGis | `judoshiai/properties.c:348` |  | `internal/shiai/pool.go:201` | Followed when it is in the file, but there is no window for changing it |
+| Property GradeNames | `judoshiai/properties.c:354` |  | `internal/shiai/contest.go:920` | Followed when it is in the file, but there is no window for changing it |
+| Property CatOpts | `judoshiai/properties.c:361` |  | `internal/shiai/pool.go:71` | Exceptions for an age group. Followed. No window for changing it |
+| Property UseConf2 | `judoshiai/properties.c:368` |  | `internal/shiai/pool.go:63` | Followed when it is in the file, but there is no window for changing it |
+| Property IpponValue | `judoshiai/properties.c:374` |  | `internal/shiai/pool.go:130` | Followed when it is in the file, but there is no window for changing it |
+| Property WazaariValue | `judoshiai/properties.c:380` |  | `internal/shiai/pool.go:132` | Followed when it is in the file, but there is no window for changing it |
+| Property YukoValue | `judoshiai/properties.c:386` |  | `internal/shiai/pool.go:135` | Followed when it is in the file, but there is no window for changing it |
+| Property HanteiValue | `judoshiai/properties.c:392` |  | `internal/shiai/pool.go:140` | Followed when it is in the file, but there is no window for changing it |
+| Property IpponValue2 | `judoshiai/properties.c:398` |  | `internal/shiai/pool.go:130` | Followed when it is in the file, but there is no window for changing it |
+| Property WazaariValue2 | `judoshiai/properties.c:404` |  | `internal/shiai/pool.go:132` | Followed when it is in the file, but there is no window for changing it |
+| Property YukoValue2 | `judoshiai/properties.c:410` |  | `internal/shiai/pool.go:135` | Followed when it is in the file, but there is no window for changing it |
+| Property HanteiValue2 | `judoshiai/properties.c:416` |  | `internal/shiai/pool.go:140` | Followed when it is in the file, but there is no window for changing it |
 | Property ExtraMatchInTeamsPointsTie | `judoshiai/properties.c:470` |  |  | Team events |
 | Property IgnorePointsInTeamEvent | `judoshiai/properties.c:476` |  |  | Team events |
 | Property SkipUnnecessaryMatches | `judoshiai/properties.c:482` |  |  | Team events |
 | Property ExtraMatchGoldenScore | `judoshiai/properties.c:490` |  |  | Team events |
 | Property ExtraMatchIfOneCompMissing | `judoshiai/properties.c:497` |  |  | Team events |
 | Property Colors | `judoshiai/properties.c:505` |  |  | Kept in the file, not used and cannot be changed |
-| Property KeepLosersPoints | `judoshiai/properties.c:512` |  | `internal/shiai/pool.go:315` | Followed when it is in the file, but there is no window for changing it |
+| Property KeepLosersPoints | `judoshiai/properties.c:512` |  | `internal/shiai/pool.go:321` | Followed when it is in the file, but there is no window for changing it |
 
 ### The file .shi: B, built, compared with the code (14)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
-| Makes a new file with the five tables | `judoshiai/db.c:599` |  | `internal/shiai/file.go:143` | D-42 |
-| Gives an older file the columns it lacks | `judoshiai/db.c:538` |  | `internal/shiai/file.go:135` | TestOldFile |
+| Makes a new file with the five tables | `judoshiai/db.c:599` |  | `internal/shiai/file.go:150` | D-42 |
+| Gives an older file the columns it lacks | `judoshiai/db.c:538` |  | `internal/shiai/file.go:138` | TestOldFile |
 | Property Competition | `judoshiai/properties.c:158` |  | `internal/shiai/print.go:110` |  |
 | Property Date | `judoshiai/properties.c:165` |  | `internal/shiai/print.go:110` |  |
 | Property DateFormat | `judoshiai/properties.c:170` |  | `internal/shiai/given.go:183` | Read, and the first one is written; cannot be chosen in our window |
 | Property Place | `judoshiai/properties.c:175` |  | `internal/shiai/print.go:111` |  |
 | Property Time | `judoshiai/properties.c:180` |  | `internal/shiai/print.go:76` |  |
-| Property NumTatamis | `judoshiai/properties.c:185` |  | `internal/shiai/contest.go:709` |  |
+| Property NumTatamis | `judoshiai/properties.c:185` |  | `internal/shiai/contest.go:710` |  |
 | Property WhiteFirst | `judoshiai/properties.c:192` |  | `internal/shiai/given.go:63` | Always on, in both |
 | Table competitors, 17 columns | `judoshiai/db.c:58` |  | `internal/shiai/file.go:47` | Same columns in the same order |
 | Table categories, 18 columns | `judoshiai/db.c:79` |  | `internal/shiai/file.go:52` | Same columns in the same order. The colour is kept and not used |
 | Table matches, 15 columns | `judoshiai/db.c:101` |  | `internal/shiai/file.go:57` | Same columns in the same order |
 | Table info, 2 columns | `judoshiai/db.c:120` |  | `internal/shiai/file.go:61` | Same columns in the same order |
 | Table catdef, 14 columns | `judoshiai/db.c:126` |  | `internal/shiai/file.go:62` | Same columns in the same order |
+
+### The file .shi: A, the same, compared (8)
+
+| Item | Original | Handbook | Ours | Note |
+| --- | --- | --- | --- | --- |
+| Fills in the properties an older file lacks | `judoshiai/db.c:457` |  | `internal/shiai/complete.go` | TestManyAsRecorded, TestCompleted. F-1, corrected |
+| Turns "three matches for two" into Best of 3 | `judoshiai/db.c:585` |  | `internal/shiai/complete.go` | TestManyAsRecorded. F-4, corrected |
+| Property UseIjfPoints | `judoshiai/properties.c:422` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property UsePts_100_10_1_h | `judoshiai/properties.c:430` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property UsePts_10_7_5_1 | `judoshiai/properties.c:438` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property UsePts_10_1_h | `judoshiai/properties.c:446` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property UsePts_10_3_1 | `judoshiai/properties.c:454` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property UsePts_10_5_1 | `judoshiai/properties.c:462` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
 
 ### The file .shi: E, left out (2)
 
