@@ -14,7 +14,7 @@ salin tietokoneella. Kaikki näytöt ovat verkkosivuja, joten muihin laitteisiin
 >
 > Mitään ei ole vielä käytetty oikeassa kilpailussa, joten älä vie kilpailua läpi pelkästään tällä.
 
-Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä [JudoShiain](https://judoshiai.sourceforge.io) versioiden
+Vaakaa, infotaulua, kelloa ja judogin tarkastusta voi kokeilla yhdessä [JudoShiain](https://judoshiai.sourceforge.io) versioiden
 4.3.1-4.4.2 kanssa (kokeiltu versiolla 4.4.2). Pääohjelmaa rakennetaan.
 
 ## Mitä on valmiina
@@ -24,6 +24,7 @@ Vaakaa, infotaulua ja kelloa voi kokeilla yhdessä [JudoShiain](https://judoshia
 | [Vaaka](docs/scale.md) | `/weight` | Kokeiltavissa |
 | [Infotaulu](docs/info-board.md) | `/info` | Kokeiltavissa |
 | [Kello](docs/timer.md) | `/timer` | Kokeiltavissa |
+| [Judogin tarkastus](docs/judogi.md) | `/judogi` | Kokeiltavissa |
 | [Kilpailijat, arvonta ja kaaviot](docs/main.md) | `/main` | Kokeiltavissa |
 | [Tulostus ja tulosten verkkosivut](docs/results.md) | `/main` | Kokeiltavissa |
 | Joukkueet ynnä muut | | Rakenteilla |

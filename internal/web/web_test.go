@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -51,7 +52,7 @@ func TestGuard(t *testing.T) {
 func TestNewVersionNewAddresses(t *testing.T) {
 	files, _ := fs.Sub(page, "page")
 	for html, names := range map[string][]string{"index.html": {"start.js", "start.css", "common.css"},
-		"weight.html": {"weight.js", "weight.css", "common.css"}, "info.html": {"info.js", "info.css", "common.css"},
+		"weight.html": {"weight.js", "weight.css", "common.css"}, "info.html": {"info.js", "info.css", "common.css"}, "judogi.html": {"judogi.js", "judogi.css", "common.css"},
 		"timer.html": {"timer.js", "timer.css", "common.css"}, "main.html": {"main.js", "main.css", "common.css"}} {
 		got := string(pageFile(files, html))
 		for _, name := range names {
@@ -65,7 +66,7 @@ func TestNewVersionNewAddresses(t *testing.T) {
 func TestInfoExtras(t *testing.T) {
 	h, _ := weigh.NewHost("")
 	b := info.New(h.Address)
-	page := Handler(Options{Host: h, Board: b})
+	page := Handler(Options{Host: h, Board: b, Judogi: judogi.New(h.Address)})
 	ask := func(method, path, body string) int {
 		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
@@ -87,6 +88,18 @@ func TestInfoExtras(t *testing.T) {
 	_ = h.Change(func(s *weigh.Settings) error { s.Password = weigh.PasswordSum("x"); return nil })
 	if ask("POST", "/info/extras", `{"flags":true,"password":"y"}`) == 200 || h.Settings().Info.Flags {
 		t.Error("changed with the wrong password")
+	}
+	_ = h.Change(func(s *weigh.Settings) error { s.Password = 0; return nil })
+	if h.Settings().Judogi.Touch || ask("POST", "/judogi/extras", `{"touch":true,"password":""}`) != 200 || !h.Settings().Judogi.Touch {
+		t.Error(h.Settings().Judogi)
+	}
+	for body, want := range map[string]int{`{"station":"0123456789abcdef","id":"1","mats":[1]}`: 422, `{"station":1}`: 400} { // not open
+		if got := ask("POST", "/judogi/enter", body); got != want {
+			t.Error(body, got)
+		}
+	}
+	if ask("GET", "/judogi", "") != 200 || ask("GET", "/judogi/events?station=x", "") != 503 {
+		t.Error("the page")
 	}
 	if ask("GET", "/info/sheet?mat=99", "") != 404 {
 		t.Error("no such mat")

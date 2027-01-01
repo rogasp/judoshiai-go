@@ -377,7 +377,8 @@
    "Embed": "Upota",
    "New Window": "Uusi ikkuna",
    "Hide category if age less than": "Piilota sarja jos ikä vähemmän kuin",
-   "Hide name if age less than": "Piilota nimi jos ikä vähemmän kuin"
+   "Hide name if age less than": "Piilota nimi jos ikä vähemmän kuin",
+   "No match soon! Please wait for a while.": "Ei ottelua lähiaikoina! Odota vielä."
   },
   "sheet": {
    "Competitors": "Kilpailijat",
@@ -692,7 +693,8 @@
    "Template": "Mall",
    "One Card Per Page": "Ett kort per sida",
    "Automatic Web Page Update": "Automatisk uppdatering av websida",
-   "Create Statistics": "Skapa statistik"
+   "Create Statistics": "Skapa statistik",
+   "No match soon! Please wait for a while.": "Ingen match snart! Vänta en stund."
   },
   "sheet": {
    "Competitors": "Tävlande",
@@ -1046,7 +1048,8 @@
    "Template": "Plantilla",
    "One Card Per Page": "Una Tarjeta Por Página",
    "Automatic Web Page Update": "Actualizar web automáticamente",
-   "Create Statistics": "Crear estadísticaas"
+   "Create Statistics": "Crear estadísticaas",
+   "No match soon! Please wait for a while.": "¡No hay combates proximamente! Por favor espere un rato"
   },
   "sheet": {
    "Competitors": "Competidores",
@@ -1637,7 +1640,8 @@
    "Template": "Шаблон",
    "One Card Per Page": "Одна картка на аркуш",
    "Automatic Web Page Update": "Автоматичне оновлення веб-сторінки",
-   "Create Statistics": "Створити статистику"
+   "Create Statistics": "Створити статистику",
+   "No match soon! Please wait for a while.": "Перерва в сутичках! Будь ласка, зачекайте деякий час."
   },
   "sheet": {
    "Competitors": "Учасники",
@@ -1968,7 +1972,8 @@
    "Template": "Form",
    "One Card Per Page": "Eitt spjald á blaðsíðu",
    "Automatic Web Page Update": "Sjálfvirk uppfærsla vefsíðu",
-   "Create Statistics": "Búa til tölfræði"
+   "Create Statistics": "Búa til tölfræði",
+   "No match soon! Please wait for a while.": "Það er bið í næstu viðureign, vinsamlegast bíðið"
   },
   "sheet": {
    "Competitors": "Keppendur",
@@ -2333,7 +2338,8 @@
    "Template": "Mal",
    "One Card Per Page": "Ett kort per ark",
    "Automatic Web Page Update": "Automatisk webside-oppdatering",
-   "Create Statistics": "Lag statistikk"
+   "Create Statistics": "Lag statistikk",
+   "No match soon! Please wait for a while.": "Ingen snarlig kamp! Vent en stund."
   },
   "sheet": {
    "Competitors": "Deltakere",
@@ -2688,7 +2694,8 @@
    "Template": "Szablon",
    "One Card Per Page": "Jedna karta na stronę",
    "Automatic Web Page Update": "Automatyczna aktualizacja WWW",
-   "Create Statistics": "Stwórz statystyki"
+   "Create Statistics": "Stwórz statystyki",
+   "No match soon! Please wait for a while.": "Wkrótce koniec walk! Poczekaj chwilę."
   },
   "sheet": {
    "Competitors": "Zawodnicy",
@@ -3101,7 +3108,8 @@
    "New Window": "Nové okno",
    "General Data Protection Regulation": "Všeobecné nariadenie o ochrane osobných údajov",
    "Hide category if age less than": "Skryť kategóriu ak vek je menší ako",
-   "Hide name if age less than": "Skryť meno ak vek je menší ako"
+   "Hide name if age less than": "Skryť meno ak vek je menší ako",
+   "No match soon! Please wait for a while.": "Nemá blížiaci sa zápas! Prosím čakaj."
   },
   "sheet": {
    "Competitors": "Pretekári",
@@ -3472,7 +3480,8 @@
    "Template": "Sjabloon",
    "One Card Per Page": "Eén kaart per pagina",
    "Automatic Web Page Update": "Automatisch Webpagina vernieuwen",
-   "Create Statistics": "Creeër statistieken"
+   "Create Statistics": "Creeër statistieken",
+   "No match soon! Please wait for a while.": "Voorlopig geen wedstrijd. Korte pause."
   },
   "sheet": {
    "Competitors": "Judokas",
@@ -3790,7 +3799,8 @@
    "Template": "Šablona",
    "One Card Per Page": "Jednu kartu na stránku",
    "Automatic Web Page Update": "Automatická aktualizace web",
-   "Create Statistics": "Vytvoř statistiku"
+   "Create Statistics": "Vytvoř statistiku",
+   "No match soon! Please wait for a while.": "Žádný zápas! Prosím počkejte chvíli"
   },
   "sheet": {
    "Competitors": "Závodníci",
@@ -4184,7 +4194,8 @@
    "New Window": "Neues Fenster",
    "General Data Protection Regulation": "Datenschutz-Grundverordnung",
    "Hide category if age less than": "Verberge Klasse wenn jünger als",
-   "Hide name if age less than": "Verberge Name wenn jünger als"
+   "Hide name if age less than": "Verberge Name wenn jünger als",
+   "No match soon! Please wait for a while.": "Vorerst kein Kampf! Bitte ein wenig Geduld."
   },
   "sheet": {
    "Competitors": "Kämpfer",
@@ -4528,7 +4539,8 @@
    "Template": "Skabelon",
    "One Card Per Page": "Et Kort Per Side",
    "Automatic Web Page Update": "Opdater Webside Automatisk",
-   "Create Statistics": "Opret Statistik"
+   "Create Statistics": "Opret Statistik",
+   "No match soon! Please wait for a while.": "Ingen snarlige kampe! Vent til senere."
   },
   "sheet": {
    "Competitors": "Deltagere",
@@ -4900,7 +4912,8 @@
    "Template": "תבנית",
    "One Card Per Page": "כרטיס אחד לכל דף",
    "Automatic Web Page Update": "עדכון רשת אוטומטית",
-   "Create Statistics": "צור סטטיסטיקה"
+   "Create Statistics": "צור סטטיסטיקה",
+   "No match soon! Please wait for a while.": "אין קרב בקרוב, נא המתן"
   },
   "sheet": {
    "Competitors": "Competitors",
@@ -5285,7 +5298,8 @@
    "New Window": "Nouvelle fenetre",
    "General Data Protection Regulation": "Règlement général sur la protection des données",
    "Hide category if age less than": "Cacher la catégorie si l'âge est inférieur à",
-   "Hide name if age less than": "Cacher le nom si l'âge est inférieur à"
+   "Hide name if age less than": "Cacher le nom si l'âge est inférieur à",
+   "No match soon! Please wait for a while.": "Aucun match bientôt! S'il vous plaît attendez pendant un certain temps."
   },
   "sheet": {
    "Competitors": "Compétiteurs",
@@ -5629,7 +5643,8 @@
    "Template": "قالب",
    "One Card Per Page": "یک کارت در هر صفحه",
    "Automatic Web Page Update": "بروزرسانی خودکار صفحه وب",
-   "Create Statistics": "ایجاد آمار و ارقام"
+   "Create Statistics": "ایجاد آمار و ارقام",
+   "No match soon! Please wait for a while.": "فعلا مسابقه ای نیست!چند لحظه صبر کنید"
   },
   "sheet": {
    "Competitors": "ورزشکاران",
@@ -6063,7 +6078,8 @@
    "New Window": "Nouvelle fenetre",
    "General Data Protection Regulation": "Règlement général sur la protection des données",
    "Hide category if age less than": "Cacher la catégorie si l'âge est inférieur à",
-   "Hide name if age less than": "Cacher le nom si l'âge est inférieur à"
+   "Hide name if age less than": "Cacher le nom si l'âge est inférieur à",
+   "No match soon! Please wait for a while.": "Aucun match bientôt! S'il vous plaît attendez pendant un certain temps."
   },
   "sheet": {
    "Competitors": "Compétiteurs",

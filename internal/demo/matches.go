@@ -22,9 +22,10 @@ var matchesJSON []byte
 var brackets embed.FS
 
 const (
-	demoMats  = 3
-	rest      = 170
-	firstName = 10000 // categories; the athletes of the matches start at 2000
+	demoMats    = 3
+	rest        = 170
+	firstPerson = 2000
+	firstName   = 10000 // categories
 )
 
 type person struct{ Last, First, Club, Country string }
@@ -56,7 +57,7 @@ func newQueue() *queue {
 			return 0
 		}
 		if seen[*p] == 0 {
-			n := int32(2000 + len(seen))
+			n := int32(firstPerson + len(seen))
 			seen[*p] = n
 			q.names[n], q.countries[n] = wire.Name{Index: n, Last: p.Last, First: p.First, Club: p.Club}, p.Country
 		}
@@ -90,7 +91,8 @@ func (q *queue) again() {
 	}
 }
 
-func (q *queue) message(t int) wire.Message {
+func (s *Shiai) message(t int) wire.Message {
+	q := s.queue
 	m := wire.Message{Type: wire.TypeMatches, Sender: 1}
 	for p := range 11 {
 		x := wire.Match{Tatami: int32(t + 1), Number: 1000}
@@ -100,6 +102,9 @@ func (q *queue) message(t int) wire.Message {
 			if left := time.Until(q.free[q.now[t][p]]); left > 0 {
 				x.Rest = int32(left / time.Second)
 			}
+		}
+		if x.Flags = decides(x.Round); p > 0 {
+			x.Flags |= s.control(x)
 		}
 		x.Position = int32(p)
 		m.Matches = append(m.Matches, x)
@@ -130,7 +135,7 @@ func (s *Shiai) finish(t int, second bool) {
 		q.now[t] = append([]wire.Match{m}, q.now[t][2:]...)
 	}
 	for i := range q.now {
-		s.toBoards(q.message(i))
+		s.toBoards(s.message(i))
 	}
 	s.toTimers()
 }
@@ -138,13 +143,13 @@ func (s *Shiai) finish(t int, second bool) {
 // toTimers says which match each mat should have, to every timer about all the mats, as JudoShiai does.
 func (s *Shiai) toTimers() {
 	for t := range demoMats {
-		s.to(wire.AppTimer, wire.Message{Type: wire.TypeNextMatch, Sender: 1, Next: s.queue.next(t)})
+		s.to(wire.AppTimer, wire.Message{Type: wire.TypeNextMatch, Sender: 1, Next: s.next(t)})
 	}
 }
 
 // known fills in someone where the bracket does not say yet who it is: a clock needs two to fight.
 func (q *queue) known(m wire.Match) wire.Match {
-	some := func(side int32) int32 { return 2000 + (m.Category*7+m.Number*13+side*5)%int32(len(q.countries)) }
+	some := func(side int32) int32 { return firstPerson + (m.Category*7+m.Number*13+side*5)%int32(len(q.countries)) }
 	if m.Blue == 0 {
 		m.Blue = some(0)
 	}
@@ -154,13 +159,14 @@ func (q *queue) known(m wire.Match) wire.Match {
 	return m
 }
 
-func (q *queue) next(t int) *wire.NextMatch {
+func (s *Shiai) next(t int) *wire.NextMatch {
+	q := s.queue
 	text := func(n int32) string {
 		p := q.names[n]
 		return p.Last + "\t" + p.First + "\t" + q.countries[n] + "\t" + p.Club
 	}
 	m := q.known(q.now[t][1])
-	n := &wire.NextMatch{Tatami: m.Tatami, Category: m.Category, Number: m.Number, Round: m.Round, Minutes: 1 << 20, MatchTime: 180, GSTime: 0,
+	n := &wire.NextMatch{Tatami: m.Tatami, Category: m.Category, Number: m.Number, Round: m.Round, Flags: decides(m.Round) | s.control(m), Minutes: 1 << 20, MatchTime: 180, GSTime: 0,
 		Ippon: 20, Wazaari: 10, Yuko: 5, Cat1: q.names[m.Category].Last, Blue1: text(m.Blue), White1: text(m.White)}
 	if strings.HasPrefix(n.Cat1, "U11") {
 		n.MatchTime = 120
@@ -208,7 +214,10 @@ func (s *Shiai) Play(ctx context.Context, every time.Duration) {
 	}
 }
 
-func (s *Shiai) toBoards(m wire.Message) { s.to(wire.AppInfo, m) }
+func (s *Shiai) toBoards(m wire.Message) {
+	s.to(wire.AppInfo, m)
+	s.to(wire.AppJudogi, m)
+}
 
 func (s *Shiai) to(kind int32, m wire.Message) {
 	b := wire.Encode(m)
@@ -223,7 +232,7 @@ func (s *Shiai) board(m wire.Message) {
 	switch m.Type {
 	case wire.TypeAllReq:
 		for t := range demoMats {
-			s.toBoards(s.queue.message(t))
+			s.toBoards(s.message(t))
 		}
 	case wire.TypeSettingsReq:
 		s.toBoards(wire.Message{Type: wire.TypeSettings, Sender: 1})

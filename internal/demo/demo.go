@@ -21,7 +21,8 @@ type Shiai struct {
 	people []*wire.EditCompetitor
 	conns  map[net.Conn]int32 // which program it is, 0 until it says
 	queue  *queue
-	Silent bool // tests: take everything in, answer nothing
+	judogi map[judogi]int32 // OK or NOK for one athlete in one match
+	Silent bool             // tests: take everything in, answer nothing
 
 	Timed   func(mat int) bool // a timer runs the matches of this mat, so Play leaves it alone
 	Results []wire.Result      // from the timers
@@ -31,7 +32,7 @@ var classes = map[string][]int{"U11": {30, 34}, "U13F": {44}, "Senior": {73, 100
 
 // New makes the competition.
 func New() *Shiai {
-	s := &Shiai{conns: map[net.Conn]int32{}, queue: newQueue()}
+	s := &Shiai{conns: map[net.Conn]int32{}, queue: newQueue(), judogi: map[judogi]int32{}}
 	for _, p := range []wire.EditCompetitor{
 		{Index: 10, ID: "T-1", Last: "Exempelberg", First: "Adam", BeltStr: "2.kyu", Club: "Fiktivstads Budo", Country: "SWE", RegCategory: "U11-30", Weight: 30000, Deleted: 128},
 		{Index: 11, ID: "T-2", Last: "Testlund", First: "Hugo", BeltStr: "3.kyu", Club: "JC Musterstadt", Country: "GER", RegCategory: "U11-30", Weight: 29630, Deleted: 128},
@@ -144,7 +145,7 @@ func (s *Shiai) edit(e wire.EditCompetitor) {
 		if p := s.byID(e.ID); p != nil {
 			out = *p
 		}
-		out.Operation = wire.OpGet
+		out.Operation, out.MatchFlags = wire.OpGet, s.judogiOf(out.Index)
 	case wire.OpSetWeight:
 		for _, p := range s.people {
 			if p.Index == e.Index {
@@ -165,10 +166,15 @@ func (s *Shiai) edit(e wire.EditCompetitor) {
 				break
 			}
 		}
+	case wire.OpSetJudogi:
+		s.setJudogi(e.Index, e.MatchFlags)
+		return
 	default:
 		return
 	}
-	s.toScales(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: 1, Edit: &out}))
+	m := wire.Message{Type: wire.TypeEditCompetitor, Sender: 1, Edit: &out}
+	s.to(wire.AppJudogi, m)
+	s.toScales(wire.Encode(m))
 }
 
 func (s *Shiai) toScales(b []byte) {
@@ -195,6 +201,16 @@ func (s *Shiai) byID(id string) *wire.EditCompetitor {
 		if p.ID == id || int(p.Index) == number {
 			return p
 		}
+	}
+	// The athletes of the matches have the IDs from T-100 on.
+	if s, ok := strings.CutPrefix(id, "T-"); ok && number == 0 {
+		if number, _ = strconv.Atoi(s); number >= 100 {
+			number += firstPerson - 100
+		}
+	}
+	if n, ok := s.queue.names[int32(number)]; ok && number < firstName { //nolint:gosec // a few
+		return &wire.EditCompetitor{Index: n.Index, ID: matchID(n.Index), Last: n.Last, First: n.First, Club: n.Club,
+			Country: s.queue.countries[n.Index], Visible: 1, BeltStr: "3.kyu"}
 	}
 	return nil
 }
