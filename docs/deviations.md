@@ -25,7 +25,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-04 | All parts | A message being sent when the connection breaks is lost | Sent again when there is a connection | fault | 2026-12-30 |
 | D-05 | Scale | Keeps the previous athlete until the next answer comes: a quick OK gives that one the weight 0 | Forgets at once | fault | 2026-12-30 |
 | D-06 | Scale | Takes answers to questions from other scales, which can empty the screen | Only its own | fault | 2026-12-30 |
-| D-07 | Scale | Sends a quotation mark in the ID as it is, into a question to the database | Takes it away | fault | 2026-12-30 |
+| D-07 | Scale, judogi control | Sends a quotation mark in the ID as it is, into a question to the database | Takes it away | fault | 2026-12-30 |
 | D-08 | Scale | Search by ID only | Search by last name | toggle: Search by last name | 2026-12-30 |
 | D-09 | Scale | Saves the weight and leaves the athlete in the category | Asks when the weight is not right for the category: move or stay. The list gets the column Status, those who have moved are remembered with from, to, when and where, and *Competitors* gets *Moved competitors...*. The file gets the table `judoshiaigo_moves` with the first move. Nothing of it goes over the protocol, so a real JudoWeight is as before | toggle: Right category at the weigh-in | 2026-12-31 |
 | D-10 | Info board | All mats beside each other | On a phone one mat at a time, with tabs | touch | 2026-12-30 |
@@ -97,6 +97,15 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-78 | Sheets | Where the last winner is written before the ring, as in Double Lost, `000 - 000` stands there before the match is fought. Every other match is empty until then | Empty until the match is fought | fault | 2026-12-31 |
 | D-79 | Results | Writes web pages to a folder, and copies them to the organiser's own server | *Results, Show on the web...* also shows the competition at an address at CompDesk while it goes on, on their live page. Nothing is sent before the organiser has signed in, chosen what is shown and pressed *Publish*. What is sent and what is not: [results](results.md#on-the-web) | toggle: Show the results on the web | 2026-12-31 |
 | D-80 | Results | Has one look for the web pages | The page at CompDesk (D-79) is their live page or the standard pages, and can be changed at any time. The standard pages are made at CompDesk by the program in `cmd/standard-pages`, from what is sent, so there is no grade, no country, no row with who won the last match, no page for the coaches and nobody who has neither a match nor a place: [the standard pages](standard-pages.md). The choice is there only when CompDesk has them. Then the place and the settings for pools are sent too | toggle: Show the results on the web | 2027-01-01 |
+| D-81 | Judogi control | A place where nobody is known yet is yellow, as if it were chosen, when nobody is chosen | Only the one who is chosen is yellow | fault | 2027-01-01 |
+| D-82 | Judogi control | The name from before stays until the next answer comes, so a quick *OK* after a scan marks the wrong athlete. An answer to a scale can also change the name | The name goes away at once when an ID is sent, and only the answer to that ID is used | fault | 2027-01-01 |
+| D-83 | Judogi control | An unknown ID with letters leaves the line for the name empty | `?`, as for an unknown number | fault | 2027-01-01 |
+| D-84 | Judogi control | The rest, *Category starts* and the round are written on top of each other | One of them: the rest, otherwise the round, otherwise *Category starts* | fault | 2027-01-01 |
+| D-85 | Judogi control | Always two mats above each other. *Quit* closes the program | On a phone that stands up the mats are below each other and the page scrolls. *Quit* goes to the start page | touch, browser | 2027-01-01 |
+| D-86 | Judogi control | An ID is scanned or written | A name can also be touched, or searched for. Larger buttons, signs as well as colours, and how many are left | toggle: Touch the name | 2027-01-01 |
+| D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
+| D-88 | Clock | A picture of a judogi with a line through it blinks when the control is required and an athlete is not approved | The same sign, drawn by us. It is still on a screen that is set to show less motion | browser | 2027-01-01 |
+| D-89 | Clock | The sign for a judogi that is not approved stays on its row when the sides are switched and the names change places, so it is shown at the wrong athlete | It follows the athlete | fault | 2027-01-01 |
 | D-110 | Scale | One scale for each JudoWeight, on its own computer | The scale belongs to the screen where *In Use* is ticked, and that can be a tablet: the cable is in the computer that runs the program. Each screen can have a port of its own. If two want the same one, the last one gets it and the other one says so. The port can be chosen only on that computer, or with the password if there is one | several devices | 2027-01-01 |
 | D-111 | Scale, main program | Says nothing when the port cannot be opened. If the cable has been out the scale is dead until the dialog is opened again, the last weight stays on the button, and the program uses a whole processor | Says what is wrong under the weight, shows `---`, and goes on by itself when the cable is back | fault | 2027-01-01 |
 | D-112 | Scale, main program | Opens whatever is written as *Device* | Only names of serial ports: `COM1`, `/dev/ttyUSB0`, `/dev/serial/by-id/...` and such. The name comes from a web page, and must not open any other file. `COM10` and higher work as they are | several devices | 2027-01-01 |
@@ -114,6 +123,7 @@ The newest first. A number is never used again.
 
 - D-110 to D-117 new, with the cable to the scale, the labels and changing competitors at the scale. The numbers between
   are kept for other parts.
+- D-81 to D-89 new, with the judogi control. D-07 is for it too.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31

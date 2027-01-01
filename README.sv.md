@@ -14,7 +14,7 @@ hallen. Alla skärmar är webbsidor, så på de andra behöver inget installeras
 >
 > Inget har använts på en riktig tävling än, så kör inte en tävling på enbart detta.
 
-Vågen, infotavlan och klockan går att prova, ihop med [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1
+Vågen, infotavlan, klockan och dräktkontrollen går att prova, ihop med [JudoShiai](https://judoshiai.sourceforge.io) 4.3.1
 till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 
 ## Vad som finns
@@ -24,6 +24,7 @@ till 4.4.2 (provat med 4.4.2). Huvudprogrammet byggs.
 | [Vågen](docs/scale.md) | `/weight` | Går att prova |
 | [Infotavlan](docs/info-board.md) | `/info` | Går att prova |
 | [Klockan](docs/timer.md) | `/timer` | Går att prova |
+| [Dräktkontrollen](docs/judogi.md) | `/judogi` | Går att prova |
 | [Tävlande, lottning och blad](docs/main.md) | `/main` | Går att prova |
 | [Utskrift och webbsidor med resultat](docs/results.md) | `/main` | Går att prova |
 | Lag med mera | | Byggs |
@@ -46,7 +47,7 @@ tools/go.sh build -o judoshiai-go .    # Go i en container. Med eget Go: go buil
 ```
 
 Öppna <http://localhost:4390>. Provläget har påhittade tävlande och matcher som spelas av sig själva, och
-sparar inget. Prova ID T-1, T-2, T-3, T-42 och T-81 vid vågen.
+sparar inget. Prova ID T-1, T-2, T-3, T-42 och T-81 vid vågen. I dräktkontrollen: T-100, T-101 och uppåt.
 
 I hallen:
 

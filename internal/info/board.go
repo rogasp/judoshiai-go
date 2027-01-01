@@ -89,6 +89,8 @@ type Board struct {
 	Allowed  func() Extras
 	Revision func() int64
 	Web      func() string // JudoShiai's own web pages, "http://address:8088"
+	// Edit gets what is told about an athlete. Only the judogi control hears it.
+	Edit func(wire.EditCompetitor)
 
 	link *link.Link
 	now  func() time.Time
@@ -110,11 +112,13 @@ type Board struct {
 }
 
 // New makes a board that connects to address.
-func New(address func() string) *Board {
+func New(address func() string) *Board { return newBoard(wire.AppInfo, address) }
+
+func newBoard(app int32, address func() string) *Board {
 	b := &Board{light: link.Yellow, now: time.Now, watch: map[chan struct{}]struct{}{}, countries: map[int32]string{},
-		Allowed: func() Extras { return Extras{} }, Revision: func() int64 { return 0 }, Web: func() string { return "" }}
+		Allowed: func() Extras { return Extras{} }, Revision: func() int64 { return 0 }, Web: func() string { return "" }, Edit: func(wire.EditCompetitor) {}}
 	b.forget()
-	b.link = link.New(rand.Int32N(1<<30)+1, wire.AppInfo, address, b.got, b.lamp,
+	b.link = link.New(rand.Int32N(1<<30)+1, app, address, b.got, b.lamp,
 		wire.Message{Type: wire.TypeSettingsReq}, wire.Message{Type: wire.TypeAllReq})
 	return b
 }
@@ -151,6 +155,10 @@ func (b *Board) lamp(l link.Light) {
 }
 
 func (b *Board) got(m wire.Message) {
+	if m.Edit != nil {
+		b.Edit(*m.Edit)
+		return
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	switch m.Type {

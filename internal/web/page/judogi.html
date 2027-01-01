@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JudoJudogi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f4e9c">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="judogi.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="judogi.css">
+</head>
+<body>
+<nav>
+<button id="pref" aria-haspopup="menu" aria-expanded="false"></button>
+<button id="help" aria-haspopup="menu" aria-expanded="false"></button>
+<button id="lang"><img id="flag" alt=""></button>
+<button id="lamp"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path class="ok" d="m20 33 8 8 16-18"/><g class="wait"><circle cx="19" cy="32" r="4.6"/><circle cx="32" cy="32" r="4.6"/><circle cx="45" cy="32" r="4.6"/></g><path class="down" d="m22 22 20 20m0-20L22 42"/></svg><span id="queue"></span></button>
+<span id="trial" hidden>Demo</span>
+</nav>
+<main>
+<p id="who" aria-live="polite">?</p>
+<form id="ask"><label for="id" id="t-id">ID:</label><input id="id" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="button" id="ok">OK</button><button type="button" id="nok">NOK</button><span id="left" hidden></span></form>
+<div id="board"></div>
+</main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
+<script src="judogi.js" type="module"></script>
+</body>
+</html>

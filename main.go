@@ -22,6 +22,7 @@ import (
 
 	"judoshiaigo/internal/demo"
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
@@ -209,7 +210,11 @@ func run() error {
 		}
 	}
 
+	control := judogi.New(shown)
+	control.Revision = host.Revision
+	control.Allowed = func() judogi.Extras { return host.Settings().Judogi }
 	go board.Run(ctx)
+	go control.Run(ctx)
 
 	l, err := net.Listen("tcp", net.JoinHostPort(at, fmt.Sprint(*port)))
 	if err != nil {
@@ -219,7 +224,7 @@ func run() error {
 	if *names != "" {
 		allowed = strings.Split(*names, ",")
 	}
-	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Main: main, Results: pages, Online: sending, Version: version, Demo: *trial, Names: allowed}),
+	s := &http.Server{Handler: web.Handler(web.Options{Host: host, Board: board, Timer: clocks, Judogi: control, Main: main, Results: pages, Online: sending, Version: version, Demo: *trial, Names: allowed}),
 		ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10,
 		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {

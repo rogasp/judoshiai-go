@@ -44,6 +44,8 @@ type Extras struct {
 	Undo  bool `json:"undo"`
 	Times bool `json:"times"`
 	Flags bool `json:"flags"`
+	// Judogi: a match waits for the judogi control. (deviation D-87)
+	Judogi bool `json:"judogi"`
 }
 
 // State is what we need to understand of what the page keeps. The rest is passed on as it is.

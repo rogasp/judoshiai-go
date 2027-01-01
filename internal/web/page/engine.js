@@ -6,7 +6,7 @@
 export const FIRST = 1, SECOND = 2;
 export const I = 0, W = 1, Y = 2, S = 3, L = 4; // L: leg grabs in the 2017 rules
 const YUKO = 2, WAZAARI = 3, IPPON = 4; // what a hold is worth, as JudoShiai counts it
-const REST_FIRST = 8, JUDOGI = [0x800, 0x2000], JUDOGI_NOK = [0x1000, 0x4000], REPECHAGE = 0x8000, ROUND_GS = 0x20000;
+const REST_FIRST = 8, JUDOGI = [0x800, 0x2000], JUDOGI_NOK = [0x1000, 0x4000], JUDOGI_ALL = 0x7800, REPECHAGE = 0x8000, ROUND_GS = 0x20000;
 const OPEN = 10000; // seconds: the clock shows -:-- and does not start
 const STEP = 0.1, WAITING = 8, HISTORY = 30;
 
@@ -23,11 +23,21 @@ const fresh = () => ({
   total: OPEN, el: 0, run: false, pins: [0, 5, 10, 20], // koka, yuko, waza-ari, ippon
   hold: false, hel: 0, who: 0, score: 0, wait: [], // holds that ended without anyone being given the points
   gs: false, gsTime: 0, gsOf: "", played: 0, lastShido: 0,
+  control: null, // the judogi bits when the control is required and someone is not approved: a sign is shown
+  free: "", // the match that has begun, or may begin without the control
   rest: false, restFlags: 0, auto: true, action: false, switched: false,
   text: null, big: null, bigShown: false, // texts: [what, who or name]
   screen: "", key: "", // screen: "", ask, golden, show. key: what waits for the answer
   past: [],
 });
+
+// Whether the first and the second row before the match have the sign for a judogi that is not approved. The sign
+// follows the athlete when the sides are switched.
+// deviation D-89
+export function signs(s) {
+  const missing = s.control === null ? [false, false] : JUDOGI.map((ok) => !(s.control & ok));
+  return s.switched ? missing.reverse() : missing;
+}
 
 export class Engine {
   // emit(what, value): "result", "cancel" (the rest was cut short), "beep"
@@ -36,6 +46,7 @@ export class Engine {
     this.s = { ...fresh(), ...structuredClone(state) };
     this.lastKey = "";
     this.since = 1; // seconds since that key
+    this.gate = false; // the clock waits for the judogi control (deviation D-87). The page says so, not the state.
   }
 
   /* time */
@@ -238,6 +249,23 @@ export class Engine {
     if (own[S] >= this.shidos) other[I] = 1;
   }
 
+  /* the judogi control */
+
+  // Who is not approved in the match that is about to begin, when the clock waits for it: [FIRST], [SECOND], both or
+  // none. Never without a match with two names, and never again once the match has begun.
+  // deviation D-87
+  get unchecked() {
+    const { cur, free, gs } = this.s;
+    if (!this.gate || gs || cur.category < 10000 || cur.number >= 1000 || free === this.#match() || !person(cur.blue1).last.trim() || !person(cur.white1).last.trim()) return [];
+    return [FIRST, SECOND].filter((w) => !(cur.flags & JUDOGI[w - 1]));
+  }
+
+  // Start anyway.
+  anyway() {
+    this.s.free = this.#match();
+    if (!this.s.run) this.key("space");
+  }
+
   /* clock and hold */
 
   #clock() {
@@ -247,6 +275,7 @@ export class Engine {
       if (!s.hold) s.hel = s.score = 0;
     } else if (s.total <= 9000) {
       s.run = true;
+      s.free = this.#match();
       if (s.hold) this.#say();
     }
   }
@@ -261,6 +290,7 @@ export class Engine {
     } else {
       s.run = s.hold = true;
       s.hel = 0;
+      s.free = this.#match();
     }
   }
 
@@ -323,6 +353,8 @@ export class Engine {
     this.since = 0;
     const s = this.s;
     if (s.screen === "ask" || s.screen === "golden") return;
+    // Before anything is changed: next() listens until something has been pressed.
+    if ((key === "space" && !s.run || key === "hold" && !s.hold) && this.unchecked.length) return;
     s.action = true;
     if (/^[0-69]$/.test(key)) {
       s.auto = key === "0";
@@ -440,6 +472,7 @@ export class Engine {
       this.#timeOf(msg);
       s.pins = [0, msg.yuko, msg.wazaari, msg.ippon];
       const missing = JUDOGI.findIndex((ok) => !(msg.flags & ok));
+      s.control = s.opt.judogi && missing >= 0 ? msg.flags & JUDOGI_ALL : null;
       if (s.opt.judogi && missing >= 0) this.#show("CONTROL", missing ? msg.white1 : msg.blue1, 2);
       else if (msg.restTime) {
         s.rest = s.run = true;
@@ -476,7 +509,11 @@ export class Engine {
   // from the first press until the match is over.
   next(msg) {
     const s = this.s;
-    if (s.action) return false;
+    if (s.action) { // the judogi may be approved after the first press
+      const same = s.cur.category === msg.category && s.cur.number === msg.number;
+      if (same) s.cur = { ...s.cur, flags: s.cur.flags & ~JUDOGI_ALL | msg.flags & JUDOGI_ALL };
+      return false;
+    }
     const other = s.cur.category !== msg.category || s.cur.number !== msg.number;
     const nok = JUDOGI_NOK.findIndex((no) => msg.flags & no);
     s.text = nok >= 0 ? { what: "judogi problem", who: nok + 1 } : null;

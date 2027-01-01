@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/link"
 	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/timer"
@@ -36,6 +37,8 @@ type Settings struct {
 	Info info.Extras `json:"info"`
 	// Timer is what the screens with the clocks have.
 	Timer timer.Extras `json:"timer"`
+	// Judogi is what the screens with the judogi control have.
+	Judogi judogi.Extras `json:"judogi"`
 	// Main is for the main program.
 	Main shiai.Settings `json:"main"`
 }

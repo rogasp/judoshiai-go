@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"judoshiaigo/internal/info"
+	"judoshiaigo/internal/judogi"
 	"judoshiaigo/internal/online"
 	"judoshiaigo/internal/results"
 	"judoshiaigo/internal/shiai"
@@ -35,6 +36,7 @@ type Options struct {
 	Host    *weigh.Host
 	Board   *info.Board
 	Timer   *timer.Host
+	Judogi  *judogi.Host
 	Main    *shiai.Host
 	Results *results.Keeper // the web pages with the results, nil without them
 	Online  *online.Keeper  // nil: not in the trial
@@ -55,7 +57,7 @@ func Handler(o Options) http.Handler {
 	}
 	m := http.NewServeMux()
 	m.Handle("GET /", http.FileServerFS(files))
-	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/timer": "timer.html", "/main": "main.html"} {
+	for path, name := range map[string]string{"/{$}": "index.html", "/weight": "weight.html", "/info": "info.html", "/judogi": "judogi.html", "/timer": "timer.html", "/main": "main.html"} {
 		if o.Main == nil && path == "/main" {
 			continue
 		}
@@ -84,6 +86,7 @@ func Handler(o Options) http.Handler {
 	})
 	o.board(m)
 	o.timer(m)
+	o.judogi(m)
 	o.main(m, files)
 	m.HandleFunc("GET /settings", o.settings)
 	m.HandleFunc("POST /enter", post(func(r struct{ Station, ID string }) (any, error) {
@@ -318,7 +321,7 @@ func (o Options) settings(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"node": s.Node, "address": o.Host.Address(), "own": own, "version": o.Version,
 		"demo": o.Demo, "used": s.Correction.Used, "rows": rows, "noManual": s.NoManual, "password": s.Password != 0,
-		"search": s.Search, "edit": s.Edit, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "main": s.Main.Extra, "still": s.Main.Still})
+		"search": s.Search, "edit": s.Edit, "serial": s.Serial, "mainSerial": s.MainSerial, "mainScale": o.Host.Desk.Used(), "info": s.Info, "timer": s.Timer, "judogi": s.Judogi, "main": s.Main.Extra, "still": s.Main.Still})
 }
 
 // stream tells a page what there is to show, at every change and every five seconds.

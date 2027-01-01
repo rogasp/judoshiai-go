@@ -2,7 +2,7 @@
 // node --test tests/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Engine, FIRST, SECOND } from "../internal/web/page/engine.js";
+import { Engine, signs, FIRST, SECOND } from "../internal/web/page/engine.js";
 
 const match = (number = 1, more = {}) => ({ tatami: 1, category: 10001, number, minutes: 1 << 20, matchTime: 120, gsTime: 0, repTime: 0, restTime: 0,
   ippon: 20, wazaari: 10, yuko: 5, cat1: "U11-30", blue1: "Testlund\tHugo\tGER\tJC Musterstadt", white1: "Mönstergren\tTor\tSWE\tProvköping",
@@ -224,4 +224,103 @@ test("several golden scores: the last one's time as JudoTimer, or all of them (d
   };
   assert.equal(seconds(false), 70);
   assert.equal(seconds(true), 190);
+});
+
+/* the judogi control */
+
+test("the sign is at the one who is not approved, also with the sides switched (deviation D-89)", () => {
+  const t = start({ judogi: true }, { flags: 0x800 });
+  assert.deepEqual(signs(t.e.s), [false, true]);
+  t.e.s.switched = true;
+  assert.deepEqual(signs(t.e.s), [true, false]);
+  assert.deepEqual(signs(start({}).e.s), [false, false]);
+});
+
+test("a sign is shown until both judogi are approved, when the control is required", () => {
+  let t = start({ judogi: true });
+  assert.equal(t.e.s.control, 0);
+  assert.equal(t.e.s.big.what, "CONTROL");
+  t.e.next(match(1, { flags: 0x800 }));
+  assert.equal(t.e.s.control, 0x800);
+  t.e.next(match(1, { flags: 0x4800 }));
+  assert.equal(t.e.s.control, 0x4800);
+  assert.equal(t.e.s.text.what, "judogi problem");
+  t.do("space"); // JudoTimer does not stop anyone
+  assert.equal(t.e.s.run, true);
+  t = start({ judogi: true }, { flags: 0x2800 });
+  assert.equal(t.e.s.control, null);
+  assert.equal(start({}).e.s.control, null);
+});
+
+test("the clock waits for the judogi control (deviation D-87)", () => {
+  const t = start();
+  assert.deepEqual(t.e.unchecked, []);
+  t.e.gate = true;
+  assert.deepEqual(t.e.unchecked, [FIRST, SECOND]);
+  t.do("space", "hold");
+  assert.equal(t.e.s.run || t.e.s.hold, false);
+  assert.equal(t.e.s.action, false, "it still listens");
+  t.do("p11"); // a point first: JudoShiai's news about the match is not taken in, but the approval is
+  t.e.next(match(1, { flags: 0x800 }));
+  assert.deepEqual(t.e.unchecked, [SECOND]);
+  t.e.next(match(2, { flags: 0x2800 }));
+  assert.deepEqual(t.e.unchecked, [SECOND], "that was another match");
+  t.e.next(match(1, { flags: 0x4800 }));
+  assert.deepEqual(t.e.unchecked, [SECOND], "not approved is not approved");
+  t.e.next(match(1, { flags: 0x2800 }));
+  t.do("space", 2);
+  assert.equal(t.e.s.run, true);
+  assert.equal(pts(t.e.s), "0100 0000");
+  // Once it has begun it never waits again.
+  t.e.next(match(1));
+  t.do("space");
+  assert.equal(t.e.s.run, false);
+  t.do("space");
+  assert.equal(t.e.s.run, true);
+  const again = new Engine(() => {}, JSON.parse(JSON.stringify(t.e.s)));
+  again.gate = true;
+  again.key("space");
+  again.pass(1);
+  again.key("space");
+  assert.equal(again.s.run, true, "loaded again, or on another screen");
+});
+
+test("it can always be started anyway, and the next match waits again", () => {
+  const t = start();
+  t.e.gate = true;
+  t.e.anyway();
+  t.e.pass(1);
+  assert.equal(t.e.s.run, true);
+  t.do("p10", "space", "0");
+  t.e.answer(true);
+  t.e.next(match(2));
+  t.e.show(false);
+  assert.deepEqual(t.e.unchecked, [FIRST, SECOND]);
+  t.e.gate = false; // no contact: nobody can be approved
+  t.do("space");
+  assert.equal(t.e.s.run, true);
+});
+
+test("no waiting without a match, without names, in golden score, and rest goes on", () => {
+  for (const more of [{ number: 1000, blue1: "\t\t\t", white1: "\t\t\t" }, { white1: "\t\t\t" }, { category: 0 }]) {
+    const t = start({}, more);
+    t.e.gate = true;
+    t.do("space");
+    assert.deepEqual([t.e.unchecked, t.e.s.run], [[], true], JSON.stringify(more));
+  }
+  const t = start({}, { restTime: 30 });
+  t.e.gate = true;
+  t.e.anyway();
+  assert.deepEqual([t.e.s.rest, t.e.s.run, t.e.unchecked], [true, true, []]);
+  t.do(31);
+  assert.equal(t.e.s.run, false);
+  t.do("space");
+  assert.equal(t.e.s.run, true);
+  const g = start();
+  g.e.gate = true;
+  g.e.anyway();
+  g.do(121, "0");
+  g.e.golden(0);
+  g.do("space");
+  assert.equal(g.e.s.run, true);
 });

@@ -172,6 +172,9 @@ func (s *server) remind() {
 // Every scale hears the answers, not only the one that asked: it knows its own.
 func scales(p *program) bool { return p.app == wire.AppWeight }
 
+// JudoShiai tells those who check the judogi about athletes too.
+func scalesAndJudogi(p *program) bool { return p.app == wire.AppWeight || p.app == wire.AppJudogi }
+
 func (s *server) got(p *program, c *Contest, m wire.Message) {
 	only := func(o *program) bool { return o == p }
 	switch {
@@ -201,7 +204,7 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 	case m.Edit != nil && m.Edit.Operation == wire.OpGetByID:
 		out := c.byID(m.Edit.ID)
 		out.Operation = wire.OpGet
-		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scales)
+		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
 	case m.Edit != nil && m.Edit.Operation == wire.OpSet: // no answer, as in JudoShiai
 		if err := c.set(*m.Edit); err != nil {
 			s.host.say(1, fmt.Sprintf("Not saved|%s %s: %v", m.Edit.First, m.Edit.Last, err))
@@ -213,7 +216,11 @@ func (s *server) got(p *program, c *Contest, m wire.Message) {
 			return
 		}
 		out.Operation = wire.OpConfirm
-		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scales)
+		s.send(wire.Encode(wire.Message{Type: wire.TypeEditCompetitor, Sender: s.sender, Edit: &out}), scalesAndJudogi)
+	case m.Edit != nil && m.Edit.Operation == wire.OpSetJudogi: // no answer: the matches are told again
+		if err := c.SetJudogi(m.Edit.Index, m.Edit.MatchFlags); err != nil {
+			s.host.say(1, fmt.Sprintf("Judogi control not saved|%d: %v", m.Edit.Index, err))
+		}
 	}
 }
 
@@ -227,7 +234,8 @@ func ended(r wire.Result) Ended {
 func (c *Contest) edit(p Person) wire.EditCompetitor {
 	e := wire.EditCompetitor{Index: p.Index, Last: p.Last, First: p.First, BirthYear: p.BirthYear, Club: p.Club, RegCategory: p.RegCategory,
 		Belt: p.Belt, Weight: p.Weight, Visible: p.Visible, Category: p.Category, Deleted: p.Deleted, Country: p.Country, ID: p.ID,
-		Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Comment: p.Comment, CoachID: p.CoachID}
+		Seeding: p.Seeding, ClubSeeding: p.ClubSeeding, Comment: p.Comment, CoachID: p.CoachID,
+		MatchFlags: c.judogi(p.Index)}
 	if g := c.grades(); p.Belt >= 0 && int(p.Belt) < len(g) {
 		e.BeltStr = g[p.Belt]
 	}

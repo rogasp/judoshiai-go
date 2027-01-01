@@ -17,6 +17,8 @@ JudoShiaiGO is a rewrite in Go and JavaScript, begun in December 2026, of the pr
 Many files follow one of the originals closely. The first lines of a file say which.
 The translations in internal/web/page/texts.json, the words in internal/shiai/words.json and the language flags in
 internal/web/page/flags come from JudoShiai.
+The sign for a judogi that is not approved, internal/web/page/judogi-white.svg and judogi-blue.svg, is drawn for
+JudoShiaiGO after the one in JudoTimer, and is not a copy.
 
 The example of a label, internal/web/page/weight-label.svg, is a copy from JudoShiai, under the same license.
 
