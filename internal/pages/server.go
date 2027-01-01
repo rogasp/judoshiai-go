@@ -3,10 +3,12 @@
 package pages
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/hex"
 	"errors"
-	"log"
+	"io"
 	"net/http"
 	"path"
 	"regexp"
@@ -33,6 +35,7 @@ var (
 	notNow   = said("The page cannot be shown right now. Try again in a while.", "Sidan kan inte visas just nu. Försök igen om en stund.", "Sivua ei voi näyttää juuri nyt. Yritä hetken kuluttua uudelleen.")
 	slugs    = regexp.MustCompile(`^[a-z0-9-]{1,80}$`)
 	keys     = regexp.MustCompile(`^[A-Za-z0-9_-]{20,64}$`)
+	zipped   = regexp.MustCompile(`(?i)(^|[ ,])gzip *(,|$|; *q=(1|0\.0*[1-9]))`)
 	fileName = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._-]{0,99}$`)
 	kinds    = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
 		".map": "text/plain; charset=utf-8", ".png": "image/png"}
@@ -55,7 +58,7 @@ func New(at, secret string, memory int64) (http.Handler, error) {
 	}
 	s := &server{store: newStore(c, memory), common: map[string]file{}}
 	for _, f := range results.Common() {
-		b, err := f.Make()
+		b, err := packed(f.Make)
 		if err != nil {
 			return nil, err
 		}
@@ -123,7 +126,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if f, ok := s.common[name]; ok { // the same for all, so it says nothing about whether there is a competition
 		h.Set("Cache-Control", "public, max-age=3600")
-		send(w, r, name, f.sum, f.text)
+		send(w, r, name, f.sum, f.text, true)
 		return
 	}
 	ctx, stop := context.WithTimeout(r.Context(), 20*time.Second)
@@ -134,9 +137,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		tell(w, http.StatusNotFound, notHere)
 		return
 	case err != nil:
-		if ctx.Err() == nil && !errors.Is(err, errNoContact) {
-			log.Print(err)
-		}
 		h.Set("Retry-After", "10")
 		tell(w, http.StatusServiceUnavailable, notNow)
 		return
@@ -149,7 +149,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if at.key == "" {
 		h.Set("Cache-Control", "private, no-cache")
 	}
-	h.Set("Vary", "Accept-Language")
 	if f.make != nil && !known(r, f.sum) && r.Method != http.MethodHead {
 		if f.text, err = s.store.pictures.draw(ctx, f); err != nil {
 			h.Set("Cache-Control", "no-store")
@@ -157,30 +156,44 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	send(w, r, name, f.sum, f.text)
+	send(w, r, name, f.sum, f.text, f.make == nil)
 }
 
-func tag(sum [32]byte) string { return `"` + hex.EncodeToString(sum[:16]) + `"` }
+func tag(sum [32]byte) string { return `W/"` + hex.EncodeToString(sum[:16]) + `"` }
 
 func known(r *http.Request, sum [32]byte) bool {
 	for _, t := range strings.Split(r.Header.Get("If-None-Match"), ",") {
-		if strings.TrimPrefix(strings.TrimSpace(t), "W/") == tag(sum) {
+		if "W/"+strings.TrimPrefix(strings.TrimSpace(t), "W/") == tag(sum) {
 			return true
 		}
 	}
 	return false
 }
 
-func send(w http.ResponseWriter, r *http.Request, name string, sum [32]byte, b []byte) {
+// send gives out a file. The pages are packed, and are unpacked only for the few who cannot do it themselves.
+func send(w http.ResponseWriter, r *http.Request, name string, sum [32]byte, b []byte, packed bool) {
 	h := w.Header()
 	h.Set("ETag", tag(sum))
+	h.Set("Vary", "Accept-Language, Accept-Encoding")
 	if known(r, sum) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
 	h.Set("Content-Type", kinds[path.Ext(name)])
-	if r.Method != http.MethodHead {
+	if r.Method == http.MethodHead {
+		return
+	}
+	if !packed {
 		_, _ = w.Write(b)
+		return
+	}
+	if zipped.MatchString(r.Header.Get("Accept-Encoding")) {
+		h.Set("Content-Encoding", "gzip")
+		_, _ = w.Write(b)
+		return
+	}
+	if z, err := gzip.NewReader(bytes.NewReader(b)); err == nil {
+		_, _ = io.Copy(w, z) //nolint:gosec // we have packed it
 	}
 }
 

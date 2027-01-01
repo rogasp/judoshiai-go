@@ -20,7 +20,7 @@ import (
 
 func main() {
 	listen := flag.String("listen", ":4395", "address and port")
-	memory := flag.Int64("memory", 128, "the most megabytes of pages and pictures to keep")
+	memory := flag.Int64("memory", 192, "the most megabytes of pages and pictures to keep")
 	check := flag.String("check", "", "only see whether the program at this address answers, for a health check")
 	flag.Parse()
 	if *check != "" {
@@ -41,7 +41,7 @@ func run(listen string, memory int64) error {
 	if err != nil {
 		return err
 	}
-	debug.SetMemoryLimit(3 * memory)
+	debug.SetMemoryLimit(2 * memory)
 	s := &http.Server{Addr: listen, Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: time.Minute, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

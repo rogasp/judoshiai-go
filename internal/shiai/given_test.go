@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // asGiven is what CompDesk makes of what is sent, with everything shown.
@@ -140,8 +141,25 @@ func TestGivenPages(t *testing.T) {
 		}
 		lines := func(s string) []string { return strings.Split(strings.ReplaceAll(s, "\r", ""), "\n") }
 		more := minus(lines(textOf(t, f)), lines(bothLost.ReplaceAllString(want, "$1$2")))
-		if name == "statistics.html" || name == "nextmatches.html" || name == "nextm.html" { // without age groups, and without who won last
+		switch name {
+		case "statistics.html": // all together, without the age groups
+			total := func(s string) (list []string) {
+				for _, m := range regexp.MustCompile(`<td class="stat1">([^:]*:)<td>([^<]*)`).FindAllStringSubmatch(s, -1) {
+					if m[1] != "Time:" && m[1] != "Golden score:" {
+						list = append(list, m[1]+strings.TrimSpace(m[2]))
+					}
+				}
+				return list
+			}
+			if a, b := total(textOf(t, f)), total(want); len(a) < 6 || !slices.Equal(a, b) {
+				t.Errorf("%q, not %q", a, b)
+			}
 			continue
+		case "nextmatches.html", "nextm.html": // the same without the row with who won last
+			if strings.Contains(textOf(t, f), "yellow") {
+				t.Errorf("%s has who won last", name)
+			}
+			more = slices.DeleteFunc(more, func(s string) bool { return strings.HasPrefix(s, `<td><table class="nextm" id="nmtbl">`) })
 		}
 		if len(more) > 0 {
 			t.Errorf("%s: %q", name, more)
@@ -185,6 +203,7 @@ func TestGivenNames(t *testing.T) {
 	hidden.First, hidden.Last, hidden.Club = "", "", ""
 	child.First, child.Last = "Barnet", ""
 	bad.First, bad.Last, bad.Club, g.Venue = `<script>alert("1")</script>`, `x' onclick='alert(2)`, `<img src=x>`, `<b>Hall</b>`
+	k.Name, g.Event.Name = `U9');alert(1)//"><img src=x onerror=alert(1)>`, `</title><script>alert(3)</script>`
 	s := allText(t, g)
 	for _, no := range []string{secret, "Xxx"} {
 		if strings.Contains(s, no) {
@@ -192,7 +211,14 @@ func TestGivenNames(t *testing.T) {
 		}
 	}
 	html := htmlOf(t, g)
-	for _, no := range []string{`<script>alert(`, "<img src=x>", "<b>Hall"} {
+	// What stands in an attribute and in a script there. A name that could end either would be written as something else.
+	for _, m := range regexp.MustCompile(`on[a-z]+="([^"]*)"`).FindAllStringSubmatch(html, -1) {
+		inside := strings.NewReplacer("&#39;", "'", "&#34;", `"`, "&quot;", `"`, "&lt;", "<", "&gt;", ">", "&amp;", "&").Replace(m[1])
+		if rest := regexp.MustCompile(`'(\\.|[^'\\])*'`).ReplaceAllString(inside, ""); strings.Contains(rest, "alert") {
+			t.Errorf("a script can be written with a name: %s", m[0])
+		}
+	}
+	for _, no := range []string{`<script>alert(`, "<img src=x", "<b>Hall"} {
 		if strings.Contains(html, no) {
 			t.Errorf("%q is there", no)
 		}
@@ -300,6 +326,91 @@ func TestGivenSettings(t *testing.T) {
 			if !regexp.MustCompile(`^[A-Za-z0-9_]{1,40}$`).MatchString(s.Name) || s.Value < 0 || s.Value > 10000 || s.Class < 0 {
 				t.Errorf("%+v", s)
 			}
+		}
+	}
+}
+
+// What one club sends must not stop the pages of everyone else.
+func TestGivenStrangeNumbers(t *testing.T) {
+	const much = 1_000_000_000
+	for name, change := range map[string]func(*givenClass){
+		"count":      func(k *givenClass) { k.Count = much },
+		"no count":   func(k *givenClass) { k.Count = 0 },
+		"system 999": func(k *givenClass) { k.System = 999 },
+		"table":      func(k *givenClass) { k.Table = much },
+		"mat":        func(k *givenClass) { k.Mat = much },
+		"class":      func(k *givenClass) { k.Class = 0 },
+		"match numbers": func(k *givenClass) {
+			for i := range k.Matches {
+				k.Matches[i].Number = much - int32(i)
+			}
+		},
+		"same number": func(k *givenClass) {
+			for i := range k.Matches {
+				k.Matches[i].Number = 1
+			}
+		},
+		"no number": func(k *givenClass) {
+			for i := range k.Matches {
+				k.Matches[i].Number = 0
+			}
+		},
+		"who": func(k *givenClass) {
+			x := int32(77777)
+			for i := range k.Matches {
+				k.Matches[i].First = &x
+			}
+		},
+		"nobody": func(k *givenClass) {
+			for i := range k.Matches {
+				k.Matches[i].First, k.Matches[i].Second = nil, nil
+			}
+		},
+		"place": func(k *givenClass) {
+			for i := range k.Places {
+				k.Places[i].Place, k.Places[i].Athlete = much, 77777
+			}
+		},
+		"no people":  func(k *givenClass) { k.Athletes = nil },
+		"no matches": func(k *givenClass) { k.Matches = nil },
+		"same people": func(k *givenClass) {
+			for i := range k.Athletes {
+				k.Athletes[i].ID = 10
+			}
+		},
+		"time": func(k *givenClass) {
+			x := int32(-5)
+			for i := range k.Matches {
+				k.Matches[i].Seconds = x
+			}
+		},
+	} {
+		for _, file := range []string{"ended.shi", "pools.shi", "results.shi"} {
+			t.Run(name+" "+file, func(t *testing.T) {
+				g := asGiven(t, copied(t, file).Online(OnlineRules{Children: ChildFull}))
+				for i := range g.Classes {
+					change(&g.Classes[i])
+				}
+				g.Settings = append(g.Settings, GivenSetting{5, "Draw", much}, GivenSetting{0, "Draw", much}, GivenSetting{0, "x", -1}, GivenSetting{0, "IpponValue", much})
+				g.Mats = append(g.Mats, OnlineMat{Mat: much, Next: []OnlineNext{{Class: 5, Number: much}}}, OnlineMat{Mat: -3}, OnlineMat{Mat: 2, Next: []OnlineNext{{Class: 10001, Number: much}}})
+				start := time.Now()
+				files, err := g.Pages("en")
+				ok(t, err)
+				n := 0 // drawing takes the time
+				for _, f := range files {
+					if strings.HasSuffix(f.Name, ".png") {
+						if n++; n > 12 {
+							continue
+						}
+					}
+					if b, err := f.Make(); err != nil || len(b) > 5<<20 {
+						t.Errorf("%s: %v, %d bytes", f.Name, err, len(b))
+					}
+				}
+				if d := time.Since(start); d > 20*time.Second {
+					t.Error(d)
+				}
+			})
 		}
 	}
 }

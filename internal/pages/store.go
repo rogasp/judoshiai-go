@@ -3,13 +3,17 @@
 package pages
 
 import (
+	"bytes"
+	"compress/gzip"
 	"container/list"
 	"context"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"log"
 	"path"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -23,7 +27,8 @@ const (
 	stillGood = 10 * time.Second // without CompDesk nothing older is shown: a name may have been hidden since
 	mostKnown = 2000             // addresses, also those that do not exist
 	perPage   = 300              // what a page takes besides its text
-	perSheet  = 40_000           // about what a sheet takes before it is drawn
+	perSheet  = 55_000           // about what a sheet takes before it is drawn
+	share     = 4                // one competition takes no more than this part of the room
 )
 
 type address struct{ slug, key string }
@@ -37,14 +42,24 @@ type competition struct {
 	gone  bool
 	moved string
 	given *shiai.Given
-	has   string                     // the version
-	files map[string]map[string]file // by language and name
-	size  int64
+	bad   error           // they could not be made, and are not tried again before something has changed
+	has   string          // the version
+	sets  map[string]*set // by language
+	old   map[string]*set // of the version before: a page that has not changed is not packed again. Never given out.
+	langs []string        // those there are pages in, the first one first
+	each  int64           // the size of the last set
+	size  int64           // what the store has counted
 
 	latest time.Time // when someone last wanted it. Guarded by the store.
 }
 
-// file is a page with its text, or a picture that is not drawn yet.
+// set is all the pages in a language.
+type set struct {
+	files map[string]file
+	size  int64
+}
+
+// file is a page, packed with gzip, or a picture that is not drawn yet.
 type file struct {
 	sum  [sha256.Size]byte
 	text []byte
@@ -56,6 +71,7 @@ type store struct {
 	most     int64 // bytes, half for pages and half for pictures
 	now      func() time.Time
 	pictures pictures
+	writes   chan struct{} // competitions made at the same time: each takes memory while it is made
 
 	mu    sync.Mutex
 	known map[address]*competition
@@ -63,7 +79,7 @@ type store struct {
 }
 
 func newStore(c *cloud, most int64) *store {
-	return &store{cloud: c, most: most / 2, now: time.Now, known: map[address]*competition{},
+	return &store{cloud: c, most: most / 2, now: time.Now, known: map[address]*competition{}, writes: make(chan struct{}, 2),
 		pictures: pictures{most: most / 2, drawn: map[[sha256.Size]byte]*list.Element{}, room: make(chan struct{}, runtime.GOMAXPROCS(0))}}
 }
 
@@ -90,13 +106,19 @@ func (s *store) find(ctx context.Context, at address, lang, name string) (f file
 		return file{}, "", errGone
 	case c.moved != "":
 		return file{}, c.moved, nil
+	case c.given == nil: // forgotten to make room, and CompDesk does not answer
+		return file{}, "", errNoContact
+	case c.bad != nil:
+		return file{}, "", c.bad
 	}
-	if c.files[lang] == nil {
-		if err := s.write(c, lang); err != nil {
-			return file{}, "", err
+	lang = s.language(c, lang)
+	if c.sets[lang] == nil {
+		if c.bad = s.write(c, lang); c.bad != nil {
+			log.Print(c.bad)
+			return file{}, "", c.bad
 		}
 	}
-	f, ok := c.files[lang][name]
+	f, ok := c.sets[lang].files[name]
 	if !ok {
 		return file{}, "", errGone
 	}
@@ -109,7 +131,7 @@ func (s *store) hold(ctx context.Context, at address) (*competition, error) {
 		c := s.known[at]
 		if c == nil {
 			s.forget()
-			c = &competition{held: make(chan struct{}, 1), files: map[string]map[string]file{}}
+			c = &competition{held: make(chan struct{}, 1), sets: map[string]*set{}}
 			s.known[at] = c
 		}
 		c.latest = s.now()
@@ -143,26 +165,58 @@ func (s *store) look(at address, c *competition) {
 	if err == nil && a.Same {
 		return
 	}
+	sets, langs := c.sets, c.langs
 	s.drop(c)
 	if c.gone = err != nil; c.gone {
 		return
 	}
 	if c.moved = a.Moved; c.moved == "" {
-		c.given, c.has = &a.Given, a.Version
+		c.given, c.has, c.old, c.langs = &a.Given, a.Version, sets, langs
+		s.count(c)
 	}
 }
 
 // drop forgets the pages of a competition that is held.
 func (s *store) drop(c *competition) {
+	c.given, c.bad, c.has, c.moved, c.sets, c.old, c.langs = nil, nil, "", "", map[string]*set{}, nil, nil
+	s.count(c)
+}
+
+// count keeps what all take together.
+func (s *store) count(c *competition) {
+	n := int64(0)
+	for _, sets := range []map[string]*set{c.sets, c.old} {
+		for _, x := range sets {
+			n += x.size
+		}
+	}
 	s.mu.Lock()
-	s.used -= c.size
+	s.used += n - c.size
 	s.mu.Unlock()
-	c.given, c.has, c.moved, c.size, c.files = nil, "", "", 0, map[string]map[string]file{}
+	c.size = n
+}
+
+// language is the one to write in. A large competition is not there in every language at once: when it has taken its part of the
+// room, those who ask for one more get English or the first one.
+func (s *store) language(c *competition, lang string) string {
+	switch {
+	case slices.Contains(c.langs, lang):
+	case len(c.langs) == 0 || int64(len(c.langs)+1)*c.each <= s.most/share:
+		c.langs = append(c.langs, lang)
+	case slices.Contains(c.langs, "en"):
+		return "en"
+	default:
+		return c.langs[0]
+	}
+	return lang
 }
 
 // write makes all the pages in a language.
-func (s *store) write(c *competition, lang string) error {
-	start, all, size := time.Now(), map[string]file{}, int64(0)
+func (s *store) write(c *competition, lang string) (err error) {
+	defer calm(&err)
+	s.writes <- struct{}{}
+	defer func() { <-s.writes }()
+	start, x, old := time.Now(), &set{files: map[string]file{}}, c.old[lang]
 	made, err := c.given.Pages(lang)
 	if err != nil {
 		return err
@@ -171,21 +225,44 @@ func (s *store) write(c *competition, lang string) error {
 		g := file{sum: f.Sum}
 		if path.Ext(f.Name) == ".png" {
 			g.make = f.Make
-			size += perSheet
-		} else if g.text, err = f.Make(); err != nil {
+			x.size += perSheet
+		} else if old != nil && old.files[f.Name].sum == f.Sum {
+			g.text = old.files[f.Name].text
+		} else if g.text, err = packed(f.Make); err != nil {
 			return err
 		}
-		size += int64(len(g.text)) + perPage
-		all[f.Name] = g
+		x.size += int64(len(g.text)) + perPage
+		x.files[f.Name] = g
 	}
-	c.files[lang] = all
-	c.size += size
+	c.sets[lang], c.each = x, x.size
+	delete(c.old, lang)
+	s.count(c)
 	c.wait = min(max(5*time.Since(start), lookAgain), stillGood/2) // a large one is not made anew every second
-	s.mu.Lock()
-	s.used += size
-	s.mu.Unlock()
 	s.tidy(c)
 	return nil
+}
+
+func packed(make func() ([]byte, error)) ([]byte, error) {
+	b, err := make()
+	if err != nil {
+		return nil, err
+	}
+	var w bytes.Buffer
+	z, err := gzip.NewWriterLevel(&w, gzip.BestSpeed)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = z.Write(b); err == nil {
+		err = z.Close()
+	}
+	return bytes.Clone(w.Bytes()), err
+}
+
+// calm makes an error of a fault in the code, so that it stays with the competition that has it.
+func calm(err *error) {
+	if r := recover(); r != nil {
+		*err = fmt.Errorf("could not be made: %v\n%s", r, debug.Stack())
+	}
 }
 
 // tidy forgets what was wanted longest ago, until there is room.
@@ -279,8 +356,12 @@ func (p *pictures) draw(ctx context.Context, f file) ([]byte, error) {
 	if b := p.get(f.sum); b != nil { // drawn while we waited
 		return b, nil
 	}
-	b, err := f.make()
+	b, err := func() (b []byte, err error) {
+		defer calm(&err)
+		return f.make()
+	}()
 	if err != nil {
+		log.Print(err)
 		return nil, err
 	}
 	p.mu.Lock()

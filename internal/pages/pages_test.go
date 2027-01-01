@@ -136,7 +136,7 @@ func TestPages(t *testing.T) {
 	if r.StatusCode != 200 || !strings.Contains(s, "Cupen") || !strings.Contains(s, "Hallen") || !strings.Contains(s, "Tävlande") || strings.Contains(s, "coach.html") {
 		t.Error(r.StatusCode, s)
 	}
-	for name, want := range map[string]string{"X-Robots-Tag": "noindex, nofollow", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-cache", "Vary": "Accept-Language"} {
+	for name, want := range map[string]string{"X-Robots-Tag": "noindex, nofollow", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-cache", "Vary": "Accept-Language, Accept-Encoding"} {
 		if got := r.Header.Get(name); got != want {
 			t.Errorf("%s: %q", name, got)
 		}
@@ -292,7 +292,7 @@ func TestNoContact(t *testing.T) {
 
 // A thousand visitors at once are one question to CompDesk each second, and no more memory than allowed is used.
 func TestMany(t *testing.T) {
-	x := &inside{open: true, name: "Alm", big: 60}
+	x := &inside{open: true, name: "Alm", big: 12}
 	v, s := begin(t, x, 16<<20)
 	var wait sync.WaitGroup
 	start := time.Now()
@@ -322,6 +322,46 @@ func TestMany(t *testing.T) {
 	}
 	if s.store.used > s.store.most+sum/int64(max(len(s.store.known), 1))*2 || s.store.pictures.used > s.store.pictures.most {
 		t.Errorf("%d and %d bytes of %d", s.store.used, s.store.pictures.used, s.store.most)
+	}
+}
+
+// What was forgotten to make room cannot be made again while CompDesk is away.
+func TestForgottenAndNoContact(t *testing.T) {
+	x := &inside{open: true, name: "Alm"}
+	v, s := begin(t, x, 16<<20)
+	v.get("/cup/")
+	s.store.mu.Lock()
+	most := s.store.most
+	s.store.most = 1
+	s.store.mu.Unlock()
+	v.get("/cup2/") // takes the room of the first
+	s.store.mu.Lock()
+	s.store.most = most
+	s.store.mu.Unlock()
+	x.set(func() { x.down = true })
+	if r, _ := v.get("/cup/"); r.StatusCode != 503 {
+		t.Error(r.StatusCode)
+	}
+	x.set(func() { x.down = false })
+	time.Sleep(lookAgain + 50*time.Millisecond)
+	if r, _ := v.get("/cup/"); r.StatusCode != 200 {
+		t.Error(r.StatusCode)
+	}
+}
+
+// Every language has pages of its own, but one competition does not take all the room.
+func TestAllLanguages(t *testing.T) {
+	x := &inside{open: true, name: "Alm", big: 90}
+	v, s := begin(t, x, 16<<20)
+	for range 2 {
+		for _, lang := range strings.Fields("fi sv en es et uk is nb pl sk nl cs de da he fr fa") {
+			if r, _ := v.get("/cup/competitors.html", "Accept-Language", lang); r.StatusCode != 200 {
+				t.Error(lang, r.StatusCode)
+			}
+			if s.store.used > s.store.most {
+				t.Fatalf("%s: %d bytes of %d", lang, s.store.used, s.store.most)
+			}
+		}
 	}
 }
 

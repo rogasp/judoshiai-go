@@ -90,14 +90,69 @@ func (g *Given) Pages(lang string) ([]SiteFile, error) {
 	s := p.site(Site{Statistics: true, Auto: true}, pageKinds{sheets: g.Show.Tree, athletes: g.Show.Tree, medals: g.Show.Results, statistics: g.Show.Tree && g.Show.Results, next: g.Show.Mats})
 	s.count()
 	s.groups, s.other = nil, counted{} // the age groups are not known
+	s.total.People = 0                 // also those who have neither a match nor a place, and are not told
 	for _, k := range g.Classes {
 		s.total.People += k.Count
 	}
+	known := s.total.Matches
+	for _, f := range s.fights {
+		if s.cat(f.category) != nil && f.fought() && s.timeOf(f) == "" {
+			known--
+		}
+	}
+	s.total.Time = s.total.allTimes / max(known, 1)
 	s.write(nil, nil)
 	return s.files, s.err
 }
 
+// The most of what is drawn. In the hall the program itself has made the numbers. Here they come from anyone who runs a
+// competition, and must not stop the pages of the others.
+const (
+	mostCount  = 1000
+	mostSystem = 99
+	mostTable  = 999
+	mostNumber = 10000
+	mostPlace  = 99
+)
+
+// sane leaves out what no competition has: categories and matches with impossible numbers, and people who are not there.
+func (g *Given) sane() {
+	classes := map[int32]bool{}
+	g.Classes = slices.DeleteFunc(g.Classes, func(k givenClass) bool {
+		bad := k.Class < 1 || classes[k.Class] || k.Count < 0 || k.Count > mostCount || k.System < 0 || k.System > mostSystem || k.Table < 0 || k.Table > mostTable
+		classes[k.Class] = true
+		return bad
+	})
+	for i := range g.Classes {
+		k := &g.Classes[i]
+		if k.Mat < 0 || k.Mat > mostOnMat {
+			k.Mat = 0
+		}
+		people, numbers := map[int32]bool{}, map[int32]bool{}
+		for _, a := range k.Athletes {
+			people[a.ID] = a.ID >= realPerson
+		}
+		known := func(who *int32) *int32 {
+			if who != nil && *who >= realPerson && !people[*who] || who != nil && *who < 0 {
+				return nil
+			}
+			return who
+		}
+		k.Matches = slices.DeleteFunc(k.Matches, func(m onlineMatch) bool {
+			bad := m.Number < 1 || m.Number > mostNumber || numbers[m.Number]
+			numbers[m.Number] = true
+			return bad
+		})
+		for j := range k.Matches {
+			m := &k.Matches[j]
+			m.First, m.Second, m.Seconds = known(m.First), known(m.Second), min(max(m.Seconds, 0), mostTime)
+		}
+		k.Places = slices.DeleteFunc(k.Places, func(o onlinePlace) bool { return o.Place < 1 || o.Place > mostPlace || !people[o.Athlete] })
+	}
+}
+
 func (g *Given) printer(lang string) *printer {
+	g.sane()
 	d, own, draw := Data{Info: map[string]string{}}, map[string]map[string]bool{}, 0
 	names := map[int32]string{}
 	for _, k := range g.Classes {
@@ -105,8 +160,11 @@ func (g *Given) printer(lang string) *printer {
 	}
 	for _, x := range g.Settings {
 		switch name, ok := names[x.Class]; {
+		case x.Value < 0 || x.Value > mostSetting:
 		case x.Class == 0 && x.Name == settingDraw:
-			draw = int(x.Value)
+			if int(x.Value) < len(Systems) {
+				draw = int(x.Value)
+			}
 		case x.Class == 0:
 			d.Info[x.Name] = strconv.Itoa(int(x.Value))
 		case ok:
