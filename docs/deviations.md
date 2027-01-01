@@ -134,6 +134,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-139 | Main program | 16 boxes for weights in one row, and 16 age groups, most of them empty. An age text longer than there is room for spoils the memory | Those that are used and an empty one, and a button for a new age group. Up to 16 as there. At most 21 bytes. Where the list has no columns the colour of a category is at the end of its row | browser | 2027-01-01 |
 | D-140 | Main program | *OK* writes every property again | Only those that were changed in this window, so that two can work at the same time | several devices | 2027-01-01 |
 | D-141 | Main program | Black chosen as a colour is white the next time the file is opened | Almost black is saved | fault | 2027-01-01 |
+| D-142 | Main program | What the rules of 2017, 2018 and 2025 mean is not told | A question mark at each of them in the properties lists what they do in the program, and that the clock has a choice of its own | toggle: Explain the rules | 2027-01-01 |
 
 ## Changes
 
@@ -141,6 +142,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-142 new: what the rules of a year mean.
 - D-136 to D-141 new, with the properties of the competition and of the age groups, and the colours. D-136 and D-137 were
   tried in JudoShiai, D-138, D-141 and the long age text in D-139 are read in its code.
 - D-118 new, found by Roger when somebody stepped off the scale.

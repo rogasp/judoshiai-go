@@ -35,6 +35,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 - Touch the name instead of scanning, in the judogi control (D-86).
 - Change competitors at the scale (D-116).
 - Clear the weight when the scale is empty (D-118).
+- A question mark at the rules of 2017, 2018 and 2025 tells what they mean (D-142).
 - Show the results on the web while the competition goes on, on CompDesk's live page. Needs an account (D-79). Standard pages that look like JudoShiai's are prepared but cannot be chosen yet (D-80).
 
 ## 2026-12-31

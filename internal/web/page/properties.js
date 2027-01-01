@@ -23,6 +23,35 @@ const DATES = [["%Y-%M-%D", "1999-12-31"], ["%d.%m.%Y", "31.2.1999"], ["%D.%M.%Y
 // Twice the points, so that the half is a whole number.
 const VALUES = [["200", "100"], ["20", "10"], ["2", "1"], ["0", "0"], ["14", "7"], ["10", "5"], ["1", "½"], ["18", "9"], ["16", "8"], ["12", "6"], ["8", "4"], ["6", "3"], ["4", "2"]];
 const YEARS = ["Rules2017", "Rules2018", "Rules2025"];
+// What a year means in the program, as the code has it (deviation D-142).
+const SHIDO = ["The third shido loses the match.", "Fewer shido does not win a match."];
+const MEANS = {
+  Rules2017: ["There is no yuko.", "Two waza-ari do not make an ippon.", "A hold: waza-ari after 10 seconds, ippon after 20.", "The clock counts leg grabs. Each of them is a shido too, and the second one loses the match.",
+    SHIDO[0], "When the scores are equal, the one with fewer shido wins. In golden score, the one who gets a shido and then has the most loses at once.", "The time a category takes is estimated to be a sixth longer."],
+  Rules2018: ["There is no yuko.", "Two waza-ari make an ippon.", "A hold: waza-ari after 10 seconds, ippon after 20. It ends at waza-ari for the one who already has one.", ...SHIDO],
+  Rules2025: ["There is yuko.", "Two waza-ari make an ippon.", "A hold: yuko after 5 seconds, waza-ari after 10, ippon after 20. It ends at waza-ari for the one who already has one.", ...SHIDO],
+};
+const ALWAYS = ["The times of a hold are set for each age group, under Categories, Properties. Reset to Defaults there gives those of the year. Up to 10 years they are always 5, 10 and 15 seconds.",
+  "The clock has a choice of rules of its own, in its menu. Choose the same year there."];
+// It is shown while the mouse is on the question mark, and a click or a finger keeps it there. It lies in the label of the
+// tick, so a click on it must not tick. It closes it, as it can cover the question mark on a phone.
+function explained(item, text) {
+  const tip = make("div", { className: "tip", id: `tip-${item}`, hidden: true, role: "tooltip",
+    onmousedown: (e) => e.preventDefault(), onclick: (e) => { e.preventDefault(); show(false); } }, make("b", { textContent: _(text).replace(/:$/, "") }), make("ul", {}, ...MEANS[item].map((t) => make("li", { textContent: _(t) }))), ...ALWAYS.map((t) => make("p", { textContent: _(t) })));
+  let kept = false;
+  const show = (on) => {
+    tip.hidden = !on;
+    if (!on) { kept = false; return; }
+    const at = b.getBoundingClientRect(), h = tip.offsetHeight, w = tip.offsetWidth;
+    tip.style.left = `${Math.max(8, Math.min(at.left, innerWidth - w - 8))}px`;
+    tip.style.top = `${at.bottom + h + 12 < innerHeight ? at.bottom + 4 : Math.max(8, at.top - h - 4)}px`;
+  };
+  const b = make("button", { type: "button", className: "q", textContent: "?", aria: { "aria-label": `${_("Explain the rules")}: ${_(text)}`, "aria-describedby": tip.id },
+    onclick: () => { const on = !kept; show(on); kept = on; }, onblur: () => show(false),
+    onpointerenter: (e) => { if (e.pointerType === "mouse" && !kept) show(true); }, onpointerleave: (e) => { if (e.pointerType === "mouse" && !kept) show(false); },
+    onkeydown: (e) => { if (e.key === "Escape" && !tip.hidden) { e.preventDefault(); e.stopPropagation(); show(false); } } });
+  return [b, tip];
+}
 const TICKS = {
   rules: [["WinNeededForMedal", "Medal will be awarded \nonly if a contest was won:"], ["SeededToFixedPlaces", "Seeded to fixed places:"], ["SeededDontGetAutomaticByes", "Seeded don't get automatic byes:"], ["UseFirstPlacesOnly", "Use the first places only:"],
     ["GoldenScoreWinGives1Point", "Win in Golden Score gives 1 point"], ["Rules2017", "2017 Rules:"], ["Rules2018", "2018 Rules:"], ["Rules2025", "2025 Rules:"], ["UseConf2", "Use configuration 2:"]],
@@ -48,7 +77,7 @@ export async function properties() {
       if (e.checked) for (const y of YEARS) if (y !== item) fields[y].set("0");
       ages.classList.add("look");
     });
-    return make("label", { className: "tk" }, make("span", { textContent: _(text) }), e);
+    return make("label", { className: "tk" }, make("span", {}, _(text), ...(YEARS.includes(item) && settings.main?.rules ? explained(item, text) : [])), e);
   };
   const points = (n, more) => make("fieldset", more ? { title: _("Secondary settings to be used with category definitions.") } : {}, make("legend", { textContent: n }),
     main.form(...["Ippon", "Waza-ari", "Yuko", "Hantei"].map((t) => [`${t} value:`, field(`${t.replace("Waza-ari", "Wazaari")}Value${more}`, main.select(VALUES, "0"))])));

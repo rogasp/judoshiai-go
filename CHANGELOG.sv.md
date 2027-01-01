@@ -35,6 +35,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 - Tryck på namnet i stället för att skanna, i dräktkontrollen (D-86).
 - Ändra tävlande vid vågen (D-116).
 - Töm vikten när vågen är tom (D-118).
+- Ett frågetecken vid reglerna 2017, 2018 och 2025 berättar vad de innebär (D-142).
 - Visa resultaten på nätet medan tävlingen pågår, på CompDesks livesida. Kräver ett konto (D-79). Standardsidor som ser ut som JudoShiais är förberedda men går inte att välja än (D-80).
 
 ## 2026-12-31
