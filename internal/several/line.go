@@ -479,6 +479,8 @@ func (k *Keeper) take(ctx context.Context, l *line) error {
 	first := l.copy == nil || l.copy.ID != m.ID
 	l.copy = m
 	k.mu.Unlock()
+	var out any
+	_ = k.post(ctx, "http://"+l.Addr+"/several/have", key, map[string]int64{"written": m.Written}, &out) // only for show there
 	if first {
 		k.tidy(m.ID)
 		return write(k.remember(), saved{l.Peer, m.ID})
@@ -681,6 +683,7 @@ type State struct {
 	Role    string   `json:"role"` // main, connected or stopped. Empty when nothing of this is going on.
 	Name    string   `json:"name"`
 	Lan     bool     `json:"lan"`
+	Port    int      `json:"port"`
 	Other   string   `json:"other,omitempty"` // the main computer, or the one that took over
 	Addr    string   `json:"addr,omitempty"`
 	File    string   `json:"file,omitempty"`
@@ -706,7 +709,7 @@ func (k *Keeper) State() State {
 	on, written := k.on(), k.Main.Written()
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	s := State{Name: k.Name, Lan: k.Lan, Clients: []Client{}}
+	s := State{Name: k.Name, Lan: k.Lan, Port: k.Port, Clients: []Client{}}
 	switch l := k.line; {
 	case l != nil:
 		s.Role, s.Other, s.Addr, s.File, s.Up, s.Why = "connected", l.Name, l.Addr, l.beat.File, l.up, l.why

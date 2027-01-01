@@ -368,6 +368,7 @@ func (k *Keeper) Got(node string, written int64) {
 		c.seen, c.written, c.at = time.Now(), written, time.Now()
 	}
 	k.mu.Unlock()
+	k.Main.Again()
 }
 
 // Left is when a connected computer says goodbye.

@@ -112,7 +112,7 @@ func (p *pc) until(what string, ok func(several.State) bool) {
 
 func hall(t *testing.T, names ...string) []*pc {
 	t.Helper()
-	several.Hurry(t)
+	several.Hurry()
 	out := []*pc{}
 	for _, n := range names {
 		p := &pc{t: t, name: n, dir: t.TempDir(), at: "127.0.0.1:0"}

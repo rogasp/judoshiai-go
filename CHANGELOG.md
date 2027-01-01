@@ -41,6 +41,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 - *Explain the rules*: a question mark at 2017, 2018 and 2025 tells what the rules mean, and that the clock has a choice of its own (D-142).
 - *Extended log*: everything that is changed, from what to what, in which program and from which device. With search, filters and sorting (D-149).
 - *Open from the check*: press a warning in *Validate Database* to open the competitor (D-150).
+- *Several main programs*: several computers work in the same competition. One is the main computer and has the file, the others get copies all the time and can take over if it stops. That never happens by itself, and the old main computer closes the competition when it is back (D-151 to D-154).
 - Show the results on the web while the competition goes on, on CompDesk's live page. Needs an account (D-79). Standard pages that look like JudoShiai's are prepared but cannot be chosen yet (D-80).
 
 ## 2026-12-31

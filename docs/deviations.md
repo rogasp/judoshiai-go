@@ -143,6 +143,10 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-148 | Main program | The folder is chosen in the window of the system | A list of the folders of the computer that runs the program. It can only be seen and chosen there, not from another device. A path can be typed | browser, security | 2027-01-01 |
 | D-149 | Main program | The log has about ten kinds of events, without who did them | Everything that is changed: from what to what, in which program, from which device, with search, filters and sorting. *Delete Removed* takes the names and details of those athletes out of it too | toggle: Extended log | 2027-01-01 |
 | D-150 | Main program | The database check is a text | A warning about an athlete opens that athlete | toggle: Open from the check | 2027-01-01 |
+| D-151 | Main program | One main program for a competition | Other computers connect to the main computer with its password and work in the same competition: competitors, weights, draws, the order of matches, results, printing and properties. The file is only on the main computer. New, open and close, the folder for backups, extra functions, *Delete Removed* and results on the web are done there. When two change the same thing the last one counts | toggle: Several main programs | 2027-01-01 |
+| D-152 | Main program | Copies after results and weights, in a folder | Each connected computer also gets the file after every change, with what is not in it: the drawing system, extra functions, age limits and the password in its protected form | toggle: Several main programs | 2027-01-01 |
+| D-153 | Main program | Nothing | *Take over...* on a connected computer, when the main computer does not answer. It opens the latest copy as a file of its own and never replaces one. It is never done by itself | toggle: Several main programs | 2027-01-01 |
+| D-154 | Main program | Nothing | A competition that has been taken over is closed on the old main computer when it is back, after asking the computers it has worked with. Its file stays | toggle: Several main programs | 2027-01-01 |
 
 ## Changes
 
@@ -150,6 +154,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
+- D-151 to D-154 new: several main programs in the same competition.
 - D-143 to D-150 new, with the backups, the database check and the log. The check was laid beside JudoShiai's own answers
   for 48 competitions with planted faults. That the folder is forgotten and the 15 copies were seen there. D-144, D-145 and the faults in D-146 are read in its code.
 - D-142 new: what the rules of a year mean.

@@ -166,7 +166,7 @@ func (o Options) several(m *http.ServeMux, a *access, get, set func(string, http
 		}
 		reply(w, b)
 	}))
-	m.HandleFunc("GET /several/copy", theirs(func(w http.ResponseWriter, _ *http.Request, node string) {
+	m.HandleFunc("GET /several/copy", theirs(func(w http.ResponseWriter, _ *http.Request, _ string) {
 		about, b, err := k.Copy()
 		if err != nil {
 			refuse(w, http.StatusServiceUnavailable, err)
@@ -180,10 +180,14 @@ func (o Options) several(m *http.ServeMux, a *access, get, set func(string, http
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 		w.Header().Set(several.About, base64.StdEncoding.EncodeToString(j))
-		if _, err := w.Write(b); err == nil {
-			k.Got(node, about.Written)
-			o.Main.Again()
-		}
+		_, _ = w.Write(b)
+	}))
+	// It is on the disk there, not only on its way.
+	m.HandleFunc("POST /several/have", theirs(func(w http.ResponseWriter, r *http.Request, node string) {
+		postFrom(8192, func(_ *http.Request, in struct{ Written int64 }) (any, error) {
+			k.Got(node, in.Written)
+			return nil, nil
+		})(w, r)
 	}))
 	m.HandleFunc("POST /several/leave", theirs(func(w http.ResponseWriter, _ *http.Request, node string) {
 		a.leave(node)
