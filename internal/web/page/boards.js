@@ -260,6 +260,10 @@ export function past({ what, who: w, minus }) {
 }
 
 /* the winner, and who is to fight: these fill the screen */
+// Who is not approved by the judogi control, when it is required. It blinks at the end of the row.
+// deviation D-88
+const unapproved = (s, w) => (s.control !== null && !(s.control & (((w === FIRST) !== s.switched) ? 0x800 : 0x2000))
+  ? [make("img", { className: "ctl", src: w === FIRST ? "judogi-white.svg" : "judogi-blue.svg", alt: _("Judogi not approved") })] : []);
 const line = (part, background, color, ...texts) => {
   const e = make("div", { className: "l" }, ...texts.map((textContent) => make("span", { textContent })));
   Object.assign(e.style, { flex: `${part} 1 0`, background, color, "--p": part });
@@ -268,7 +272,12 @@ const line = (part, background, color, ...texts) => {
 };
 export function lines(s, winner, red) {
   const [a, b] = people(s), colour = red ? "#f00" : "#00f";
-  if (s.screen === "show") return [line(25, "#000", white, s.cur.cat1, round(s.cur.round)), line(37.5, white, "#000", a.last), line(37.5, colour, white, b.last)];
+  if (s.screen === "show") {
+    const rows = [line(25, "#000", white, s.cur.cat1, round(s.cur.round)), line(37.5, white, "#000", a.last), line(37.5, colour, white, b.last)];
+    rows[1].append(...unapproved(s, FIRST));
+    rows[2].append(...unapproved(s, SECOND));
+    return rows;
+  }
   if (!winner || !s.opt.names) return [];
   const p = winner === FIRST ? a : b, look = winner === FIRST ? [white, "#000"] : [colour, white];
   return [line(25, "#000", white, s.cur.cat1, own("WINNER")), line(37.5, ...look, p.last), line(37.5, ...look, p.first)];

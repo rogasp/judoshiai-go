@@ -103,6 +103,8 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-84 | Judogi control | The rest, *Category starts* and the round are written on top of each other | One of them: the rest, otherwise the round, otherwise *Category starts* | fault | 2027-01-01 |
 | D-85 | Judogi control | Always two mats above each other. *Quit* closes the program | On a phone that stands up the mats are below each other and the page scrolls. *Quit* goes to the start page | touch, browser | 2027-01-01 |
 | D-86 | Judogi control | An ID is scanned or written | A name can also be touched, or searched for. Larger buttons, signs as well as colours, and how many are left | toggle: Touch the name | 2027-01-01 |
+| D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
+| D-88 | Clock | A picture of a judogi with a line through it blinks when the control is required and an athlete is not approved | The same sign, drawn by us. It is still on a screen that is set to show less motion | browser | 2027-01-01 |
 
 ## Changes
 
@@ -110,7 +112,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-01
 
-- D-81 to D-86 new, with the judogi control. D-07 is for it too.
+- D-81 to D-88 new, with the judogi control. D-07 is for it too.
 - D-80 new, with the standard pages at CompDesk.
 
 ### 2026-12-31
