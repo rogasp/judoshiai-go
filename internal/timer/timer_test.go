@@ -255,14 +255,16 @@ func TestNobodyIsWaitedFor(t *testing.T) {
 	if _, open := <-fifth.labels; open {
 		t.Error("a JudoTimer takes four")
 	}
-	start := time.Now()
+	longest := time.Duration(0) // one that waits for the deaf one takes seconds, whatever the speed of the computer
 	for i := range int64(3000) {
+		start := time.Now()
 		if err := report(h, "one", 1, 2+i, func(s *State) { s.Pts[0][3] = int32(i) % 90 }, Said{}); err != nil {
 			t.Fatal(err)
 		}
+		longest = max(longest, time.Since(start))
 	}
-	if took := time.Since(start); took > 2*time.Second {
-		t.Error("the clock was held up", took)
+	if longest > time.Second {
+		t.Error("the clock was held up", longest)
 	}
 	_ = report(h, "one", 1, 9000, func(s *State) { s.Pts[0][3] = 99 }, Said{})
 	all[2].until(t, wire.LabelPoints, func(l wire.Label) bool { return l.Numbers[3] == 99 })
