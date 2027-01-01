@@ -56,6 +56,10 @@ type Online struct {
 	Classes    []OnlineClass
 	Mats       []OnlineMat
 	All, Done  int // matches
+
+	// deviation D-80: only for the standard pages, and only sent when CompDesk asks for it
+	Venue    string
+	Settings []GivenSetting
 }
 
 // OnlineClass is one category. Digest is another as soon as something in it is.
@@ -244,6 +248,7 @@ func (c *Contest) Online(r OnlineRules) Online {
 		}
 		x.Mats = append(x.Mats, m)
 	}
+	x.Venue, x.Settings = short(p.place), p.settings(slices.DeleteFunc(all, func(k Category) bool { return !shown[k.Index] }))
 	return x
 }
 

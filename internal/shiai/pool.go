@@ -43,6 +43,11 @@ type book struct {
 	rules  rules
 	draw   int
 	faults bool // as in Contest
+
+	// Only for a competition that comes from CompDesk, see given.go.
+	said  map[int32][]SheetEnd       // by category, who came where: that is never worked out again. nil: work it out.
+	quiet bool                       // nobody is to see who came where
+	own   map[string]map[string]bool // by category, what isFor would have said
 }
 
 func (b book) number(item string) int32 { return number(strings.TrimSpace(b.info(b.draw, item))) }
@@ -54,6 +59,9 @@ var forGroup = map[string]int{"three_matches_for_two": 7, "SeededToFixedPlaces":
 
 // isFor tells whether a rule applies to a category.
 func (b book) isFor(item string, category string) bool {
+	if is, ok := b.own[category][item]; ok {
+		return is
+	}
 	if g := b.rules.group(category); g >= 0 {
 		for i, o := range strings.Split(b.info(b.draw, "CatOpts"), ";") {
 			v, _ := strconv.Atoi(o)

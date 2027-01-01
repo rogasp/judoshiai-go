@@ -582,6 +582,9 @@ func (b book) tied(k Category) bool {
 
 // order is who comes where in a drawn category.
 func (b book) order(k Category) []SheetEnd {
+	if b.said != nil {
+		return b.said[k.Index]
+	}
 	if k.pools() == 1 {
 		s, _ := b.sheet(k)
 		return s.Order

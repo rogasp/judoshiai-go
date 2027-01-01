@@ -94,6 +94,7 @@ type printer struct {
 	won               map[int32]won
 	hidden            map[int32]bool // athletes who are not to be named
 	gone              map[int32]bool // categories that are not to be shown
+	given             bool           // it comes from CompDesk, see given.go
 }
 
 func (c *Contest) printer(l Look) *printer {
@@ -101,7 +102,7 @@ func (c *Contest) printer(l Look) *printer {
 	defer c.mu.Unlock()
 	d := *c.data
 	d.People, d.Categories, d.fights, d.Info = slices.Clone(d.People), slices.Clone(d.Categories), slices.Clone(d.fights), maps.Clone(d.Info)
-	b := book{&d, c.rules, c.draw, c.faults}
+	b := book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults}
 	w, ok := wordLists[l.Lang]
 	if !ok {
 		w = wordLists["en"]
@@ -129,7 +130,12 @@ func (p *printer) belt(who *Person) string {
 // inList are the categories as the list has them.
 func (p *printer) inList() []Category {
 	all := slices.Clone(p.Categories)
-	slices.SortStableFunc(all, func(a, b Category) int { return p.rules.compare(a.Name, b.Name) })
+	slices.SortStableFunc(all, func(a, b Category) int {
+		if p.given {
+			return natural(a.Name, b.Name)
+		}
+		return p.rules.compare(a.Name, b.Name)
+	})
 	return all
 }
 
@@ -328,6 +334,9 @@ func (p *printer) sheet(k Category, s *Paper) *paper.Page {
 			continue
 		}
 		name, rest, tail := a.Last, "", ""
+		if p.given && name == "" { // a child: only the first name is shown
+			name = a.First
+		}
 		if n.Full {
 			name = a.First + " " + a.Last
 			if n.N != 0 {

@@ -519,6 +519,9 @@ func (s *sheeter) results(t *tree, height []float64) {
 
 func (s *sheeter) ends(x, y, high float64, widths []float64, labels []string) {
 	list := s.order(s.k)
+	if s.said != nil {
+		list = onRows(list, labels)
+	}
 	r := PaperTable{X: x, Y: y, Height: high, Title: "Results", Widths: widths, Heads: []string{"Pos", "Name"}}
 	for i, l := range labels {
 		row := []PaperCell{{Text: l}, {}}
@@ -603,12 +606,20 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 		}
 		return list
 	}
-	place, _, done := s.inPart(p, of, pairs)
+	place, tie, done := s.inPart(p, of, pairs)
 	place2 := map[int]int{}
 	for i := 1; i <= of.n; i++ {
 		place2[place[i]] = i
 	}
 	done = p.finished || plain && done && name != ""
+	if s.said != nil { // given.go: rather nothing than another place than in the hall
+		if name == "" {
+			place2 = s.saidIn(s.k, p, of)
+			done = true
+		} else if tie || s.quiet {
+			done = false
+		}
+	}
 	people := PaperTable{X: paperLeft, Y: y, Height: high, Title: "Competitors" + name, Widths: w(0.03, 0.25, 0.08, 0.20), Heads: []string{"No", "Name", "Grade", "Club"}}
 	for i := range of.n {
 		people.Widths = append(people.Widths, paperWidth*0.03)
@@ -640,7 +651,7 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 				} else {
 					row[5].Text = s.pointsText(f.bluePoints, s.k.Name) + "-" + s.pointsText(f.whitePoints, s.k.Name)
 				}
-				row[6].Text = clock(f.seconds)
+				row[6].Text = s.timeOf(f)
 				switch f.winner() {
 				case 1:
 					won[pair] = s.pointsText(f.bluePoints, s.k.Name)

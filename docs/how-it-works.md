@@ -19,6 +19,7 @@ it said last. What a page does goes back as small POST requests.
 | `internal/paper` | Pages as PDF, PNG and SVG |
 | `internal/results` | The folder with the web pages, and when they are written again |
 | `internal/online` | The results on the web: signing in, what is chosen, and sending what has changed to CompDesk |
+| `cmd/standard-pages`, `internal/pages` | Another program, for a server: [the standard pages](standard-pages.md) at CompDesk |
 | `internal/weigh` | The scale, and the settings all parts share |
 | `internal/info` | The info board |
 | `internal/timer` | The clock's side in the hall: who runs which mat, results, and those who listen to a JudoTimer |

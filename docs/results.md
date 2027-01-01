@@ -58,7 +58,9 @@ for the phone, while the competition goes on.
 1. **Account.** Your e-mail address, the code that comes there, and your club. A club that is new there has to be approved
    before its page can be public. All can be prepared until then, and looked at.
 2. **Show.** Next matches, brackets and results, each on or off, and the names of children: first name, whole name or none.
-3. **Look.** Their live page. The standard pages, the way JudoShiai makes them, are to come.
+3. **Look.** Their live page, or the standard pages, the way JudoShiai makes them ([what is different](standard-pages.md)).
+   The standard pages are grey when CompDesk does not have them. The look can be changed at any time, and whoever has the
+   old address is sent on to the new one.
 4. **Publish.** Nothing about the competition is sent before this.
 
 Afterwards the same window shows how it goes, the address, and *Close the page*. A result is seen after about a second.
@@ -70,6 +72,9 @@ who are in them, their country, matches with scores and times, places, what come
 is not sent, but two answers from it are: a child or not, and under 18 or not. Everyone has a number, the row in the file.
 CompDesk does not show country, the two answers or the kind of bracket's number to the audience. Not sent: ID, year of birth, weight,
 grade, coach, comments, and categories that are not drawn. The score while a match goes on is not sent either.
+
+When the standard pages can be chosen, two more things are sent: the place of the competition, and the settings that decide how
+pools are counted and drawn. They are numbers. The one that sorts three equal by weight is not sent.
 
 The strictest of these decides about a name, and it is shortened before it leaves the computer:
 

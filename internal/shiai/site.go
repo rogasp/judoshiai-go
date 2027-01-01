@@ -71,9 +71,13 @@ const (
 
 type waiting struct{ mat, wait, number int32 }
 
+// pageKinds are the pages there are.
+type pageKinds struct{ sheets, athletes, medals, statistics, next, coach, pdf, data bool }
+
 type site struct {
 	*printer
 	Site
+	has     pageKinds
 	files   []SiteFile
 	place   map[int32]int        // where everyone came
 	ends    map[int32][]SheetEnd // of each category
@@ -165,12 +169,7 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 		prints[k] = v
 	}
 	c.mu.Unlock()
-	s := &site{printer: p, Site: x, place: map[int32]int{}, ends: map[int32][]SheetEnd{}, wait: map[int32]waiting{}, members: map[string]int{}}
-	for _, a := range p.People {
-		if here(a) {
-			s.members[a.Club]++
-		}
-	}
+	s := p.site(x, pageKinds{sheets: true, athletes: x.Statistics, medals: x.Statistics, statistics: x.Statistics, next: x.Auto, coach: x.Auto, pdf: !x.Auto, data: true})
 	s.waits()
 	s.count()
 	s.hide(x.Limits)
@@ -179,6 +178,21 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 			delete(s.wait, who)
 		}
 	}
+	s.write(is, prints)
+	return s.files, s.err
+}
+
+func (p *printer) site(x Site, has pageKinds) *site {
+	s := &site{printer: p, Site: x, has: has, place: map[int32]int{}, ends: map[int32][]SheetEnd{}, wait: map[int32]waiting{}, members: map[string]int{}}
+	for _, a := range p.People {
+		if here(a) {
+			s.members[a.Club]++
+		}
+	}
+	return s
+}
+
+func (s *site) write(is map[int32]status, prints map[int32]bool) {
 	s.results()
 	for i := range s.People {
 		a := &s.People[i]
@@ -198,13 +212,17 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 	}{s.name, s.date, s.printer.place})
 	s.categories(is, prints)
 	s.index()
-	for _, k := range s.shown {
-		s.sheets(k)
+	if s.has.sheets {
+		for _, k := range s.shown {
+			s.sheets(k)
+		}
 	}
 	s.competitors()
 	s.byClub()
-	if x.Statistics {
+	if s.has.medals {
 		s.medals()
+	}
+	if s.has.athletes {
 		for _, a := range s.listed {
 			s.athletePage(a)
 		}
@@ -213,20 +231,25 @@ func (c *Contest) Site(x Site, l Look) ([]SiteFile, error) {
 				s.categoryPage(k)
 			}
 		}
+	}
+	if s.has.statistics {
 		s.statistics()
 	}
-	if x.Statistics || x.Auto {
+	if s.Statistics || s.Auto {
 		s.matches()
 	}
-	if x.Auto {
+	if s.has.next {
 		s.nextMatches()
+	}
+	if s.has.coach {
 		s.coaches()
 	}
-	if x.New {
+	if s.New {
 		s.newPage()
 	}
-	s.wordFile()
-	return s.files, s.err
+	if s.has.data {
+		s.wordFile()
+	}
 }
 
 func isCategory(name string) bool { return name != "" && name[0] != '?' && name[0] != '_' }
@@ -236,6 +259,9 @@ func (s *site) add(name string, b []byte) {
 }
 
 func (s *site) json(name string, v any) {
+	if !s.has.data {
+		return
+	}
 	var b bytes.Buffer
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
@@ -301,7 +327,7 @@ func (s *site) results() {
 			continue
 		}
 		for i, o := range s.printer.book.order(k) {
-			if a := s.athlete(o.Who); a != nil && i < 8 && s.counts(k, a) {
+			if a := s.athlete(o.Who); a != nil && i < 8 && (s.given || s.counts(k, a)) {
 				s.ends[k.Index] = append(s.ends[k.Index], o)
 				s.place[o.Who] = o.Place
 			}
@@ -370,18 +396,24 @@ func (b *page) menu() {
 	}
 	link("resultslink", "index.html", "", b.w(wordResults))
 	link("competitorslink", "competitors.html", "", b.w(wordCompetitors))
-	if s.Statistics {
+	if s.has.medals {
 		link("medalslink", "medals.html", "", b.w(wordMedals))
+	}
+	if s.has.statistics {
 		link("statisticslink", "statistics.html", "", b.w(wordStatistics))
 	}
-	if s.Auto {
+	if s.has.next {
 		link("nextmatcheslink", "nextmatches.html", "", b.w(wordNextUp))
+	}
+	if s.has.coach {
 		link("nextmatcheslink", "coach.html", "", b.w(wordCoach))
 	}
 	b.f("<table class=\"categorieshdr\"><tr><td class=\"categorieshdr\">%s</td></tr></table>\r\n<table class=\"categorylinks\">", b.w(wordCategories))
 	for _, k := range s.shown {
 		file, name := hexName(k.Name), text2(k.Name)
-		if s.Auto {
+		if !s.has.sheets {
+			b.f("<tr><td class=\"categorylinksonly\">%s</td></tr>\r\n", name)
+		} else if !s.has.pdf {
 			b.f("<tr><td class=\"categorylinksonly\"><a href=\"%s.html\">%s</a></td></tr>\r\n", file, name)
 		} else {
 			b.f("<tr><td class=\"categorylinksleft\"><a href=\"%s.html\">%s</a></td><td class=\"categorylinksright\"><a href=\"%s.pdf\" target=\"_blank\"> (PDF)</a></td></tr>\r\n", file, name, file)
@@ -423,7 +455,11 @@ func (s *site) index() {
 	b.menu()
 	b.f("<td valign=\"top\"><table class=\"resultlist\">\n<tr><td colspan=\"3\" align=\"center\"><h2>%s</h2></td></tr>\r\n", b.w(wordResults))
 	for _, k := range s.shown {
-		b.f("<tr><td colspan=\"3\"><b><a href=\"%s.html\">%s</a></b> (%d) </td></tr>\r\n", hexName(k.Name), text2(k.Name), k.Count)
+		name := text2(k.Name)
+		if s.has.sheets {
+			name = fmt.Sprintf("<a href=\"%s.html\">%s</a>", hexName(k.Name), name)
+		}
+		b.f("<tr><td colspan=\"3\"><b>%s</b> (%d) </td></tr>\r\n", name, k.Count)
 		j := category{k.Name, k.Count, 1, 1, []jsonResult{}}
 		for _, o := range s.ends[k.Index] {
 			if a := s.athlete(o.Who); !s.hidden[a.Index] {
@@ -462,7 +498,7 @@ func (s *site) sheets(k Category) {
 			}
 			at := fmt.Sprintf("%d,%d,%d,%d", int(a.X1), int(a.Y1), int(a.X2), int(a.Y2))
 			fmt.Fprintf(&areas, "%s,%d\n", at, a.Who)
-			if s.Statistics {
+			if s.has.athletes {
 				b.f("<area shape=\"rect\" coords=\"%s\" href=\"%d.html\">\r\n", at, a.Who)
 			}
 		}
@@ -475,12 +511,12 @@ func (s *site) sheets(k Category) {
 		}})
 	}
 	b.f("  </table>")
-	if s.Statistics && k.Mat > 0 { // deviation D-76: without statistics there is no such page
+	if s.has.athletes && k.Mat > 0 { // deviation D-76: without statistics there is no such page
 		b.f("<br><a href=\"%d.html\" class=\"dflt\">%s</a>", k.Index, text2(s.words.Matches))
 	}
 	b.f("\r\n</td>\r\n")
 	b.end(file + ".html")
-	if !s.Auto {
+	if s.has.pdf {
 		sum := sha256.New()
 		sum.Write([]byte(k.Name))
 		for _, pg := range pages {
@@ -505,7 +541,7 @@ func (s *site) placeText(who int32) string {
 }
 
 func (s *site) linked(a *Person) string {
-	if s.Statistics {
+	if s.has.athletes {
 		return fmt.Sprintf("<a href=\"%d.html\">%s</a>", a.Index, text2(full(a)))
 	}
 	return text2(full(a))
@@ -518,6 +554,14 @@ func (s *site) lastCell(a *Person) string {
 		return "<td align=\"center\">" + s.placeText(a.Index) + "</td>"
 	}
 	return "<td>&nbsp;</td>"
+}
+
+// toSheet is the cell that opens the sheet with the athlete marked.
+func (s *site) toSheet(a *Person, page string) string {
+	if !s.has.sheets {
+		return "<td>" + text2(a.Category) + "</td>"
+	}
+	return fmt.Sprintf("<td onclick=\"openCatWindow('%s','%d')\"><a href=\"%s\">%s</a></td>", quoted(a.Category), a.Index, page, text2(a.Category))
 }
 
 func (s *site) headings() (grade, place string) {
@@ -562,8 +606,8 @@ func (s *site) competitors() {
 			j.Round = 1 // deviation D-74: how many times JudoShiai has worked out the order, which tells nobody anything
 		}
 		all = append(all, j)
-		b.f("<tr><td>%s</td><td>%s</td><td>%s</td><td onclick=\"openCatWindow('%s','%d')\"><a href=\"competitors.html\">%s</a></td>%s</tr>\r\n",
-			s.linked(a), text2(s.belt(a)), text2(a.Club), quoted(a.Category), a.Index, text2(a.Category), s.lastCell(a))
+		b.f("<tr><td>%s</td><td>%s</td><td>%s</td>%s%s</tr>\r\n",
+			s.linked(a), text2(s.belt(a)), text2(a.Club), s.toSheet(a, "competitors.html"), s.lastCell(a))
 	}
 	b.f("</table></td>\n")
 	b.end("competitors.html")
@@ -584,8 +628,8 @@ func (s *site) byClub() {
 		if n++; i == 0 || list[i-1].Club != a.Club {
 			n, club = 1, text2(a.Club)
 		}
-		b.f("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td onclick=\"openCatWindow('%s','%d')\"><a href=\"competitors2.html\">%s</a></td>%s</tr>\r\n",
-			n, club, s.linked(a), text2(s.belt(a)), quoted(a.Category), a.Index, text2(a.Category), s.lastCell(a))
+		b.f("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td>%s%s</tr>\r\n",
+			n, club, s.linked(a), text2(s.belt(a)), s.toSheet(a, "competitors2.html"), s.lastCell(a))
 	}
 	b.f("</table></td>\n")
 	b.end("competitors2.html")
@@ -678,7 +722,7 @@ func (s *site) toAthlete(who int32, bold bool) string {
 	if bold {
 		style = "font-weight:bold"
 	}
-	if s.hidden[who] {
+	if s.hidden[who] || !s.has.athletes {
 		return fmt.Sprintf("style=\"%s\"", style)
 	}
 	return fmt.Sprintf("onclick=\"top.location.href='%d.html'\" style=\"cursor: pointer;%s\"", who, style)
@@ -694,10 +738,10 @@ func (b *page) match(first, category string, f fight) {
 	if s.is("WhiteFirst") {
 		left, right = right, left
 	}
-	b.f("<tr>%s<td %s>%s</td><td class=\"%s\">%s</td><td align=\"center\">%s - %s</td><td class=\"%s\">%s</td><td %s>%s</td><td>%d:%02d</td></tr>\r\n", first,
+	b.f("<tr>%s<td %s>%s</td><td class=\"%s\">%s</td><td align=\"center\">%s - %s</td><td class=\"%s\">%s</td><td %s>%s</td><td>%s</td></tr>\r\n", first,
 		s.toAthlete(one.Index, f.blueWon()), text2(full(one)), left, s.scoreText(f.blueScore, category),
 		s.pointsText(f.bluePoints, category), s.pointsText(f.whitePoints, category),
-		right, s.scoreText(f.whiteScore, category), s.toAthlete(two.Index, !f.blueWon()), text2(full(two)), f.seconds/60, f.seconds%60)
+		right, s.scoreText(f.whiteScore, category), s.toAthlete(two.Index, !f.blueWon()), text2(full(two)), s.timeOf(f))
 }
 
 func (b *page) matchHead(title, first, category string) {
@@ -855,6 +899,9 @@ func (s *site) statistics() {
 		{"Ippon", func(n counted) int32 { return n.Ippon }}, {"Waza-ari", func(n counted) int32 { return n.Wazaari }}, {"Yuko", func(n counted) int32 { return n.yuko }},
 		{"Shido", func(n counted) int32 { return n.Shido }}, {"Golden score", func(n counted) int32 { return n.Golden }},
 	} {
+		if s.given && r.name == "Golden score" { // CompDesk does not know which they were
+			continue
+		}
 		value := func(n counted) string { return strconv.Itoa(int(r.of(n))) }
 		row(r.name, value, value(other))
 	}
@@ -958,7 +1005,7 @@ func (s *site) categories(is map[int32]status, prints map[int32]bool) {
 			c.Time = s.rules[g].times.match
 		}
 		all = append(all, c)
-		if s.Auto {
+		if s.has.coach {
 			var b strings.Builder
 			for _, v := range []int32{k.Index, k.Mat, k.Group, k.System, k.Count, k.Table, k.Wanted, c.Status, int32(n), int32(done)} { //nolint:gosec // few
 				fmt.Fprintln(&b, v)
@@ -988,7 +1035,10 @@ func (s *site) nextMatches() {
 	for mat := range s.mats {
 		rows.f("<th align=\"center\">Tatami %d</th>", mat+1)
 	}
-	rows.f("</tr><tr>\r\n")
+	rows.f("</tr>")
+	if !s.given {
+		rows.f("<tr>\r\n")
+	}
 	lastOn := func(mat int32) (string, *Person) {
 		w, ok := s.won[mat]
 		if k := s.cat(w.category); ok && k != nil {
@@ -996,16 +1046,18 @@ func (s *site) nextMatches() {
 		}
 		return "", nil
 	}
-	for mat := int32(1); mat <= s.mats; mat++ {
-		rows.f("<td style=\"width:calc(100%%/%d); background-color:yellow;\"><table class=\"nmcell\" id=\"yellowcell\">\n<tr><td>%s</b></td><td>&nbsp;</td></tr>\n", s.mats, rows.w(wordLast))
-		if category, a := lastOn(mat); a != nil {
-			rows.f("<tr><td><b>%s</b></td><td>%s</td></tr>\n<tr><td>&nbsp;</b></td><td><b>%s</b></td></tr>\n<tr><td>&nbsp;</b></td><td>%s</td></tr>\n</table>\n", text2(category), text2(a.First), text2(a.Last), text2(a.Club))
-		} else {
-			rows.f("%s</table>\n", strings.Repeat("<tr><td>&nbsp;</b></td><td>&nbsp;</td></tr>\n", 3))
+	if !s.given { // who won last is not known at CompDesk
+		for mat := int32(1); mat <= s.mats; mat++ {
+			rows.f("<td style=\"width:calc(100%%/%d); background-color:yellow;\"><table class=\"nmcell\" id=\"yellowcell\">\n<tr><td>%s</b></td><td>&nbsp;</td></tr>\n", s.mats, rows.w(wordLast))
+			if category, a := lastOn(mat); a != nil {
+				rows.f("<tr><td><b>%s</b></td><td>%s</td></tr>\n<tr><td>&nbsp;</b></td><td><b>%s</b></td></tr>\n<tr><td>&nbsp;</b></td><td>%s</td></tr>\n</table>\n", text2(category), text2(a.First), text2(a.Last), text2(a.Club))
+			} else {
+				rows.f("%s</table>\n", strings.Repeat("<tr><td>&nbsp;</b></td><td>&nbsp;</td></tr>\n", 3))
+			}
+			rows.f("</td>")
 		}
-		rows.f("</td>")
+		rows.f("</tr>\r\n")
 	}
-	rows.f("</tr>\r\n")
 	for i := range nextShown {
 		rows.f("<tr>")
 		for mat := int32(1); mat <= s.mats; mat++ {
