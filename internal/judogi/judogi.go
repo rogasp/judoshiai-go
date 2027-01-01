@@ -98,6 +98,9 @@ func New(address func() string) *Host {
 	return h
 }
 
+// Sender is the number all the screens have in what they send.
+func (h *Host) Sender() int32 { return h.board.Sender() }
+
 // Run until ctx ends.
 func (h *Host) Run(ctx context.Context) { h.board.Run(ctx) }
 

@@ -178,7 +178,7 @@ func (k *Keeper) follow() {
 	}
 	k.mu.Unlock()
 	if tell != "" {
-		k.Host.Tell(1, "The web pages could not be written|"+tell)
+		k.Host.Tell("The web pages could not be written|" + tell)
 	}
 }
 

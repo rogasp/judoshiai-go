@@ -45,15 +45,16 @@ func (o Options) timer(m *http.ServeMux) {
 		return nil, o.Timer.Leave(r.Mat, r.ID)
 	}))
 	m.HandleFunc("POST /timer/state", postUpTo(32<<10, func(r timer.Report) (any, error) { return nil, o.Timer.Report(r) }))
-	m.HandleFunc("POST /timer/result", post(func(r struct {
+	m.HandleFunc("POST /timer/result", postFrom(8192, func(q *http.Request, r struct {
 		Mat     int
 		ID, RID string
 		Force   bool
 		Result  wire.Result
 	}) (any, error) {
+		o.seen(q, o.Timer.Sender(), int32(r.Mat)) //nolint:gosec // a mat, or the clock says no
 		return nil, o.Timer.Result(r.Mat, r.ID, r.RID, r.Force, r.Result)
 	}))
-	m.HandleFunc("POST /timer/cancel", post(func(r struct {
+	m.HandleFunc("POST /timer/cancel", postFrom(8192, func(q *http.Request, r struct {
 		Mat              int
 		ID, RID          string
 		Category, Number int32
@@ -65,6 +66,7 @@ func (o Options) timer(m *http.ServeMux) {
 		} else {
 			c.White = 1
 		}
+		o.seen(q, o.Timer.Sender(), 0)
 		return nil, o.Timer.CancelRest(r.Mat, r.ID, r.RID, c)
 	}))
 	m.HandleFunc("POST /timer/extras", post(func(r struct {

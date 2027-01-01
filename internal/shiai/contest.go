@@ -20,6 +20,12 @@ import (
 // Contest is the competition that is open. The rules live here: the screens only say what is to be
 // changed, so that several can work at the same time.
 type Contest struct {
+	*contest
+	by Source // on whose behalf it is changed
+}
+
+// contest is what everyone who changes it shares.
+type contest struct {
 	File string // its name, for the title
 
 	mu      sync.Mutex
@@ -39,11 +45,15 @@ type Contest struct {
 	won    map[int32]won    // the last match on a mat
 	calls  map[int32]call   // what the clocks were told
 	named  map[int32]wire.Name
-	told   []Told           // the last ones
-	faults bool             // deviations D-58 and D-63: on only where it is compared with JudoShiai
-	drafts map[int64]*draft // draws by hand that are not saved yet
-	prints map[int32]bool   // categories whose sheets are printed, until something in them changes. Not in the file, as in JudoShiai.
-	still  atomic.Bool      // the preference Automatic Match Delay is off
+	told   []Told                // the last ones
+	faults bool                  // deviations D-58 and D-63: on only where it is compared with JudoShiai
+	drafts map[int64]*draft      // draws by hand that are not saved yet
+	prints map[int32]bool        // categories whose sheets are printed, until something in them changes. Not in the file, as in JudoShiai.
+	copy   func()                // a backup is wanted. Never waits.
+	note   func(Source, []Entry) // for the log of everything, nil when that is off (deviation D-149)
+	wide   func() bool           // whether note is wanted
+	forget func([]int32) error   // athletes who are deleted for good
+	still  atomic.Bool           // the preference Automatic Match Delay is off
 }
 
 // Problem is something the user has to do something about. About says who or what.
@@ -52,8 +62,9 @@ type Problem struct{ Text, About string }
 func (p Problem) Error() string { return p.Text + "|" + p.About }
 
 func open(name string, s Store, draw int, changed func(), log func(int, int32, string)) (*Contest, error) {
-	c := &Contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} },
-		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, prints: map[int32]bool{}, calls: map[int32]call{}, named: map[int32]wire.Name{}}
+	c := &Contest{contest: &contest{File: name, store: s, draw: draw, now: time.Now, changed: changed, log: log, extra: func() Extras { return Extras{} },
+		tell: func(wire.Message) {}, dice: rand.IntN, last: map[string]int64{}, won: map[int32]won{}, prints: map[int32]bool{}, calls: map[int32]call{}, named: map[int32]wire.Name{},
+		copy: func() {}, note: func(Source, []Entry) {}, forget: func([]int32) error { return nil }, wide: func() bool { return false }}}
 	if err := c.load(); err != nil {
 		return nil, err
 	}
@@ -89,10 +100,14 @@ func (c *Contest) fresh() error {
 	if err != nil || !other {
 		return err
 	}
-	c.log(2, 0, "The file was changed by another program and has been read again")
+	c.log(logWarning, 0, "The file was changed by another program and has been read again")
 	defer c.changed()
+	old, was := c.data, c.book()
 	if err := c.load(); err != nil {
 		return err
+	}
+	if c.wide() {
+		c.note(Source{App: appOther}, differences(old, c.data, was, c.book(), nil))
 	}
 	return c.reorder()
 }
@@ -147,7 +162,27 @@ func (c *Contest) category(name string) *Category {
 }
 
 // save writes the change, together with the categories it brings, and only then shows it.
-func (c *Contest) save(n Change) error {
+func (c *Contest) save(n Change) error { return c.saveFrom(n, c.data.fights) }
+
+// saveFrom is save when the matches have been changed already, from what they were.
+func (c *Contest) saveFrom(n Change, fights []fight) (err error) {
+	if c.wide() {
+		old := c.data.copied()
+		old.fights = slices.Clone(fights)
+		was := book{Data: old, rules: c.rules, draw: c.draw, faults: c.faults}
+		defer func() {
+			if err == nil {
+				c.note(c.by, differences(old, c.data, was, c.book(), n.Undrawn))
+			}
+		}()
+	}
+	if len(n.Erase) > 0 { // runs before the line that says they are gone is written
+		defer func() {
+			if err == nil {
+				err = c.forget(n.Erase)
+			}
+		}()
+	}
 	names := map[string]bool{Unplaced: true}
 	next := int32(firstCategory)
 	for _, k := range c.data.Categories {
@@ -191,7 +226,7 @@ func (c *Contest) save(n Change) error {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
-		c.log(1, 0, "Not saved: "+err.Error())
+		c.log(logError, 0, "Not saved: "+err.Error())
 		return Problem{"Not saved", err.Error()}
 	}
 	d := c.data
@@ -447,7 +482,11 @@ func (c *Contest) Add(e Edit) (int32, error) {
 			return 0, err
 		}
 	}
-	return p.Index, c.save(Change{Add: []Person{p}})
+	if err := c.save(Change{Add: []Person{p}}); err != nil {
+		return 0, err
+	}
+	c.copy()
+	return p.Index, nil
 }
 
 // Edit changes an athlete.
@@ -482,6 +521,7 @@ func (c *Contest) Edit(index int32, e Edit) error {
 	if err := c.save(n); err != nil {
 		return err
 	}
+	c.copy()
 	c.tellName(index)
 	return c.follow(p.Category)
 }
@@ -534,12 +574,22 @@ func (c *Contest) Move(list []int32, to string) (int, []string, error) {
 
 // Remove takes athletes away. They can be restored.
 func (c *Contest) Remove(list []int32) (int, []string, error) {
-	return c.each(chosen(list), c.remove)
+	return c.logged("Competitors removed")(c.each(chosen(list), c.remove))
+}
+
+// logged writes the line that JudoShiai has after something done to many.
+func (c *Contest) logged(text string) func(int, []string, error) (int, []string, error) {
+	return func(n int, not []string, err error) (int, []string, error) {
+		if err == nil {
+			c.log(logInfo, 0, text)
+		}
+		return n, not, err
+	}
 }
 
 // RemoveUnweighted takes away everyone without a weight who has no match.
 func (c *Contest) RemoveUnweighted() (int, []string, error) {
-	return c.each(func(p Person) bool { return here(p) && p.Weight < 10 && !c.inMatch(p.Index) }, c.remove)
+	return c.logged("Unweighted competitors removed")(c.each(func(p Person) bool { return here(p) && p.Weight < 10 && !c.inMatch(p.Index) }, c.remove))
 }
 
 // Restore brings back everyone removed, without a category.
@@ -714,7 +764,8 @@ func (c *Contest) RemoveEmpty() (int, error) {
 			list = append(list, k.Index)
 		}
 	}
-	return len(list), c.save(Change{DropCat: list})
+	n, _, err := c.logged("Empty categories removed")(len(list), nil, c.save(Change{DropCat: list}))
+	return n, err
 }
 
 /* the competition itself */
@@ -900,8 +951,10 @@ func which(v, one, two int32) int {
 	return 0
 }
 
-func (c *Contest) grades() []string {
-	g := strings.Split(c.data.Info["GradeNames"], ";")
+func (c *Contest) grades() []string { return gradesOf(c.data) }
+
+func gradesOf(d *Data) []string {
+	g := strings.Split(d.Info["GradeNames"], ";")
 	for len(g) > 0 && g[len(g)-1] == "" {
 		g = g[:len(g)-1]
 	}

@@ -53,6 +53,16 @@ type Host struct {
 	server *server
 	open   atomic.Pointer[Contest]
 
+	// Screens knows where the scales, clocks and judogi controls of ours are.
+	Screens Screens
+	copies  *copies
+	wide    atomic.Bool // everything is logged
+
+	logs   sync.Mutex // the files with the logs
+	all    []Entry
+	allOf  string // the competition they are about
+	allGen int64
+
 	seen  sync.Mutex // never held while anything else is locked
 	at    string
 	rev   int64
@@ -63,7 +73,7 @@ type Host struct {
 // Line is a row on the log page. The text may have "|" and what it is about.
 type Line struct {
 	Time  string `json:"time"`
-	Class int    `json:"class"` // 1 error, 2 warning, 3 ordinary
+	Class int    `json:"class"` // logInfo, logWarning or logError
 	Mat   int    `json:"mat"`
 	Text  string `json:"text"`
 }
@@ -74,6 +84,8 @@ func NewHost(ctx context.Context, dir string, listen func() (net.Listener, error
 		return nil, err
 	}
 	h := &Host{dir: dir, listen: listen, rev: time.Now().UnixMilli(), watch: map[chan struct{}]bool{}, Opened: func(string, int) {}}
+	h.copies = newCopies(filepath.Join(dir, "backup", "folder.json"), func(c *Contest, class int, text string) { h.sayIn(c.File, class, 0, text) }, h.changed)
+	go h.copies.run(ctx.Done())
 	go func() {
 		tick := time.NewTicker(lookFor)
 		defer tick.Stop()
@@ -91,7 +103,7 @@ func NewHost(ctx context.Context, dir string, listen func() (net.Listener, error
 				}
 			}
 			if now != "" && now != last { // once, not every other second
-				h.say(1, "The file cannot be read|"+now)
+				h.say(logError, "The file cannot be read|"+now)
 			}
 			last = now
 		}
@@ -132,16 +144,38 @@ func (h *Host) changed() {
 }
 
 // Again makes the pages look again: the settings have changed.
-func (h *Host) Again() { h.changed() }
+func (h *Host) Again() {
+	h.wide.Store(h.detailed())
+	h.changed()
+}
 
-// Tell writes a line on the log page.
-func (h *Host) Tell(class int, text string) { h.say(class, text) }
+// Tell writes on the log page what went wrong.
+func (h *Host) Tell(text string) { h.say(logError, text) }
 
 func (h *Host) say(class int, text string) { h.sayOf(class, 0, text) }
 
 func (h *Host) sayOf(class int, mat int32, text string) {
+	file := ""
+	if c := h.Contest(); c != nil {
+		file = c.File
+	}
+	h.sayIn(file, class, mat, text)
+}
+
+// sayIn writes in the file beside a competition too.
+func (h *Host) sayIn(file string, class int, mat int32, text string) {
+	l := Line{Time: time.Now().Format(time.DateTime), Class: class, Mat: int(mat), Text: text}
+	if file != "" {
+		h.logs.Lock()
+		h.add(h.beside(file, logEnding), []byte(logLine(l)))
+		h.logs.Unlock()
+		if class != logInfo {
+			what, about, _ := strings.Cut(text, "|")
+			h.note(file, Source{App: AppMain}, []Entry{{Kind: kindError, Mat: mat, What: what, About: about}})
+		}
+	}
 	h.seen.Lock()
-	h.lines = append(h.lines, Line{Time: time.Now().Format(time.DateTime), Class: class, Mat: int(mat), Text: text})
+	h.lines = append(h.lines, l)
 	h.lines = h.lines[max(0, len(h.lines)-keptLines):]
 	h.seen.Unlock()
 	h.changed()
@@ -171,13 +205,15 @@ func (h *Host) Watch() (<-chan struct{}, func()) {
 type View struct {
 	Rev  int64  `json:"rev"`
 	File string `json:"file"` // empty when nothing is open
+	Bad  string `json:"bad"`  // why there are no backups (deviation D-144)
 }
 
 // View as it is now.
 func (h *Host) View() View {
+	bad := h.copies.view().Error
 	h.seen.Lock()
 	defer h.seen.Unlock()
-	v := View{Rev: h.rev}
+	v := View{Rev: h.rev, Bad: bad}
 	if c := h.open.Load(); c != nil {
 		v.File = c.File
 	}
@@ -346,8 +382,13 @@ func (h *Host) rest() {
 }
 
 func (h *Host) use(name string, s Store, system int) error {
-	c, err := open(name, s, system, h.changed, h.sayOf)
+	c, err := open(name, s, system, h.changed, func(class int, mat int32, text string) { h.sayIn(name, class, mat, text) })
 	if err == nil {
+		c.copy = func() { h.copies.want(c) }
+		c.wide = h.wide.Load
+		c.note = func(by Source, list []Entry) { h.note(name, by, list) }
+		c.forget = func(gone []int32) error { return h.forget(name, gone) }
+		h.wide.Store(h.detailed())
 		if h.Extra != nil {
 			c.extra = h.Extra
 		}
@@ -364,8 +405,12 @@ func (h *Host) use(name string, s Store, system int) error {
 	c.mu.Lock()
 	c.tell = h.server.tell
 	c.mu.Unlock()
+	h.logs.Lock()
+	h.recall(name)
+	h.logs.Unlock()
 	old := h.open.Swap(c)
 	if old != nil {
+		h.copies.closing(old)
 		if err := old.close(); err != nil {
 			log.Printf("closing %s: %v", old.File, err)
 		}
@@ -374,7 +419,8 @@ func (h *Host) use(name string, s Store, system int) error {
 	h.at = h.server.address()
 	h.seen.Unlock()
 	h.Opened(name, system)
-	h.say(3, "Opened|"+name)
+	h.say(logInfo, "Tournament|"+name)
+	h.copies.want(c) // the folder was chosen before: is it there today? (deviation D-143)
 	return nil
 }
 
@@ -395,11 +441,12 @@ func (h *Host) shut(forget bool) error {
 	h.at = ""
 	h.seen.Unlock()
 	h.rest()
+	h.copies.closing(c)
 	err := c.close()
 	if forget {
 		h.Opened("", c.draw)
 	}
-	h.say(3, "Closed|"+c.File)
+	h.sayIn(c.File, logInfo, 0, "Closed|"+c.File)
 	return err
 }
 

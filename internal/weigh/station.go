@@ -371,6 +371,9 @@ func (s *Station) placed() any {
 	return ask
 }
 
+// Sender is the number this screen has in what it sends.
+func (s *Station) Sender() int32 { return s.link.Sender }
+
 // Decide answers the question on this screen. A screen decides only about the one it has just weighed,
 // and once: the page says what was chosen, never for whom.
 func (s *Station) Decide(to string) error {
@@ -379,7 +382,7 @@ func (s *Station) Decide(to string) error {
 	if s.view.Ask == nil || s.host.Own() == "" {
 		return errors.New("nothing to decide")
 	}
-	if err := s.host.Decide(s.view.Ask, to); err != nil {
+	if err := s.host.Decide(s.link.Sender, s.view.Ask, to); err != nil {
 		s.view.Ask = s.placed() // what is true now
 		s.tell()
 		return err

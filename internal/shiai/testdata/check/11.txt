@@ -1,0 +1,190 @@
+Duplicate seedings:  Category H-24: seeding 3 defined 2 times.
+  Category H-42: seeding 3 defined 3 times.
+  Category H-60: seeding 2 defined 2 times.
+  Category H-60: seeding 3 defined 2 times.
+  Category U11-30: seeding 4 defined 2 times.
+  Category U11-34: seeding 2 defined 2 times.
+  Category U9-73: seeding 1 defined 2 times.
+  Category U9-73: seeding 2 defined 2 times.
+Duplicate club seedings:
+  Club Aik Jodo: seeding 1 defined 5 times.
+  Club Aik Judo: seeding 1 defined 5 times.
+  Club BUDO NORD: seeding 1 defined 3 times.
+  Club Budo Nord: seeding 1 defined 5 times.
+  Club Kano: seeding 1 defined 3 times.
+  Club Kano Syd: seeding 1 defined 5 times.
+  Club Ö-klubben: seeding 1 defined 3 times.
+Typing errors:
+  Extra spaces (comment): '25' 'Öberg25' 'Nils' '2018' '1' 'BUDO NORD' 'U9-42' '41500' '1' 'U9-42' '128' 'NOR' '' '0' '0' ' hej' '' 
+  Extra spaces (comment): '37' 'Exempel37' 'Kaj' '2016' '10' 'Kano' 'U11-34' '0' '1' 'U11-34' '128' 'NOR' '' '4' '0' ' hej' '' 
+  Extra spaces (last): '49' 'Fiktiv49 ' 'Siv' '-5' '6' 'Aik Jodo' 'U11-27' '26499' '1' 'U11-27' '128' '' '' '0' '0' '' '' 
+  Extra spaces (last): '67' 'Låtsas67 ' 'Bo' '2018' '2' 'BUDO NORD' 'U9-55' '0' '1' 'U9-55' '128' 'NOR' '' '0' '0' '' '' 
+  Extra spaces (comment): '78' 'Testgren78' 'Ola' '1997' '9' 'Kano Syd' 'D-34' '33500' '1' 'D-34' '256' 'SWE' '' '0' '0' ' hej' '' 
+  Extra spaces (last): '129' 'Påhitt129	' 'Siv' '1997' '7' 'Ö-klubben' 'H-73' '72500' '1' 'H-73' '128' 'FIN' '' '2' '0' '' '' 
+  Extra spaces (comment): '174' 'Öberg174' 'Gry' '1997' '7' 'Aik Jodo' 'H-27' '26904' '1' 'H-27' '128' 'SWE' '' '0' '3' ' hej' '' 
+  Extra spaces (comment): '193' 'Mallholm193' 'Eli' '1997' '5' 'Aik Judo' 'H-60' '58523' '1' 'H-60' '128' 'FIN' '' '0' '1' ' hej' '' 
+Possible duplicate competitors:
+  * U9-30: 'Öberg13' 'Dag'
+    U11-73: 'Öberg54' 'Dag'
+  * U13F-73: 'Påhitt15' 'Hugo'
+    U9-73: 'Påhitt143' 'Hugo'
+  * U13F-73: 'Exempel16' 'Jon'
+    U15-38: 'Exempel73' 'Jon'
+  * U13F-73: 'Demovik18' 'Ada'
+    H-73: 'Demovik124' 'Ada'
+  * U11-50: 'Utkast19' 'Tor'
+    U9-73: 'Utkast156' 'Tor'
+  * U11-50: 'Utkast19' 'Tor'
+    H-27: 'Utkast168' 'Tor'
+  * U11-50: 'Skiss21' 'Una'
+    H-60: 'Skiss181' 'Una'
+  * U11-50: 'Mönster23' 'Nils'
+    U11-30: 'Mönster82' 'Nils'
+  * U9-42: 'Öberg25' 'Nils'
+    U11-42: 'Öberg50' 'Nils'
+  * U9-42: 'Öberg26' 'Finn'
+    U11-73: 'Öberg59' 'Finn'
+  * H-50: 'Testgren28' 'Hugo'
+    U11-34: 'Testgren40' 'Hugo'
+  * H-46: 'DEMOVIK41' 'Kaj'
+    U11-34: 'Demovik41' 'Kaj'
+  * H-46: 'Mallholm35' 'Rut'
+    U15-38: 'Mallholm68' 'Rut'
+  * H-46: 'Mallholm35' 'Rut'
+    U11-30: 'Mallholm89' 'Rut'
+  * U11-34: 'Testgren39' 'Ola'
+    D-34: 'Testgren78' 'Ola'
+  * U11-34: 'Testgren40' 'Hugo'
+    H-42: 'Testgren109' 'Hugo'
+  * U11-27: 'Demovik48' 'Gry'
+    D-34: 'Demovik81' 'Gry'
+  * U11-27: 'Demovik48' 'Gry'
+    H-73: 'DEMOVIK81' 'Gry'
+  * U11-42: 'Låtsas51' 'Ada'
+    U11-73: 'Låtsas58' 'Ada'
+  * U9-38: 'Skiss53' 'Tor'
+    H-24: 'Skiss130' 'Tor'
+  * U9-55: 'Demovik62' 'Nils'
+    H-73: 'Demovik125' 'Nils'
+  * U15-38: 'Mallholm68' 'Rut'
+    U11-30: 'Mallholm89' 'Rut'
+  * U15-38: 'Mönster69' 'Hugo'
+    U9-24: 'Mönster91' 'Hugo'
+  * U15-38: 'Testgren70' 'Siv'
+    U9-24: 'Testgren90' 'Siv'
+  * D-34: 'Öberg75' 'Bo'
+    D-34: 'Öberg79' 'Bo'
+  * D-34: 'Öberg77' 'Gry'
+    H-27: 'Öberg174' 'Gry'
+  * D-34: 'Demovik81' 'Gry'
+    H-73: 'DEMOVIK81' 'Gry'
+  * U11-30: 'Provberg86' 'Siv'
+    H-60: 'Provberg183' 'Siv'
+  * U9-24: 'Exempel93' 'Hugo'
+    H-24: 'Exempel136' 'Hugo'
+  * H-42: 'Låtsas99' 'Ola'
+    H-27: 'Låtsas169' 'Ola'
+  * H-42: 'Öberg102' 'Ida'
+    U9-73: 'Öberg155' 'Ida'
+  * H-42: 'Utkast111' 'Mio'
+    H-27: 'Utkast179' 'Mio'
+  * H-42: 'Utkast111' 'Mio'
+    H-60: 'Utkast189' 'Mio'
+  * H-38: 'Mallholm114' 'Tor'
+    U9-73: 'Mallholm147' 'Tor'
+  * H-38: 'Påhitt115' 'Ada'
+    H-73: 'Påhitt127' 'Ada'
+  * H-38: 'PÅHITT190' 'Bo'
+    H-60: 'Påhitt190' 'Bo'
+  * U13F-38: 'Testgren119' 'Nils'
+    U15-66: 'Testgren164' 'Nils'
+  * H-73: 'Låtsas128' 'Finn'
+    U9-73: 'Låtsas151' 'Finn'
+  * H-24: 'Skiss135' 'Una'
+    H-60: 'Skiss181' 'Una'
+  * H-24: 'Öberg138' 'Mio'
+    H-27: 'Öberg171' 'Mio'
+  * H-24: 'Låtsas140' 'Rut'
+    H-27: 'Låtsas178' 'Rut'
+  * U9-73: 'Testgren144' 'Jon'
+    U9-73: 'Testgren150' 'Jon'
+  * U9-73: 'Fiktiv153' 'Tor'
+    H-60: 'Fiktiv180' 'Tor'
+  * U9-73: 'Utkast156' 'Tor'
+    H-27: 'Utkast168' 'Tor'
+  * H-27: 'Utkast179' 'Mio'
+    H-60: 'Utkast189' 'Mio'
+Possible duplicate club names:
+  'Aik Jodo' = 'Aik Judo'?
+  'Budo Nord' = 'BUDO NORD'?
+  'Klubb2' = 'Klubb9'?
+  'Klubb2' = 'Klubb3'?
+  'Klubb2' = 'Klubb5'?
+  'Klubb2' = 'Klubb6'?
+  'Klubb2' = 'Klubb8'?
+  'Klubb2' = 'Klubb4'?
+  'Klubb2' = 'Klubb1'?
+  'Klubb2' = 'Klubb7'?
+  'Klubb9' = 'Klubb3'?
+  'Klubb9' = 'Klubb5'?
+  'Klubb9' = 'Klubb6'?
+  'Klubb9' = 'Klubb8'?
+  'Klubb9' = 'Klubb4'?
+  'Klubb9' = 'Klubb1'?
+  'Klubb9' = 'Klubb7'?
+  'Klubb3' = 'Klubb5'?
+  'Klubb3' = 'Klubb6'?
+  'Klubb3' = 'Klubb8'?
+  'Klubb3' = 'Klubb4'?
+  'Klubb3' = 'Klubb1'?
+  'Klubb3' = 'Klubb7'?
+  'Klubb5' = 'Klubb6'?
+  'Klubb5' = 'Klubb8'?
+  'Klubb5' = 'Klubb4'?
+  'Klubb5' = 'Klubb1'?
+  'Klubb5' = 'Klubb7'?
+  'Klubb6' = 'Klubb8'?
+  'Klubb6' = 'Klubb4'?
+  'Klubb6' = 'Klubb1'?
+  'Klubb6' = 'Klubb7'?
+  'Klubb8' = 'Klubb4'?
+  'Klubb8' = 'Klubb1'?
+  'Klubb8' = 'Klubb7'?
+  'Klubb4' = 'Klubb1'?
+  'Klubb4' = 'Klubb7'?
+  'Klubb1' = 'Klubb7'?
+Competitor profile different for same Judo Association ID:
+Id: X2
+Testgren123	Ola	1997	2	Aik Judo	FIN
+Utkast156	Tor	2018	8	Ö-klubben	
+Id: X3
+Öberg24	Una	2018	0	Aik Jodo	SWE
+Mallholm35	Rut	1997	7	Klubb5	
+Id: X3
+Mallholm35	Rut	1997	7	Klubb5	
+Mallholm89	Rut	2016	1	Aik Jodo	
+Id: X3
+Mallholm89	Rut	2016	1	Aik Jodo	
+Öberg171	Mio	1997	7	Kano Syd	SWE
+Suspicious weights:
+  Demovik18 Ada:  Category=U13F-73  Reg. Category=U13F-73  Weight=33.33 kg
+  Fiktiv180 Tor:  Category=H-60  Reg. Category=H-60  Weight=201.00 kg
+  Fiktiv97 Cia:  Category=H-42  Reg. Category=H-42  Weight=201.00 kg
+  Mönster175 Hugo:  Category=H-27  Reg. Category=H-27  Weight=33.33 kg
+  Påhitt15 Hugo:  Category=U13F-73  Reg. Category=U13F-73  Weight=201.00 kg
+  Påhitt96 Cia:  Category=H-42  Reg. Category=H-42  Weight=201.00 kg
+Corrupted competitor data:
+  Testgren39, Ola (Aik Jodo).
+  Fiktiv49 , Siv (Aik Jodo).
+  Testgren176, Finn (Ö-klubben).
+Suspicious draws that are not balanced:
+  Too many competitors from country () in Pool A in category U11-73
+  Too many competitors from club (Kano) in Pool D in category H-42
+  Too many competitors from club (Klubb8) in Pool A-D in category H-42
+  Too many competitors from club (Aik Judo) in Pool B-C in category H-42
+  Too many competitors from country () in Pool A-D in category H-42
+  Too many competitors from country () in group 2 of 2 versus 2 competitor groupings in category H-27
+  Too many competitors from club (Budo Nord) in group 1 of 4 versus 4 competitor groupings in category H-60
+  Too many competitors from country () in group 1 of 8 versus 8 competitor groupings in category H-60
+
+* 119 warnings. *

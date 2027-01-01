@@ -90,7 +90,7 @@ func (c *Contest) finish(k *desk, n Change) error {
 	}
 	was := c.data.fights
 	c.data.fights = k.fights // save takes the matches of a removed category from here
-	if err := c.save(n); err != nil {
+	if err := c.saveFrom(n, was); err != nil {
 		c.data.fights = was
 		return err
 	}
@@ -461,7 +461,7 @@ func (c *Contest) PlaceOnMats(mats int32) error {
 		}
 	}
 	k.refresh()
-	k.say(3, 0, "All the categories located to the tatamis")
+	k.say(logInfo, 0, "All the categories located to the tatamis")
 	return c.finish(k, Change{})
 }
 
@@ -614,15 +614,19 @@ func (c *Contest) Result(r Ended) error {
 			winner = f.blue
 		}
 		k.won[mat] = won{kind.Index, f.number, winner}
-		k.say(3, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
+		k.say(logInfo, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
 			strconv.Itoa(int(blue))+"-"+strconv.Itoa(int(white)))
 	}
 	was := c.tie(*kind)
 	k.update(kind.Index, mat)
 	if !was && k.tied(*kind) {
-		k.say(2, mat, "Three-way tie detected!|"+kind.Name)
+		k.say(logWarning, mat, "Three-way tie detected!|"+kind.Name)
 	}
-	return c.finish(k, Change{})
+	if err := c.finish(k, Change{}); err != nil {
+		return err
+	}
+	c.copy()
+	return nil
 }
 
 func (c *Contest) tie(k Category) bool {

@@ -53,7 +53,7 @@ type Host struct {
 	// competition that is open in this program. Placed tells where an athlete is, whether that is red,
 	// and what to ask, nil for nothing. It is not ok when the extra function is off.
 	Placed func(index int32) (in string, red bool, ask any, ok bool)
-	Decide func(ask any, to string) error
+	Decide func(sender int32, ask any, to string) error
 
 	// Desk is the physical scale at the main program.
 	Desk *Cable
@@ -85,7 +85,7 @@ const keepStation = 10 * time.Minute
 // NewHost reads the settings in dir. With an empty dir nothing is saved.
 func NewHost(dir string) (*Host, error) {
 	h := &Host{Own: func() string { return "" }, Placed: func(int32) (string, bool, any, bool) { return "", false, nil, false },
-		Decide: func(any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{},
+		Decide: func(int32, any, string) error { return errors.New("nothing to decide") }, dir: dir, start: time.Now(), stations: map[string]*Station{},
 		cables: map[string]*Cable{}}
 	h.Desk = newCable(func(string) {}, h.zero)
 	if dir == "" {

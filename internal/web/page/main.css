@@ -39,7 +39,7 @@ tr.on td,tr.on td:first-child,.lst .on{background:#3584e4!important;color:#fff!i
 .moves{overflow-x:auto;margin:6px 0}#box:has(.moves){width:max-content;max-width:min(96vw,900px)}.moves th{position:static;box-shadow:none;background:none;padding:4px 8px}.moves td{padding:4px 8px;border-top:1px solid #dedad6}
 .miss,.lst .miss{color:#c01c28}.done{color:#1a7f37}
 .none{padding:24px 18px;max-width:56ch}.none p{margin:0 0 14px}.none .go{display:flex;flex-wrap:wrap;gap:8px}.none .go>*{width:auto}
-.log td{user-select:text}.log td:last-child{white-space:normal}.log tr[data-class="1"] td{color:#c01c28}
+.log td{user-select:text}.log td:last-child{white-space:normal}.log tr[data-class="3"] td{color:#c01c28}
 #toast{position:fixed;inset:auto 0 16px;margin:auto;width:max-content;max-width:92%;background:#2e3436;color:#fff;border-radius:5px;padding:7px 14px;z-index:9}
 #toast{pointer-events:none}#menu{position:fixed;z-index:10}
 #trial{padding:0 10px;white-space:nowrap}
@@ -139,3 +139,16 @@ body:has(.drag){cursor:grabbing}
 .web :is(.adr,p)>button{min-height:max(32px,calc(var(--h) - 4px));padding:0 14px;border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}
 dialog:has(.web){max-width:min(96vw,600px)}
 .scale{display:flex;gap:4px}.scale button{min-width:84px;height:var(--h);border:1px solid #cdc7c2;border-radius:5px;background:linear-gradient(#fbfafa,#edebe9);cursor:pointer}
+/* the backups, the check and the log of everything */
+.bak{width:min(520px,90vw);text-align:start}.bak .f{grid-template-columns:max-content minmax(0,1fr)}.bak .f input{width:100%;min-width:0}
+.dirs{height:190px;overflow:auto;border:1px solid #cdc7c2;border-radius:5px;background:#fff;margin:6px 0}.dirs p{margin:8px}
+.dirs button{display:flex;gap:8px;align-items:center;width:100%;min-height:34px;padding:2px 10px;border:0;border-bottom:1px solid #eeebe8;background:none;text-align:start;cursor:pointer}.dirs button:hover{background:#eaf2fd}.dirs button span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.dirs small{color:#5e5c58;white-space:nowrap}
+.how{display:grid;gap:2px;border:1px solid #9ccfae;border-inline-start:5px solid #1d7a3e;background:#eff8f2;border-radius:5px;padding:7px 10px;margin:8px 0 4px;overflow-wrap:anywhere}.how.off{border-color:#e0c16a;border-inline-start-color:#c08a00;background:#fff8e3}
+@media(pointer:coarse){.dirs button{min-height:46px}}
+#box:has(.chk){width:min(780px,96vw);max-width:96vw}.chk{text-align:start;font:13px/1.5 "Liberation Mono","DejaVu Sans Mono",Consolas,monospace;user-select:text}.chk h4{margin:10px 0 2px;font:inherit;font-weight:700}.chk p{margin:0;padding:1px 0 1px 1ch;white-space:pre-wrap;overflow-wrap:anywhere}
+.chk .red,.chk .red p{color:#c01c28}.chk button{font:inherit;text-align:start;border:0;background:none;color:inherit;padding:3px 1ch;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9a9996;white-space:pre-wrap;overflow-wrap:anywhere}.chk button:hover{background:#eaf2fd}.chk>button{display:block;width:100%}.two>button{margin-inline-start:2ch}@media(pointer:coarse){.chk button{min-height:42px}}
+.logbar{position:sticky;inset-inline-start:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#f6f5f4;border-bottom:1px solid #cdc7c2}.logbar input{flex:1 1 210px;min-width:0;max-width:360px}.logbar input,.logbar select{height:var(--h);font:inherit;border:1px solid #cdc7c2;border-radius:5px;padding:0 7px;background:#fff}.logbar button,.rest{height:var(--h);padding:0 11px}.logbar [hidden],.rest[hidden]{display:none}.rest{margin:8px}
+.log.all td{vertical-align:top;height:auto;padding-block:3px}.log.all small{display:block;color:#5e5c58}.log.all tr[data-class="3"] td{color:#c01c28}.kind{display:inline-block;border:1px solid #cdc7c2;border-radius:9px;padding:0 7px;font-size:.86em;margin-inline-end:7px;background:#fff;color:#2e3436}.log th[aria-sort=ascending] button::after{content:" ▲"}.log th[aria-sort=descending] button::after{content:" ▼"}
+@media(max-width:700px){.logbar{position:static}.logbar input{flex-basis:100%;max-width:none}.logbar select{flex:1 1 30%;min-width:0}.log.all,.log.all tbody{display:block}.log.all thead tr{display:flex}.log.all tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #dedad6;padding:5px 8px}.log.all td{border:0;padding:1px 0;white-space:normal;overflow-wrap:anywhere}.log.all td:nth-child(4){grid-column:1/-1}.log.all td:nth-child(2){grid-column:1/-1;grid-row:2}.log.all td:nth-child(3):not(:empty)::before{content:"T"}.log.all small{display:inline;margin-inline-start:6px}}
+#box:has(.bak){width:max-content;max-width:96vw}.dirs button small:empty{display:none}
+@media(min-width:701px){.logbar select,.logbar button{width:auto;flex:none}}

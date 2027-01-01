@@ -1,0 +1,241 @@
+Duplicate seedings:  Category D-42: seeding 3 defined 4 times.
+  Category H-42: seeding 2 defined 2 times.
+  Category U13F-42: seeding 1 defined 2 times.
+  Category U13F-46: seeding 2 defined 2 times.
+  Category U15-46: seeding 2 defined 3 times.
+  Category U15-60: seeding 3 defined 2 times.
+Duplicate club seedings:
+  Club : seeding 1 defined 3 times.
+  Club Aik Jodo: seeding 1 defined 4 times.
+  Club Aik Judo: seeding 1 defined 2 times.
+  Club BUDO NORD: seeding 1 defined 3 times.
+  Club Budo Nord: seeding 1 defined 7 times.
+  Club Kano: seeding 1 defined 7 times.
+  Club Kano Syd: seeding 1 defined 3 times.
+  Club Klubb1: seeding 1 defined 4 times.
+  Club Klubb9: seeding 1 defined 2 times.
+  Club Ö-klubben: seeding 1 defined 3 times.
+  Club ö-klubbén: seeding 1 defined 5 times.
+Typing errors:
+  Extra spaces (last): '36' 'Öberg36 ' 'Kaj' '2012' '4' 'Budo Nord' 'U15-50' '49116' '1' 'U15-50' '128' 'SWE' '' '0' '0' '' '' 
+  Extra spaces (last): '60' 'Mönster60 ' 'Pia' '2012' '9' 'Aik Jodo' 'U15-34' '33500' '1' 'U15-34' '128' 'NOR' '' '0' '0' '' '' 
+  Extra spaces (comment): '65' 'Demovik65' 'Hugo' '2012' '10' '' 'U15-30' '29776' '1' 'U15-30' '128' 'SWE' '' '0' '0' ' hej' '' 
+  Extra spaces (last): '82' 'Provberg82 ' 'Ola' '2018' '0' 'ö-klubbén' 'U9-42' '41049' '1' 'U9-42' '128' 'FIN' '' '0' '0' '' '' 
+  Extra spaces (last): '139' 'Öberg139	' 'Rut' '2018' '7' 'Kano' 'U9-55' '54387' '1' 'U9-55' '128' 'NOR' '' '0' '0' '' '' 
+  Extra spaces (last): '181' 'Påhitt181 ' 'Ada' '2012' '1' 'Kano Syd' 'U15-46' '45500' '1' 'U15-46' '128' 'FIN' '' '0' '0' '' '' 
+  Extra spaces (last): '188' 'Låtsas188	' 'Pia' '2012' '1' 'Klubb9' 'U15-46' '45500' '1' 'U15-46' '128' '' '' '0' '0' '' '' 
+  Extra spaces (last): '191' 'Testgren191	' 'Ola' '2012' '1' 'ö-klubbén' 'U15-46' '45500' '1' 'U15-46' '128' 'FIN' '' '0' '1' '' '' 
+  Extra spaces (last): '198' 'Exempel198	' 'Ada' '2012' '7' 'Klubb8' 'U15-46' '0' '1' 'U15-46' '128' '' '' '0' '3' '' '' 
+  Extra spaces (comment): '201' 'Öberg201' 'Mio' '1997' '6' 'Ö-klubben' 'D-42' '0' '1' 'D-42' '256' '' '' '4' '0' ' hej' '' 
+  Extra spaces (comment): '209' 'Exempel209' 'Lea' '1997' '0' 'Aik Judo' 'D-42' '41500' '1' 'D-42' '256' 'NOR' '' '0' '0' ' hej' '' 
+  Extra spaces (last): '212' 'Mallholm212 ' 'Finn' '1997' '7' '' 'D-42' '41735' '1' 'D-42' '256' 'NOR' 'X1' '1' '0' ' hej' '' 
+Possible duplicate competitors:
+  * U9-46: 'Fiktiv10' 'Ida'
+    U15-50: 'Fiktiv39' 'Ida'
+  * U9-46: 'Testgren11' 'Finn'
+    U13F-42: 'Testgren217' 'Finn'
+  * U11-66: 'Demovik12' 'Ada'
+    U15-60: 'Demovik158' 'Ada'
+  * U11-66: 'Testgren13' 'Una'
+    D-46: 'Testgren123' 'Una'
+  * H-55: 'Påhitt15' 'Jon'
+    U9-73: 'Påhitt28' 'Jon'
+  * H-55: 'Påhitt15' 'Jon'
+    U9-42: 'PÅHITT107' 'Jon'
+  * H-55: 'Påhitt15' 'Jon'
+    U13F-34: 'Påhitt107' 'Jon'
+  * D-50: 'Påhitt19' 'Rut'
+    U9-30: 'Påhitt130' 'Rut'
+  * D-50: 'Öberg23' 'Kaj'
+    U9-42: 'Öberg77' 'Kaj'
+  * U11-27: 'Låtsas24' 'Siv'
+    U13F-46: 'Låtsas96' 'Siv'
+  * U9-73: 'Fiktiv29' 'Eli'
+    U15-46: 'Fiktiv197' 'Eli'
+  * U13F-24: 'Fiktiv32' 'Pia'
+    D-46: 'Fiktiv124' 'Pia'
+  * U15-50: 'Demovik37' 'Pia'
+    U11-30: 'Demovik50' 'Pia'
+  * U15-50: 'Mönster38' 'Bo'
+    U11-55: 'Mönster53' 'Bo'
+  * U15-50: 'Mönster38' 'Bo'
+    U9-42: 'Mönster80' 'Bo'
+  * U15-50: 'Öberg41' 'Finn'
+    D-27: 'Öberg116' 'Finn'
+  * U15-50: 'Öberg41' 'Finn'
+    D-42: 'ÖBERG41' 'Finn'
+  * U13F-38: 'Öberg42' 'Una'
+    U15-34: 'Öberg4x' 'Una'
+  * U13F-38: 'Utkast43' 'Rut'
+    U15-30: 'Utkast69' 'Rut'
+  * U11-30: 'Låtsas51' 'Rut'
+    U9-42: 'Låtsas76' 'Rut'
+  * U11-55: 'Skiss52' 'Mio'
+    U9-30: 'Skiss126' 'Mio'
+  * U11-55: 'Mönster53' 'Bo'
+    U9-42: 'Mönster80' 'Bo'
+  * U15-34: 'Fiktiv56' 'Cia'
+    U15-30: 'Fiktiv73' 'Cia'
+  * U15-34: 'Mönster60 ' 'Pia'
+    U15-24: 'Mönster90' 'Pia'
+  * U15-34: 'Låtsas63' 'Bo'
+    U13F-46: 'Låtsas103' 'Bo'
+  * U15-30: 'Skiss72' 'Ada'
+    U15-24: 'Skiss89' 'Ada'
+  * U15-30: 'Mönster74' 'Pia'
+    U15-24: 'Mönster90' 'Pia'
+  * U9-42: 'PÅHITT107' 'Jon'
+    U13F-34: 'Påhitt107' 'Jon'
+  * U15-24: 'Låtsas87' 'Mio'
+    H-42: 'Låtsas167' 'Mio'
+  * U15-24: 'Öberg91' 'Mio'
+    D-42: 'Öberg201' 'Mio'
+  * U15-24: 'Utkast92' 'Bo'
+    U15-60: 'Utkast152' 'Bo'
+  * U13F-46: 'Mallholm94' 'Lea'
+    U9-55: 'Mallholm146' 'Lea'
+  * U13F-46: 'Utkast101' 'Gry'
+    D-42: 'Utkast210' 'Gry'
+  * U13F-34: 'Skiss110' 'Lea'
+    U15-60: 'Skiss155' 'Lea'
+  * D-27: 'Öberg116' 'Finn'
+    D-42: 'ÖBERG41' 'Finn'
+  * D-46: 'Mallholm122' 'Ida'
+    U9-55: 'Mallholm141' 'Ida'
+  * D-46: 'Fiktiv124' 'Pia'
+    U15-60: 'Fiktiv160' 'Pia'
+  * D-46: 'Låtsas125' 'Kaj'
+    U15-46: 'Låtsas192' 'Kaj'
+  * U9-30: 'Skiss126' 'Mio'
+    H-42: 'Skiss165' 'Mio'
+  * U9-30: 'Skiss126' 'Mio'
+    D-42: 'Skiss206' 'Mio'
+  * U9-30: 'Öberg131' 'Siv'
+    U15-60: 'Öberg156' 'Siv'
+  * U9-30: 'Utkast132' 'Nils'
+    U15-46: 'Utkast182' 'Nils'
+  * U9-55: 'Provberg137' 'Eli'
+    U15-60: 'Provberg147' 'Eli'
+  * U9-55: 'Provberg137' 'Eli'
+    U15-46: 'Provberg187' 'Eli'
+  * U9-55: 'Exempel138' 'Hugo'
+    U15-60: 'Exempel153' 'Hugo'
+  * U9-55: 'Mallholm141' 'Ida'
+    D-42: 'Mallholm214' 'Ida'
+  * U9-55: 'Exempel143' 'Gry'
+    U15-60: 'Exempel149' 'Gry'
+  * U9-55: 'Exempel143' 'Gry'
+    H-42: 'Exempel174' 'Gry'
+  * U9-55: 'Fiktiv144' 'Tor'
+    U15-46: 'Fiktiv183' 'Tor'
+  * U15-60: 'Provberg147' 'Eli'
+    U15-46: 'Provberg187' 'Eli'
+  * U15-60: 'Påhitt148' 'Una'
+    H-42: 'Påhitt175' 'Una'
+  * U15-60: 'Exempel149' 'Gry'
+    H-42: 'Exempel174' 'Gry'
+  * H-42: 'Mallholm168' 'Bo'
+    U15-46: 'Mallholm178' 'Bo'
+  * H-42: 'Låtsas172' 'Ada'
+    U15-46: 'Låtsas195' 'Ada'
+  * U15-46: 'Exempel179' 'Lea'
+    D-42: 'Exempel209' 'Lea'
+  * D-42: 'Påhitt208' 'Siv'
+    U13F-42: 'Påhitt215' 'Siv'
+Possible duplicate club names:
+  'Budo Nord' = 'BUDO NORD'?
+  'Aik Jodo' = 'Aik Judo'?
+  'ö-klubbén' = 'Ö-klubben'?
+  'Klubb2' = 'Klubb6'?
+  'Klubb2' = 'Klubb9'?
+  'Klubb2' = 'Klubb5'?
+  'Klubb2' = 'Klubb8'?
+  'Klubb2' = 'Klubb3'?
+  'Klubb2' = 'Klubb1'?
+  'Klubb2' = 'Klubb4'?
+  'Klubb2' = 'Klubb7'?
+  'Klubb6' = 'Klubb9'?
+  'Klubb6' = 'Klubb5'?
+  'Klubb6' = 'Klubb8'?
+  'Klubb6' = 'Klubb3'?
+  'Klubb6' = 'Klubb1'?
+  'Klubb6' = 'Klubb4'?
+  'Klubb6' = 'Klubb7'?
+  'Klubb9' = 'Klubb5'?
+  'Klubb9' = 'Klubb8'?
+  'Klubb9' = 'Klubb3'?
+  'Klubb9' = 'Klubb1'?
+  'Klubb9' = 'Klubb4'?
+  'Klubb9' = 'Klubb7'?
+  'Klubb5' = 'Klubb8'?
+  'Klubb5' = 'Klubb3'?
+  'Klubb5' = 'Klubb1'?
+  'Klubb5' = 'Klubb4'?
+  'Klubb5' = 'Klubb7'?
+  'Klubb8' = 'Klubb3'?
+  'Klubb8' = 'Klubb1'?
+  'Klubb8' = 'Klubb4'?
+  'Klubb8' = 'Klubb7'?
+  'Klubb3' = 'Klubb1'?
+  'Klubb3' = 'Klubb4'?
+  'Klubb3' = 'Klubb7'?
+  'Klubb1' = 'Klubb4'?
+  'Klubb1' = 'Klubb7'?
+  'Klubb4' = 'Klubb7'?
+Competitor profile different for same Judo Association ID:
+Id: X1
+Fiktiv56	Cia	2012	0	Klubb5	
+Provberg61	Ida	2012	2	Aik Jodo	
+Id: X1
+Provberg61	Ida	2012	2	Aik Jodo	
+Exempel113	Siv	1997	8	Kano	FIN
+Id: X1
+Exempel113	Siv	1997	8	Kano	FIN
+Mönster186	Ola	2012	8	ö-klubbén	FIN
+Id: X1
+Mönster186	Ola	2012	8	ö-klubbén	FIN
+Mallholm212 	Finn	1997	7		NOR
+Id: X2
+Mallholm26	Rut	2016	0	Ö-klubben	SWE
+Fiktiv166	Jon	1997	0	Ö-klubben	FIN
+Id: X4
+Påhitt19	Rut	1997	0	Aik Jodo	
+Demovik48	Una	2012	5	BUDO NORD	NOR
+Id: X4
+Demovik48	Una	2012	5	BUDO NORD	NOR
+Skiss52	Mio	2016	7	Ö-klubben	FIN
+Id: X4
+Skiss52	Mio	2016	7	Ö-klubben	FIN
+Skiss155	Lea	2012	6	ö-klubbén	FIN
+Suspicious weights:
+  Exempel113 Siv:  Category=D-27  Reg. Category=D-27  Weight=33.33 kg
+  Mallholm94 Lea:  Category=U13F-46  Reg. Category=U13F-46  Weight=33.33 kg
+  Mönster189 Eli:  Category=U15-46  Reg. Category=U15-46  Weight=90.00 kg
+  Provberg216 Dag:  Category=U13F-42  Reg. Category=U13F-42  Weight=201.00 kg
+  Testgren154 Eli:  Category=U15-60  Reg. Category=U15-60  Weight=5.00 kg
+  Utkast152 Bo:  Category=U15-60  Reg. Category=U15-60  Weight=61.00 kg
+  Utkast75 Ida:  Category=U9-42  Reg. Category=U9-42  Weight=201.00 kg
+  Utkast99 Nils:  Category=U13F-46  Reg. Category=U13F-46  Weight=33.33 kg
+Corrupted competitor data:
+  Demovik37, Pia (ö-klubbén).
+  Fiktiv85, Kaj (Klubb9).
+  Öberg91, Mio (Ö-klubben).
+Suspicious draws that are not balanced:
+  Too many competitors from country () in Pool B in category U15-30
+  Too many competitors from country () in Pool A in category U15-24
+  Too many competitors from club () in group 1 of 8 versus 8 competitor groupings in category H-42
+  Too many competitors from country () in group 1 of 2 versus 2 competitor groupings in category U15-46
+  Too many competitors from country () in group 2 of 2 versus 2 competitor groupings in category U15-46
+  Too many competitors from country () in group 8 of 2 versus 2 competitor groupings in category U15-46
+  Too many competitors from country () in group 3 of 4 versus 4 competitor groupings in category U15-46
+  Too many competitors from club () in group 1 of 2 versus 2 competitor groupings in category D-42
+  Too many competitors from country () in group 4 of 2 versus 2 competitor groupings in category D-42
+  Too many competitors from club () in group 1 of 4 versus 4 competitor groupings in category D-42
+  Too many competitors from country (SWE) in group 1 of 4 versus 4 competitor groupings in category D-42
+  Too many competitors from country (NOR) in group 1 of 4 versus 4 competitor groupings in category D-42
+  Too many competitors from club () in group 2 of 4 versus 4 competitor groupings in category D-42
+  Too many competitors from country () in group 2 of 4 versus 4 competitor groupings in category D-42
+  Too many competitors from country (SWE) in group 1 of 8 versus 8 competitor groupings in category D-42
+  Too many competitors from country (SWE) in group 1 of 4 versus 4 competitor groupings in category U13F-42
+
+* 143 warnings. *

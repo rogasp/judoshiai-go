@@ -172,7 +172,33 @@ const ours = { sv: { // the results on the web (deviation D-79)
   "Message": "Meddelande", "Open": "Öppna", "Log in": "Logga in",
   "Wrong password!": "Fel lösenord!", "Too many attempts. Wait a minute.": "För många försök. Vänta en minut.", "At least 6 characters": "Minst 6 tecken",
   "Write the password for the main program.": "Skriv lösenordet för huvudprogrammet.", "To use the main program from here, someone has to set a password for it on the computer in the hall: Preferences, Password.": "För att använda huvudprogrammet härifrån måste någon ange ett lösenord för det på datorn i hallen: Inställningar, Lösenord.", "Other computers, tablets and phones need it to open the main program. Leave it empty to allow only this computer.": "Andra datorer, plattor och mobiler behöver det för att öppna huvudprogrammet. Lämna det tomt för att bara tillåta den här datorn.",
-  "Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.": "Dubbelklicka på en rad för att öppna den, eller tryck på den på platta och mobil. Högerknappen, eller fingret kvar på raden, ger fler val. Allt sparas direkt.", "already exists!": "finns redan!", "Remove drawing first": "Ta bort lottningen först" } };
+  "Double click a row to open it, or touch it on a tablet or phone. The right button, or a finger held on the row, gives more to choose from. Everything is saved at once.": "Dubbelklicka på en rad för att öppna den, eller tryck på den på platta och mobil. Högerknappen, eller fingret kvar på raden, ger fler val. Allt sparas direkt.", "already exists!": "finns redan!", "Remove drawing first": "Ta bort lottningen först",
+  // the backups, the check and the log, deviations D-143 to D-150
+  "The folder can only be changed on the computer itself": "Mappen kan bara ändras på datorn själv", "Gender": "Kön", "Highest age": "Högsta ålder", "Id": "Id",
+  "Cannot save the backup": "Kan inte spara säkerhetskopian", "Cannot save the backup.": "Kan inte spara säkerhetskopian.", "The folder does not answer": "Mappen svarar inte.",
+  "The folder is not there. Is the memory stick in?": "Mappen finns inte. Sitter USB-minnet i?", "The folder cannot be written to, or it is full": "Det går inte att skriva i mappen, eller så är den full.",
+  "The backups work again": "Säkerhetskopiorna fungerar igen", "Not in the trial": "Inte i provkörningen",
+  "This is a trial with made-up athletes. Nothing is saved.": "Det här är en provkörning med påhittade tävlande. Inget sparas.", "The whole path of the folder is needed": "Mappen måste skrivas med hela sökvägen",
+  "There is no such folder": "Mappen finns inte", "The backups are off": "Säkerhetskopiorna är avstängda", "The backups are on": "Säkerhetskopiorna är på",
+  "The program then only saves a copy when the competition is opened.": "Programmet sparar då bara en kopia när tävlingen öppnas.", "Ready": "Redo",
+  "The first copy is saved when you press OK.": "Den första kopian sparas när du trycker OK.", "The last copy was saved": "Senaste kopian sparades",
+  "No copy has been saved since the program started.": "Ingen kopia har sparats sedan programmet startade.", "It is tried again by itself.": "Nya försök görs av sig själva.", "The last copy": "Senaste kopian",
+  "The latest 15 are in the folder.": "De 15 senaste finns i mappen.", "Up": "Upp", "Memory stick": "USB-minne", "free": "ledigt", "Documents": "Dokument", "Desktop": "Skrivbord",
+  "There are no folders in it.": "Det finns inga mappar i den.", "Choose a folder": "Välj en mapp",
+  "The folder is on the computer that runs the program, and can only be chosen there.": "Mappen finns på datorn där programmet körs, och kan bara väljas där.",
+  "Category %s: seeding %s defined %s times.": "Kategori %s: seedning %s angiven %s gånger.", "Club %s: seeding %s defined %s times.": "Klubb %s: seedning %s angiven %s gånger.",
+  "Category %s is not defined.": "Kategori %s är inte definierad.", "Category typing errors:": "Skrivfel i kategorier:", "Competitor profile different for same Judo Association ID:": "Olika uppgifter för samma ID:",
+  "Corrupted category data:": "Skadad kategoridata:", "Suspicious draws that are not balanced:": "Misstänkt ojämna lottningar:",
+  "Too many competitors from %s (%s) %s in category %s": "För många tävlande från %s (%s) %s i kategori %s", "club": "klubb", "country": "land", "in Pool": "i pool",
+  "in group %s of %s versus %s competitor groupings": "i grupp %s av %s mot %s tävlande", "One warning.": "En varning.", "%d warnings.": "%d varningar.", "Extended log": "Utökad logg",
+  "Everything that is changed is written down: from what to what, in which program and on which screen. With search, filters and sorting, on the tab Log.": "Allt som ändras antecknas: från vad till vad, i vilket program och på vilken skärm. Med sök, filter och sortering, på fliken Logg.",
+  "Open from the check": "Öppna från kontrollen", "In Validate Database, press a warning to open the competitor.": "Tryck på en varning i Validera databas för att öppna den tävlande.",
+  "Search name, category, club, screen": "Sök namn, kategori, klubb, skärm", "All programs": "Alla program", "All mats": "Alla mattor", "All events": "Alla händelser", "Show all": "Visa alla", "Source": "Källa",
+  "Change": "Ändring", "changes": "ändringar", "Show more": "Visa fler", "The computer in the hall": "Datorn i hallen", "Main program": "Huvudprogrammet", "Scale": "Våg", "Clock": "Klocka", "Judogi control": "Dräktkontroll",
+  "Another program": "Ett annat program", "Result": "Resultat", "Order": "Ordning", "Judogi": "Dräkt", "Settings": "Inställning", "Error": "Fel", "on": "på", "off": "av", "opened": "öppnad", "closed": "stängd", "new": "ny",
+  "added": "tillagd", "deleted for good": "raderade för alltid", "drawn again": "lottad igen", "the drawing was removed": "lottningen borttagen", "points": "resultat", "delayed": "försenad",
+  "no longer delayed": "inte längre försenad", "matches moved to another tatami": "matcher flyttade till ett annat matchområde", "the order of matches": "matchernas ordning, antal flyttade", "Hide name": "Dölj namn",
+  "Coach Id": "Tränar-id", "System": "System", "Control": "Kontroll", "Result not saved": "Resultatet är inte sparat", "Colors": "Färger", "CatOpts": "Val för kategorier", "brought back": "återställd" } };
 // JudoShiai's own words only: English where it has no translation.
 export const own = (text) => lang.texts[text] ?? text;
 export const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;

@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"judoshiaigo/internal/shiai"
 	"judoshiaigo/internal/weigh"
 )
 
@@ -34,6 +35,7 @@ const (
 // access is who may use the main program: whoever sits at the computer, and those with the password.
 type access struct {
 	host *weigh.Host
+	main *shiai.Host
 	demo bool
 
 	mu       sync.Mutex // held while a password is checked: one at a time
@@ -42,7 +44,7 @@ type access struct {
 }
 
 func newAccess(o Options) *access {
-	return &access{host: o.Host, demo: o.Demo, sessions: map[[32]byte]time.Time{}}
+	return &access{host: o.Host, main: o.Main, demo: o.Demo, sessions: map[[32]byte]time.Time{}}
 }
 
 // local is someone at this very computer. Behind something that passes others on, the name is another.
@@ -164,6 +166,10 @@ func (a *access) change(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		clear(a.sessions)
-		return nil, a.host.Change(func(s *weigh.Settings) error { s.Main.Password = kept; return nil })
+		err := a.host.Change(func(s *weigh.Settings) error { s.Main.Password = kept; return nil })
+		if err == nil {
+			a.main.Note(source(r), shiai.Entry{Kind: "Settings", What: "Password", Now: map[bool]string{true: "off", false: "changed"}[kept == ""]})
+		}
+		return nil, err
 	})(w, r)
 }

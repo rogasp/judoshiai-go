@@ -442,9 +442,9 @@ func (c *Contest) DrawCategories(chosen []int32) (n int, not []string, err error
 	}
 	if len(chosen) == 0 {
 		k.refresh()
-		k.say(3, 0, "All the categories has been drawn")
+		k.say(logInfo, 0, "All the categories has been drawn")
 	} else if n == 1 {
-		k.say(3, 0, "Category drawn")
+		k.say(logInfo, 0, "Category drawn")
 	}
 	return n, not, c.finish(k, Change{})
 }
