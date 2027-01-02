@@ -8,6 +8,11 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ## 2027-01-02
 
+### Corrected
+
+- The system of a category cannot be changed in its window when it is drawn, as in JudoShiai. Remove the drawing first.
+- *Sheets* shows the heading of a category that is not drawn, as in JudoShiai. It was empty.
+
 ### New
 
 - **New Team Category and New Team** in the *Categories* menu. You choose the weight classes and then add one team after the other.

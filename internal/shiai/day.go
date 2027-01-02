@@ -73,8 +73,9 @@ type DayMatch struct {
 	Number  int32     `json:"n"`
 	Label   string    `json:"label"`
 	Who     [2]int32  `json:"who"`
-	Won     int       `json:"won"`   // 1 or 2, 0 nobody
-	Score   [2]string `json:"score"` // as on the board
+	Teams   *[2]int32 `json:"teams,omitempty"` // the two that meet, when it is a weight class between teams
+	Won     int       `json:"won"`             // 1 or 2, 0 nobody
+	Score   [2]string `json:"score"`           // as on the board
 	Points  [2]string `json:"points"`
 	Seconds int32     `json:"seconds"`
 	Done    bool      `json:"done"` // or will never be
@@ -249,7 +250,11 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 	moved, real := map[int32]Part{}, false
 	for _, f := range fights {
 		if k.own(f) {
-			r.Matches = append(r.Matches, b.dayMatch(k, f))
+			m := b.dayMatch(k, f)
+			if i := slices.IndexFunc(fights, func(t fight) bool { return f.sub() != 0 && t.sub() == 0 && t.number == f.sub() }); i >= 0 {
+				m.Teams = &[2]int32{fights[i].blue, fights[i].white}
+			}
+			r.Matches = append(r.Matches, m)
 		}
 		if f.sub() != 0 {
 			continue
@@ -284,6 +289,8 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 		r.Pages = 1
 	} else if k.ours() {
 		r.Pages = k.Pages()
+	} else if k.System == 0 { // only the heading
+		r.Pages = 1
 	}
 	if b.tied(k) {
 		r.Tie = "Three-way tie detected!"

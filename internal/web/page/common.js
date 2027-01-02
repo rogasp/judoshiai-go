@@ -231,7 +231,7 @@ const ours = { sv: {
   "Search name, category, club, screen": "Sök namn, kategori, klubb, skärm", "All programs": "Alla program", "All mats": "Alla mattor", "All events": "Alla händelser", "Show all": "Visa alla", "Source": "Källa",
   "Change": "Ändring", "changes": "ändringar", "Show more": "Visa fler", "The computer in the hall": "Datorn i hallen", "Main program": "Huvudprogrammet", "Scale": "Våg", "Clock": "Klocka", "Judogi control": "Dräktkontroll",
   "Another program": "Ett annat program", "Result": "Resultat", "Order": "Ordning", "Judogi": "Dräkt", "Settings": "Inställning", "Error": "Fel", "on": "på", "off": "av", "opened": "öppnad", "closed": "stängd", "new": "ny",
-  "added": "tillagd", "deleted for good": "raderade för alltid", "drawn again": "lottad igen", "the drawing was removed": "lottningen borttagen", "points": "resultat", "delayed": "försenad",
+  "another competitor": "annan tävlande", "added": "tillagd", "deleted for good": "raderade för alltid", "drawn again": "lottad igen", "the drawing was removed": "lottningen borttagen", "points": "resultat", "delayed": "försenad",
   "no longer delayed": "inte längre försenad", "matches moved to another tatami": "matcher flyttade till ett annat matchområde", "the order of matches": "matchernas ordning, antal flyttade", "Hide name": "Dölj namn",
   "Coach Id": "Tränar-id", "System": "System", "Control": "Kontroll", "Result not saved": "Resultatet är inte sparat", "Colors": "Färger", "CatOpts": "Val för kategorier", "brought back": "återställd",
   // several main programs, deviations D-151 to D-154

@@ -116,7 +116,7 @@ function coming(m, t) {
 }
 const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg>';
 export function sheets() {
-  const c = category(sheet);
+  const c = category(sheet) ?? main.categories().filter((k) => k.team && k.i === sheet).map((k) => ({ ...k, pages: 1, matches: [] }))[0]; // a team has no matches of its own
   const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { turnTo(k.i); main.draw(); } }));
   const next = div("nxt", ...day.mats.map((m, i) => coming(m, i + 1)));
   const paper = c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
@@ -287,8 +287,8 @@ const part = (m) => m.cat > 0xffff; // a weight class in a match between teams
 // Somebody else in a weight class: anybody in the competition, as in JudoShiai.
 function instead(c, m, i) {
   const q = main.input("", { placeholder: _("Last Name"), aria: { "aria-label": _("Last Name") } }), hits = make("div", { className: "hits" });
-  const team = day.cats && main.extra().teams ? people.get(m.who[i])?.club || people.get(m.who[i])?.last : ""; // deviation D-195
-  const all = [...people.values()].sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)), own = team ? all.filter((p) => p.club === team) : [];
+  const team = day.cats && main.extra().teams ? (people.get(m.teams?.[i])?.last ?? "").toUpperCase() : ""; // deviation D-195
+  const all = [...people.values()].sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)), own = team ? all.filter((p) => p.club.toUpperCase() === team) : [];
   const look = () => {
     const t = q.value.trim().toLowerCase(), fits = (p) => p.last.toLowerCase().startsWith(t), found = !t ? own.slice(0, 15) : [...own.filter(fits), ...all.filter((p) => fits(p) && !own.includes(p))].slice(0, 8);
     hits.replaceChildren(...Array.from({ length: Math.max(8, found.length) }, (_x, k) => { const p = found[k]; return p

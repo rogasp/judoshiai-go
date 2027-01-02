@@ -103,7 +103,7 @@ type printer struct {
 func (c *Contest) Leaf(category int32, page int, l Look, other *Format) (pg *paper.Page, name string, pages int) {
 	p := c.printerAs(l, other)
 	k := p.cat(category)
-	if k == nil || k.Deleted&Team != 0 {
+	if k == nil {
 		return nil, "", 0
 	}
 	pages = max(k.Pages(), 1)
@@ -186,7 +186,7 @@ func (c *Contest) Print(kind string, chosen []int32, l Look) ([]*paper.Page, err
 		if len(chosen) > 0 && !slices.Contains(chosen, k.Index) {
 			continue
 		}
-		if kind == Sheets && (k.System != 0 && !k.ours() || k.Deleted&Team != 0) {
+		if kind == Sheets && k.System != 0 && !k.ours() {
 			missing = k.Name
 			continue
 		}
@@ -265,7 +265,9 @@ func (p *printer) heading(pg *paper.Page, k Category, category string, page, pag
 func (p *printer) sheetPage(k Category, page int) *paper.Page {
 	if k.System == 0 || !k.ours() { // not drawn: only the heading, as in JudoShiai
 		pg := &paper.Page{W: paperWidth, H: paperHeight}
-		k.Count = 0
+		if k.Deleted&Team == 0 {
+			k.Count = 0
+		}
 		p.heading(pg, k, k.Name, 0, 1)
 		return pg
 	}

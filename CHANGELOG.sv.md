@@ -8,6 +8,11 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ## 2027-01-02
 
+### Rättat
+
+- Systemet för en kategori kan inte ändras i dess fönster när den är lottad, som i JudoShiai. Ta bort lottningen först.
+- *Bladen* visar rubriken för en kategori som inte är lottad, som i JudoShiai. Det var tomt.
+
 ### Nytt
 
 - **Ny lagklass och Nytt lag** i menyn *Kategorier*. Du väljer viktklasser och lägger sedan till ett lag i taget.

@@ -479,6 +479,36 @@ func TestTeamsMade(t *testing.T) {
 	if d.Times != 5 || d.Part.All != 3 || len(d.Matches) != 15 || d.Matches[0].Label != "1/-66" || d.Matches[6].Label != "2/-73" {
 		t.Errorf("%+v", d)
 	}
+	// Somebody else, and a new name for a team: the match still knows the teams, and the weight classes find their own.
+	m := d.Matches[0]
+	if m.Teams == nil || m.Teams[0] < realPerson || *m.Teams == m.Who && c.person(m.Who[0]).Category != now {
+		t.Fatalf("%+v", m)
+	}
+	before, was := c.data.copied(), c.book()
+	was.Data = before
+	ok(t, c.Instead(m.In, m.Number, true, c.data.People[0].Index))
+	if l := differences(before, c.data, was, c.book(), nil); len(l) != 1 || l[0].What != "another competitor" || l[0].Now != c.data.People[0].name() || l[0].Was == "" || l[0].Was == l[0].Now {
+		t.Errorf("%+v", l)
+	}
+	if pg, _, _ := c.Leaf(c.category("Norrby").Index, 0, Look{}, nil); !strings.Contains(pg.SVG(), ": 5<") {
+		t.Error(pg.SVG())
+	}
+	lag := "Laget"
+	ok(t, c.EditCategory(c.category("Norrby").Index, CategoryEdit{Name: &lag}))
+	day = c.Day()
+	after := day.Categories[at].Matches
+	if after[0].Who[0] != c.data.People[0].Index || *after[0].Teams != *m.Teams {
+		t.Errorf("%+v", after[0])
+	}
+	b := c.book()
+	if len(b.members("Norrby")) != 0 || len(b.members(lag)) != 4 {
+		t.Error(b.members(lag))
+	}
+	for i := range after[1:] {
+		if after[i+1].Who != d.Matches[i+1].Who {
+			t.Error(after[i+1], d.Matches[i+1])
+		}
+	}
 	if n := c.nameOf(k.Index | 2<<classShift); n == nil || n.Last != "Cupen (-73)" {
 		t.Error(n)
 	}
