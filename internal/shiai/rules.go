@@ -344,6 +344,14 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table,
 		return c.System, c.Table, c.Wanted
 	}
 	want, table = c.Wanted, c.Table
+	if want == wantCustom {
+		if s := d.ownSystem(table); s != nil && s.fits(n) {
+			return systemCustom, table, want
+		} else if s = d.fitting(n); s != nil {
+			return systemCustom, s.table, want
+		}
+		want, table = wantDefault, 0
+	}
 	age, young := int32(0), false
 	if g := r.group(c.Name); g >= 0 {
 		age = r[g].age
@@ -355,7 +363,7 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table,
 			want, table = sys, t
 		}
 	}
-	if want == wantCustom {
+	if want == wantCustom { // the default is one of one's own
 		return systemCustom, table, want
 	}
 	in := func(from, to int32) bool { return n >= from && n <= to }
@@ -475,6 +483,9 @@ func (d *Data) describe(r rules, draw int, c Category, n int32) string {
 	case 12:
 		return "Double Pool 3"
 	case 13:
+		if s := d.ownSystem(table); s != nil {
+			return s.long
+		}
 		return "Custom"
 	}
 	if table < 0 || int(table) >= len(tableNames) {

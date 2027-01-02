@@ -263,7 +263,7 @@ func (p *printer) heading(pg *paper.Page, k Category, category string, page, pag
 }
 
 func (p *printer) sheetPage(k Category, page int) *paper.Page {
-	if k.System == 0 || !k.ours() { // not drawn: only the heading, as in JudoShiai
+	if k.System == 0 || !k.ours() || k.written != nil { // not drawn: only the heading, as in JudoShiai
 		pg := &paper.Page{W: paperWidth, H: paperHeight}
 		if k.Deleted&Team == 0 {
 			k.Count = 0

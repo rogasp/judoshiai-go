@@ -98,13 +98,19 @@ func (d *drawing) best(i, mask int) int {
 	if mask == 0 {
 		return 0
 	}
-	n := len(d.places) - 1
+	n := len(d.places) - 1 // JudoShiai draws a number here that it does not use
 	low, high := binary.TrailingZeros(uint(mask)), binary.Len(uint(mask))
-	d.dice(n/seeds*high - n/seeds*low) // JudoShiai draws a number here that it does not use
-	bad := d.avoid(i)
+	d.dice(n/seeds*high - n/seeds*low)
+	return d.bestPlace(i, d.avoid(i), func(p int) bool {
+		return mask&(1<<d.section(p)) != 0 && !(d.first && numberOf(p, n, d.draw) > len(d.who)-1)
+	})
+}
+
+// bestPlace takes one of the least bad free places among those that are allowed.
+func (d *drawing) bestPlace(i int, bad []int, allowed func(at int) bool) int {
 	least, found := 10000, []int{}
-	for p := 1; p <= n; p++ {
-		if mask&(1<<d.section(p)) == 0 || d.places[p] != 0 || d.first && numberOf(p, n, d.draw) > len(d.who)-1 {
+	for p := 1; p < len(d.places); p++ {
+		if d.places[p] != 0 || !allowed(p) {
 			continue
 		}
 		if bad[p] < least {

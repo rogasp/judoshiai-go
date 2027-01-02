@@ -65,7 +65,7 @@ func (k Category) tree() *tree {
 }
 
 func (k Category) round(number int32) int32 {
-	if number == 0 || k.System == 0 || k.Count == 0 {
+	if number == 0 || k.System == 0 || k.Count == 0 || k.System == systemCustom { // JudoShiai does not say either
 		return 0
 	}
 	if t := k.tree(); t != nil {
@@ -170,6 +170,8 @@ func (k Category) repechage(number int32) bool {
 func (k *desk) settle(c Category) {
 	switch {
 	case !c.ours():
+	case c.written != nil:
+		k.feedOwn(c)
 	case c.pools() == 1:
 		k.third(c)
 	case c.pools() > 1:
@@ -584,6 +586,9 @@ func (d *desk) feed(c Category) {
 
 // tied tells whether three are equal in a pool where all is fought.
 func (b book) tied(k Category) bool {
+	if k.written != nil {
+		return b.ownNow(k, b.fights).tied()
+	}
 	if !k.ours() || k.pools() == 0 {
 		return false
 	}
@@ -612,6 +617,9 @@ func (b book) order(k Category) []SheetEnd {
 		return b.inOrder(b.lastPool(k, b.fights), k.Name)
 	}
 	list, m := b.medals(k, b.fights)
+	if k.written != nil {
+		return list
+	}
 	if t := k.Table; k.tree() != nil && t != tableSpanishDouble && t != tableDoubleOneBronze && t != tableOneBronze {
 		b.nobodyWon(k, m, list)
 	}
@@ -621,6 +629,9 @@ func (b book) order(k Category) []SheetEnd {
 // medals are who comes where after the last matches, those who are known, and the matches by number.
 func (b book) medals(k Category, fights []fight) (list []SheetEnd, m map[int]fight) {
 	t := k.tree()
+	if k.written != nil {
+		return b.ownNow(k, fights).ends(), map[int]fight{}
+	}
 	m = map[int]fight{}
 	for _, f := range fights {
 		if f.category == k.Index {

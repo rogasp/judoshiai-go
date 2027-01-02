@@ -55,6 +55,7 @@ type Category struct {
 	Mat, Deleted, Group          int32
 	System, Count, Table, Wanted int32
 	Color                        string
+	written                      *ownSystem // the system, when somebody has written it
 }
 
 // Class is one weight of one age group: what the categories are made from.
@@ -107,8 +108,9 @@ type Data struct {
 	Classes    []Class
 	Info       map[string]string
 
-	fights []fight
-	moves  map[int32][]Moved // by athlete
+	systems []*ownSystem // what somebody has written, in the order of their numbers
+	fights  []fight
+	moves   map[int32][]Moved // by athlete
 }
 
 // Moved is one time an athlete changed category, or was left in a wrong one by whoever weighed.
@@ -135,6 +137,7 @@ type Change struct {
 	Info              map[string]string
 	Classes           [][]any // all the ages and weights, instead of those there are
 	Moves             []Moved
+	Systems           []*ownSystem // instead of those with the same numbers
 }
 
 // Store keeps a competition.
