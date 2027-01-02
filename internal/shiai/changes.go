@@ -5,6 +5,7 @@ package shiai
 // deviation D-149, all of this file
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"reflect"
@@ -30,8 +31,27 @@ func differences(old, now *Data, was, is book, redrawn []int32) (list []Entry) {
 	cats, drawn := categories(old, now, redrawn, skip)
 	list = append(append(list, cats...), drawn...)
 	list = append(list, matches(old, now, was, is, skip)...)
+	for _, s := range now.systems {
+		e := Entry{Kind: kindSettings, About: s.long, What: "new"}
+		if o := old.ownSystem(s.table); o != nil {
+			if e.What = "changed"; bytes.Equal(o.encoded(), s.encoded()) && slices.EqualFunc(o.templates, s.templates, bytes.Equal) {
+				continue
+			}
+		}
+		list = append(list, e)
+	}
 	list = append(list, settingsOf(old, now)...)
 	return append(list, classesChanged(old.Classes, now.Classes)...)
+}
+
+// wish is the number of the system that is chosen, or the name of one of one's own.
+func (d *Data) wish(k Category) string {
+	if k.Wanted == wantCustom {
+		if s := d.ownSystem(k.Table); s != nil {
+			return s.long
+		}
+	}
+	return some(k.Wanted)
 }
 
 func yes(on bool) string {
@@ -167,7 +187,7 @@ func categories(old, now *Data, redrawn []int32, skip map[int32]bool) (list, dra
 		say("Tatami", some(q.Mat), some(k.Mat))
 		say("Group", some(q.Group), some(k.Group))
 		if q.System == k.System { // or the drawing has chosen it
-			say("System", some(q.Wanted), some(k.Wanted))
+			say("System", old.wish(q), now.wish(k))
 		}
 		say("Color", q.Color, k.Color)
 		what := ""

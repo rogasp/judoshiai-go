@@ -81,12 +81,14 @@ func (c *Contest) setting(item, value string) (string, bool) {
 		}
 		for i := range f {
 			v, err := strconv.ParseInt(f[i], 10, 32)
-			if err != nil || v < 0 || v > 100000 {
+			if err != nil || i < 4 && (v < 0 || v > 100000) {
 				return "", false
 			}
 			n[i] = int32(v)
 		}
-		known := slices.ContainsFunc(wanted(c.draw), func(w Wanted) bool { return w.Number == n[3] })
+		known := slices.ContainsFunc(c.data.wanted(c.draw), func(w Wanted) bool {
+			return w.Number == n[3] && (n[3] != wantCustom || w.Table == n[4])
+		})
 		return strings.Join(f, " "), known
 	case item == "GradeNames":
 		all := strings.Split(clean(value, mostInfo), ";")
@@ -136,7 +138,7 @@ func (c *Contest) Properties() Properties {
 	if p.Info["DateFormat"] == "" {
 		p.Info["DateFormat"] = dateFormats[0]
 	}
-	p.Systems = wanted(c.draw)
+	p.Systems = c.data.wanted(c.draw)
 	for _, k := range c.data.People {
 		if here(k) && k.Visible != 0 {
 			p.People++

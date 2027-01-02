@@ -189,6 +189,27 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-194 | Main program | With a new name, a category with teams loses its weight classes | They go with the name | fault | 2027-01-02 |
 | D-195 | Main program | In the window for a new team, what was written stays after every team. At a change in a match all competitors are shown alike | The window is emptied, and those in the same team come first | toggle: teams | 2027-01-02 |
 | D-196 | Main program | *Place to N Tatamis* and the *Categories* tab treat every team as a category with matches of its own, so teams take time on the mats | Teams are not placed on a mat and take no time. Their category does | fault | 2027-01-02 |
+| D-197 | Main program | A text file in the folder that is not a system can make the program read the same line for ever | It is skipped, and *Messages* says so | fault | 2027-01-02 |
+| D-198 | Main program | A misspelt name, a match without a side or a number larger than the system is read without a word, and the draw goes wrong later | The file is not read, and *Messages* says what is wrong | fault | 2027-01-02 |
+| D-199 | Main program | In a system with several pools, those after one that is not finished are not worked out | Every pool is worked out by itself | fault | 2027-01-02 |
+| D-200 | Main program | When three are equal in a pool of one's own system and time or weight decides, the order can be wrong when the second in the list is the lowest | The order is right | fault | 2027-01-02 |
+| D-201 | Main program | A place that comes from a pool or from a best of three always takes the winner first, whatever number is written | The number that is written counts | fault | 2027-01-02 |
+| D-202 | Main program | The white side that comes from a best of three is filled in only when the blue side does too | It is filled in by itself | fault | 2027-01-02 |
+| D-203 | Main program | When the result of a pool changes, the competitors in a later match that has been fought are exchanged, and its points stay | The points of that match are taken away, as for other systems | fault | 2027-01-02 |
+| D-204 | Main program | Whether a later match is to be cancelled is asked of the points of one side only | Both sides count | fault | 2027-01-02 |
+| D-205 | Main program | A page of a sheet can be hundreds of megabytes (see D-215), and is read each time the competition is opened | Pages over 8 MB are not read. A system that cannot be read is skipped, and the others are still there | fault | 2027-01-02 |
+| D-206 | Main program | The winners of one's own systems are only on the sheet: not on the web pages, among the medals or in the results of a competitor | They are there as for other systems | fault | 2027-01-02 |
+| D-207 | Main program | Wins and points of a best of three are always 0 in a template | They are counted | fault | 2027-01-02 |
+| D-208 | Main program | With *Keep losers' points*, a winner by hansoku-make or decision has 0 on a sheet of one's own | The points of the match are shown, and = after a draw | fault | 2027-01-02 |
+| D-209 | Main program | On a sheet of one's own the word for how a match was won is wrong for waza-ari and yuko | It is the right one | fault | 2027-01-02 |
+| D-210 | Main program | The name of a pool can be used in a template only when it has small letters and no digits | Any name that can be written in the system | fault | 2027-01-02 |
+| D-211 | Main program | The name of somebody with hansoku-make is meant to be struck through on a sheet of one's own, but is not | It is | fault | 2027-01-02 |
+| D-212 | Main program | The whole sheet is empty when the word for hansoku-make is put inside a tag | The sheet is drawn | fault | 2027-01-02 |
+| D-213 | Main program | The program stops when a template asks for a place, a match or a word that does not exist, and programs (*lisp*) in a template are run | Nothing is written there. Programs in a template are not run | fault | 2027-01-02 |
+| D-214 | Main program | The folder is on the computer of the program, and is remembered | It is on the computer of the screen. On a tablet or a phone the files are chosen instead. They are read in the order of their names | browser | 2027-01-02 |
+| D-215 | Main program | The example that is made when a sheet is missing can be 9999 wide and take hundreds of megabytes | It is as large as a page, and can be saved from *Messages*, changed and read in again | fault | 2027-01-02 |
+| D-216 | Main program | Nothing is said about things in a template that cannot be drawn | *Messages* says what will not be on the sheet: pictures, shades and clipped parts | needed | 2027-01-02 |
+| D-217 | Main program | When a system is replaced by one with fewer pages, the old pages stay. Two names can have the same number, and then one replaces the other | Only the new pages are there. Two such names are refused | fault | 2027-01-02 |
 
 ## Changes
 
@@ -196,6 +217,9 @@ The newest first. A number is never used again.
 
 ### 2027-01-02
 
+- D-197 to D-217 new: competition systems of one's own, with their sheets. Sixteen made-up days with the examples of JudoShiai and with
+  systems of our own were run in JudoShiai 4.4.2, and the draws, the matches and the places are the same here, but for these numbers.
+  A sheet with every word that a template can have was filled in by both, and every line is the same.
 - D-176 to D-196 new: matches between teams. D-90 no longer holds for team events. Seven made-up competitions with teams
   were run in JudoShiai 4.4.2 by a clock, and 28 by hand. The matches, the lists and the web pages are the same here, but for these numbers.
 - D-166 to D-175 new: competitors, weights and categories from another competition, from text files and from JSON, and to JSON.

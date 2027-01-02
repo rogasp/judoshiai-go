@@ -24,6 +24,9 @@ func (b book) results(k Category) []SheetEnd {
 	p := b.ranked(k)
 	if p == nil {
 		list, _ := b.medals(k, b.fights)
+		if k.written != nil && b.faults {
+			return nil // deviation D-206: who won is only on the sheet
+		}
 		return known(list)
 	}
 	list := b.inOrder(p, k.Name)
@@ -73,7 +76,7 @@ func (p *printer) medalists(k Category, rows int) (who []*Person, medal []int) {
 			}
 			medal = make([]int, medalRows)
 			for i, e := range list {
-				if k.tree() == nil && i >= 2 && !m[p.finalOf(k)-4+i].fought() && k.System != systemTwoPools3 || i == 2 && k.System == systemTwoPools3 && !m[p.finalOf(k)-1].fought() {
+				if k.written == nil && k.tree() == nil && i >= 2 && !m[p.finalOf(k)-4+i].fought() && k.System != systemTwoPools3 || i == 2 && k.System == systemTwoPools3 && !m[p.finalOf(k)-1].fought() {
 					continue // the semifinal is still to come
 				}
 				if i < rows && e.Place <= medalBronze && e.Who >= realPerson {
@@ -100,6 +103,8 @@ func (p *printer) medalists(k Category, rows int) (who []*Person, medal []int) {
 func (b book) finalOf(k Category) int {
 	n := int(inPools(k.System, k.Count))
 	switch {
+	case k.written != nil: // there need not be one
+		return 0
 	case k.tree() != nil:
 		return k.tree().medals[2]
 	case k.System == systemFourPools:

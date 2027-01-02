@@ -250,6 +250,8 @@ func (k Category) ours() bool {
 	switch {
 	case k.Deleted&Team != 0 || k.Count < 1:
 		return false
+	case k.written != nil:
+		return true
 	case k.pools() == 1:
 		return k.Count <= mostInPool
 	case k.pools() > 1:

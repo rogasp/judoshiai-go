@@ -302,11 +302,25 @@ const (
 // Wanted is a system that can be chosen for a category.
 type Wanted struct {
 	Number int32  `json:"n"`
+	Table  int32  `json:"table,omitempty"` // which one, among those of one's own
 	Name   string `json:"name"`
 }
 
-// Those that can be chosen, in the order of the menu.
-func wanted(draw int) []Wanted {
+// wanted are those that can be chosen, in the order of the menu. Systems of one's own come first.
+func (d *Data) wanted(draw int) []Wanted {
+	list := standard(draw)
+	if len(d.systems) == 0 {
+		return list
+	}
+	own := []Wanted{{Number: wantCustom, Name: "* Customized *"}}
+	for _, s := range d.systems {
+		own = append(own, Wanted{wantCustom, s.table, s.long})
+	}
+	list[0].Name = "* Default *"
+	return append(own, list...)
+}
+
+func standard(draw int) []Wanted {
 	fin, single := "FIN Double Repechage", "SWE Single Repechage"
 	if draw == drawUkrainian {
 		fin = "UKR Double Repechage"
@@ -314,11 +328,11 @@ func wanted(draw int) []Wanted {
 	if draw == drawBritish {
 		single = "GBR Simple Repechage"
 	}
-	return []Wanted{{0, "Default"}, {18, "Best of 3"}, {1, "Pool"}, {2, "Double Pool"}, {15, "Double Pool 2"}, {21, "Double Pool 3"}, {9, "Quad Pool"},
-		{3, fin}, {8, single}, {4, "SWE Double Repechage"}, {5, "SWE Direct Repechage"}, {6, "EST Double Elimination"},
-		{20, "EST Double Elim One Bronze"}, {10, "ESP Double Lost"}, {11, "IJF Quarter Final Repechage"}, {12, "ESP Simple Repechage"},
-		{7, "Single Elimination"}, {13, "Modified Double Elimination"}, {14, "FIN Double Repechage One Bronze"}, {16, "Double Lost"},
-		{17, "GBR Knock Out"}, {19, "DEN Double Elimination"}, {23, "GER Double Repechage"}, {24, "CDN Mod Dbl Elimination"}}
+	return []Wanted{{Number: 0, Name: "Default"}, {Number: 18, Name: "Best of 3"}, {Number: 1, Name: "Pool"}, {Number: 2, Name: "Double Pool"}, {Number: 15, Name: "Double Pool 2"}, {Number: 21, Name: "Double Pool 3"}, {Number: 9, Name: "Quad Pool"},
+		{Number: 3, Name: fin}, {Number: 8, Name: single}, {Number: 4, Name: "SWE Double Repechage"}, {Number: 5, Name: "SWE Direct Repechage"}, {Number: 6, Name: "EST Double Elimination"},
+		{Number: 20, Name: "EST Double Elim One Bronze"}, {Number: 10, Name: "ESP Double Lost"}, {Number: 11, Name: "IJF Quarter Final Repechage"}, {Number: 12, Name: "ESP Simple Repechage"},
+		{Number: 7, Name: "Single Elimination"}, {Number: 13, Name: "Modified Double Elimination"}, {Number: 14, Name: "FIN Double Repechage One Bronze"}, {Number: 16, Name: "Double Lost"},
+		{Number: 17, Name: "GBR Knock Out"}, {Number: 19, Name: "DEN Double Elimination"}, {Number: 23, Name: "GER Double Repechage"}, {Number: 24, Name: "CDN Mod Dbl Elimination"}}
 }
 
 const (
@@ -344,6 +358,14 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table,
 		return c.System, c.Table, c.Wanted
 	}
 	want, table = c.Wanted, c.Table
+	if want == wantCustom {
+		if s := d.ownSystem(table); s != nil && s.fits(n) {
+			return systemCustom, table, want
+		} else if s = d.fitting(n); s != nil {
+			return systemCustom, s.table, want
+		}
+		want, table = wantDefault, 0
+	}
 	age, young := int32(0), false
 	if g := r.group(c.Name); g >= 0 {
 		age = r[g].age
@@ -355,7 +377,7 @@ func (d *Data) systemFor(r rules, draw int, c Category, n int32) (system, table,
 			want, table = sys, t
 		}
 	}
-	if want == wantCustom {
+	if want == wantCustom { // the default is one of one's own
 		return systemCustom, table, want
 	}
 	in := func(from, to int32) bool { return n >= from && n <= to }
@@ -475,6 +497,9 @@ func (d *Data) describe(r rules, draw int, c Category, n int32) string {
 	case 12:
 		return "Double Pool 3"
 	case 13:
+		if s := d.ownSystem(table); s != nil {
+			return s.long
+		}
 		return "Custom"
 	}
 	if table < 0 || int(table) >= len(tableNames) {

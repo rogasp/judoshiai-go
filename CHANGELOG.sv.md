@@ -10,11 +10,14 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Rättat
 
+- *Bladen* och infotavlan visar matcherna för en kategori med ett eget system. Där fanns bara rubriken.
 - Systemet för en kategori kan inte ändras i dess fönster när den är lottad, som i JudoShiai. Ta bort lottningen först.
 - *Bladen* visar rubriken för en kategori som inte är lottad, som i JudoShiai. Det var tomt.
 
 ### Nytt
 
+- **Läs in egna system** i menyn *Tävling*: välj en mapp, eller filer på platta och mobil. Systemen finns sedan i listorna med system, både för en kategori och under *Standard systemen*. De lottas av programmet eller för hand.
+- **Egna blad** i SVG fylls i och skrivs ut. Saknar ett system blad görs ett, som du kan spara och ändra. *Meddelanden* visar vad som lästes in och vad som är fel, med radnummer (D-197, D-198, D-199, D-200, D-201, D-202, D-203, D-204, D-205, D-206, D-207, D-208, D-209, D-210, D-211, D-212, D-213, D-214, D-215, D-216, D-217).
 - **Ny lagklass och Nytt lag** i menyn *Kategorier*. Du väljer viktklasser och lägger sedan till ett lag i taget.
 - **Byt tävlande** i en lagmatch: högerklicka på namnet, eller håll fingret på matchen. *Hikiwake* är en knapp i *Ställ poäng*.
 - **Lagtävlingar:** viktklasserna går en och en, och lagen får sitt resultat av dem. En extra match lottas när två lag står lika (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188, D-189, D-190, D-191, D-192, D-193, D-194, D-196).

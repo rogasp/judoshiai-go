@@ -27,7 +27,8 @@ type Draft struct {
 	Tree     bool       `json:"tree"`
 	Scissors bool       `json:"cut"` // someone can be taken out
 	Numbers  []int      `json:"numbers"`
-	Places   []int      `json:"places"` // who is there, 0 nobody, -1 one who was cut
+	Places   []int      `json:"places"`           // who is there, 0 nobody, -1 one who was cut
+	Shades   []bool     `json:"shades,omitempty"` // with a system of one's own: which places are darker
 	People   []DraftOne `json:"people"`
 	Chosen   int        `json:"chosen"`
 	Better   []int      `json:"better,omitempty"` // a better draw, that nobody has asked for
@@ -73,7 +74,7 @@ func (b book) state(category int32) string {
 
 func (d *draft) view(id int64) Draft {
 	v := Draft{ID: id, Category: d.category.Index, Name: d.category.Name, Tree: d.tree(), Chosen: d.chosen}
-	v.Scissors = d.edit && v.Tree
+	v.Scissors = d.edit && (v.Tree || d.own != nil)
 	for p := 1; p < len(d.places); p++ {
 		n, who := p, d.places[p]
 		if v.Tree {
@@ -81,6 +82,9 @@ func (d *draft) view(id int64) Draft {
 		}
 		if who == 0 && d.empty[p] {
 			who = -1
+		}
+		if d.own != nil {
+			v.Shades = append(v.Shades, d.own.shade(p))
 		}
 		v.Numbers, v.Places = append(v.Numbers, n), append(v.Places, who)
 	}
@@ -118,10 +122,10 @@ func (c *Contest) draft(category int32, edit bool) (Draft, error) {
 		return Draft{}, Problem{"The category has changed. Start again.", k.Name}
 	}
 	if !edit {
-		kind.System, kind.Table, kind.Wanted = b.systemFor(b.rules, b.draw, kind, n)
+		kind = b.as(kind, n)
 	}
 	kind.Count = n
-	if n == 0 || !kind.ours() || kind.tree() == nil && len(b.pairs(kind.System, n)) == 0 {
+	if n == 0 || !kind.ours() || kind.written != nil && int(n) > kind.written.max || kind.tree() == nil && kind.written == nil && len(b.pairs(kind.System, n)) == 0 {
 		return Draft{}, Problem{"The system of this category cannot be run yet", k.Name}
 	}
 	d := &draft{newDrawing(list, b.options(kind), c.dice), kind, edit, map[int]bool{}, b.state(category)}
@@ -156,7 +160,7 @@ func (d *draft) read(b book) {
 		}
 		for side, who := range []int32{b.fights[at].blue, b.fights[at].white} {
 			w := slices.IndexFunc(d.who, func(o drawnOne) bool { return o.Index == who })
-			if p := pair[side]; w > 0 && d.places[p] == 0 {
+			if p := pair[side]; w > 0 && p > 0 && d.places[p] == 0 {
 				d.places[p], d.who[w].placed = w, true
 			}
 		}
@@ -197,7 +201,7 @@ func (c *Contest) DraftStep(id int64, what string, at int) (Draft, error) {
 	case draftPlace:
 		d.click(at)
 	case draftCut:
-		if w := &d.who[d.chosen]; d.edit && d.tree() && d.chosen != 0 && !w.placed && !w.cut {
+		if w := &d.who[d.chosen]; d.edit && (d.tree() || d.own != nil) && d.chosen != 0 && !w.placed && !w.cut {
 			w.cut = true
 			d.category.Count--
 		}
@@ -278,7 +282,7 @@ func (c *Contest) saveDraft(id int64, d *draft, what string) (Draft, error) {
 	}
 	k := c.desk()
 	kind := *k.cat(d.category.Index) // the mat may be another by now
-	kind.System, kind.Table, kind.Wanted, kind.Count = d.category.System, d.category.Table, d.category.Wanted, d.category.Count
+	kind.System, kind.Table, kind.Wanted, kind.Count, kind.written = d.category.System, d.category.Table, d.category.Wanted, d.category.Count, d.category.written
 	k.made(kind, d.out())
 	if err := c.finish(k, Change{}); err != nil {
 		return d.view(id), err

@@ -96,6 +96,13 @@ func (o Options) importing(get, set func(string, http.HandlerFunc)) {
 		}
 		return nil, shiai.Problem{Text: "Not a value that can be used", About: r.Do}
 	}))
+	set("import/systems", postFrom(mostSystems, func(q *http.Request, r struct{ Files []shiai.SystemFile }) (any, error) {
+		c := o.Main.Contest()
+		if c == nil {
+			return nil, errClosed
+		}
+		return c.By(source(q)).LoadSystems(r.Files, o.Main.BeforeImport)
+	}))
 	set("import/json", postFrom(mostJSON, func(q *http.Request, r struct {
 		Files []shiai.JSONFile // that are sent in
 		Names []string         // that are here
@@ -122,7 +129,10 @@ func (o Options) importing(get, set func(string, http.HandlerFunc)) {
 	}))
 }
 
-const mostJSON = 16 << 20
+const (
+	mostJSON    = 16 << 20
+	mostSystems = shiai.Biggest
+)
 
 // fromFile gives do the file that the request is about, and what to do with it.
 func fromFile[T any](o Options, kind string, do func(*shiai.Contest, string, []byte, T) (any, error)) http.HandlerFunc {

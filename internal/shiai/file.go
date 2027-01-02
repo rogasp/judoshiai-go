@@ -276,8 +276,10 @@ func read[T any](f *file, from, order string, columns []string, to func(*T) []an
 	for i, p := range to(&one) {
 		if _, ok := p.(*string); ok {
 			list = append(list, "CAST(COALESCE("+quote(columns[i])+", '') AS TEXT)")
+		} else if n := "CAST(COALESCE(" + quote(columns[i]) + ", 0) AS INTEGER)"; columns[i] == "table" { // a system of one's own can have one under zero
+			list = append(list, `CASE WHEN "system"=13 OR "wishsys"=22 THEN ((`+n+` & 0xffffffff) + 0x80000000 & 0xffffffff) - 0x80000000 ELSE `+n+" & 0x7fffffff END")
 		} else {
-			list = append(list, "CAST(COALESCE("+quote(columns[i])+", 0) AS INTEGER) & 0x7fffffff")
+			list = append(list, n+" & 0x7fffffff")
 		}
 	}
 	rows, err := f.conn.QueryContext(bg, "SELECT "+strings.Join(list, ", ")+" FROM "+from+order)
@@ -353,6 +355,14 @@ func (f *file) Load() (*Data, error) {
 	if d.moves, err = f.moves(); err != nil {
 		return nil, err
 	}
+	if d.systems, err = f.systems(); err != nil {
+		return nil, err
+	}
+	for i := range d.Categories {
+		if k := &d.Categories[i]; k.System == systemCustom {
+			k.written = d.ownSystem(k.Table)
+		}
+	}
 	f.version, err = f.now()
 	return d, err
 }
@@ -365,6 +375,40 @@ func (f *file) moves() (map[int32][]Moved, error) {
 	return all, read(f, moves, " ORDER BY rowid", moveColumns, func(m *Moved) []any {
 		return []any{&m.index, &m.At, &m.From, &m.To, &m.Where, &m.Weight}
 	}, func(m Moved) { all[m.index] = append(all[m.index], m) })
+}
+
+const mostSheet = 8 << 20 // JudoShiai has made some of hundreds of megabytes by mistake (deviation D-205)
+
+// systems are those of one's own. One that cannot be read is left out: JudoShiai leaves out those after it too.
+func (f *file) systems() (list []*ownSystem, err error) {
+	if has, err := f.columns("blobs"); err != nil || !has["key"] || !has["value"] {
+		return nil, err
+	}
+	rows, err := f.conn.QueryContext(bg, `SELECT "key", CASE WHEN length("value")<=? THEN CAST("value" AS BLOB) END FROM blobs WHERE typeof("key")='integer' ORDER BY "key"`, mostSheet)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key int64
+		var value []byte
+		if err := rows.Scan(&key, &value); err != nil {
+			return nil, err
+		}
+		if key != int64(int32(key)) { //nolint:gosec // that is what is asked
+			continue
+		}
+		last := len(list) - 1
+		switch page := int(key & 31); {
+		case page == 0 && len(list) < mostOwnSystems:
+			if s := decodeSystem(value, int32(key)); s != nil { //nolint:gosec // it fits
+				list = append(list, s)
+			}
+		case last >= 0 && int64(list[last].table) == key&^31 && len(list[last].templates) == page-1 && page <= mostOwnPages:
+			list[last].templates = append(list[last].templates, value) // nil when it is too large
+		}
+	}
+	return list, rows.Err()
 }
 
 func (f *file) now() (v int64, err error) {
@@ -509,6 +553,21 @@ func (f *file) Save(c Change) error {
 		if len(c.Classes) > 0 {
 			if err := errors.Join(run("DELETE FROM catdef"), classes(run, c.Classes)); err != nil {
 				return err
+			}
+		}
+		if len(c.Systems) > 0 {
+			if err := run("CREATE TABLE IF NOT EXISTS blobs(key INTEGER PRIMARY KEY, value BLOB)"); err != nil {
+				return err
+			}
+		}
+		for _, s := range c.Systems { // and the pages of the one that was there, also when it had more (deviation D-217)
+			if err := errors.Join(run("DELETE FROM blobs WHERE key BETWEEN ? AND ?", s.table, s.table+31), run("INSERT INTO blobs(key, value) VALUES(?, ?)", s.table, s.encoded())); err != nil {
+				return err
+			}
+			for i, t := range s.templates {
+				if err := run("INSERT INTO blobs(key, value) VALUES(?, ?)", int(s.table)+i+1, t); err != nil {
+					return err
+				}
 			}
 		}
 		for k, v := range c.Info {

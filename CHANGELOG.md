@@ -10,11 +10,14 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### Corrected
 
+- *Sheets* and the info board show the matches of a category with a system of its own. Only the heading was there.
 - The system of a category cannot be changed in its window when it is drawn, as in JudoShiai. Remove the drawing first.
 - *Sheets* shows the heading of a category that is not drawn, as in JudoShiai. It was empty.
 
 ### New
 
+- **Load Custom Systems** in the *Tournament* menu: choose a folder, or files on a tablet or a phone. The systems are then in the lists of systems for a category and under *Default systems*. A drawing with them can be made by the program or by hand.
+- **Sheets of your own** in SVG are filled in and printed. If a system has no sheet one is made, which you can save and change. *Messages* says what was read and what is wrong, with the line (D-197, D-198, D-199, D-200, D-201, D-202, D-203, D-204, D-205, D-206, D-207, D-208, D-209, D-210, D-211, D-212, D-213, D-214, D-215, D-216, D-217).
 - **New Team Category and New Team** in the *Categories* menu. You choose the weight classes and then add one team after the other.
 - **Change competitor** in a match between teams: right-click the name, or hold a finger on the match. *Hikiwake* is a button in *Set score*.
 - **Team events:** the weight classes are fought one by one, and the teams get their result from them. An extra match is drawn when two teams are equal (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188, D-189, D-190, D-191, D-192, D-193, D-194, D-196).

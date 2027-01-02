@@ -1,0 +1,6 @@
+info "Best of three own" "b3own" 2 2
+
+b3 duel: c1 c2
+
+pos1 duel.1
+pos2 duel.2

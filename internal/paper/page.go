@@ -42,12 +42,16 @@ type item struct {
 	size   float64
 	bold   bool
 	anchor string // middle or end, for SVG, whose letters may be wider. x is always where it begins.
+	turn   turn   // when the text does not stand upright
 }
 
-// step is M, L, Q or Z.
+// turn is which way the letters go, and which way is down.
+type turn [4]float64
+
+// step is M, L, Q, C or Z.
 type step struct {
-	op         byte
-	x, y, a, b float64 // the end, and for Q the point it is pulled to
+	op               byte
+	x, y, a, b, c, d float64 // the end, and for Q the point it is pulled to, for C the two
 }
 
 // Line draws from one point to another.
@@ -75,7 +79,7 @@ func (p *Page) Ring(x, y, r, width float64) {
 	dots := [...][4]float64{{s, s, 1, t}, {0, 1, t, 1}, {-s, s, -t, 1}, {-1, 0, -1, t}, {-s, -s, -1, -t}, {0, -1, -t, -1}, {s, -s, t, -1}, {1, 0, 1, -t}}
 	path := []step{{op: 'M', x: x + r, y: y}}
 	for _, d := range dots {
-		path = append(path, step{'Q', x + r*d[0], y + r*d[1], x + r*d[2], y + r*d[3]})
+		path = append(path, step{op: 'Q', x: x + r*d[0], y: y + r*d[1], a: x + r*d[2], b: y + r*d[3]})
 	}
 	path = append(path, step{op: 'Z', x: x + r, y: y})
 	p.items = append(p.items, item{path: path, color: White}, item{path: path, width: width})

@@ -12,7 +12,7 @@ import (
 
 func TestImport(t *testing.T) {
 	hall, tablet, h := mainPage(t, false)
-	for _, p := range strings.Fields("all weights inside person category text json") {
+	for _, p := range strings.Fields("all weights inside person category text json systems") {
 		tablet.want(401, "POST", "/main/import/"+p, "{}")
 	}
 	tablet.want(401, "GET", "/main/import/files?kind=shiai", "")
@@ -70,5 +70,22 @@ func TestImport(t *testing.T) {
 	}
 	if got := hall.want(200, "GET", "/main/import/json?name=T", ""); !strings.HasPrefix(got, `[{"ix":`) {
 		t.Error(got[:50])
+	}
+}
+
+func TestLoadSystems(t *testing.T) {
+	hall, _, _ := mainPage(t, false)
+	system, err := os.ReadFile("../shiai/testdata/custom/rr-3.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(map[string]any{"files": []any{map[string]any{"name": "rr-3.txt", "data": system, "size": len(system)}}})
+	hall.want(422, "POST", "/main/import/systems", string(body)) // nothing is open
+	hall.want(200, "POST", "/main/new", `{"name":"T","date":"2027-01-02","mats":1}`)
+	if got := hall.want(200, "POST", "/main/import/systems", string(body)); !strings.Contains(got, `"n":1`) || !strings.Contains(got, `"name":"rr-3.svg"`) {
+		t.Error(got)
+	}
+	if got := hall.want(200, "GET", "/main/list", ""); !strings.Contains(got, `{"n":22,"name":"* Customized *"},{"n":22,"table":`) {
+		t.Error(got)
 	}
 }

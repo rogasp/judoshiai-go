@@ -351,6 +351,9 @@ func (b book) estimate(k Category, n int32) int32 {
 	case systemTwoPools3:
 		return inPools(system, n) + 2
 	case systemCustom:
+		if s := b.ownSystem(table); s != nil {
+			return int32(len(s.fights)) //nolint:gosec // at most 512
+		}
 		return 20
 	}
 	count := func(system int32) int32 {

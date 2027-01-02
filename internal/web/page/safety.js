@@ -112,7 +112,7 @@ const bare = (text) => text.replace(/:$/, "").replace(/\s*\n/g, " ");
 // JudoShiai has some of the words with a colon only.
 const named = (t) => _(t) !== t ? _(t) : bare(_(`${t}:`));
 const LONG = ["Colors", "Color", "CatOpts", "GradeNames"]; // nothing to read for anyone
-const word = (e, t) => e.what === "System" ? _(main.systems().find((s) => String(s.n) === t)?.name ?? t)
+const word = (e, t) => e.what === "System" ? common.system(main.systems().find((s) => String(s.n) === t) ?? { name: t, table: 1 })
   : e.kind === "Settings" && main.ticks.has(e.what) ? _(t === "1" ? "Yes" : t === "0" ? "No" : t) : ["on", "off", "Yes", "No", "Male", "Female", "changed"].includes(t) ? _(t) : t;
 const whatOf = (e) => !e.what ? "" : e.kind === "Settings" && main.titles[e.what] ? bare(_(main.titles[e.what])) : named(e.what);
 function told(e) {

@@ -256,7 +256,7 @@ func (f *font) outline(id uint16, deep int) (path []step) {
 			} else {
 				j++
 			}
-			path = append(path, step{'Q', nx, ny, px, py})
+			path = append(path, step{op: 'Q', x: nx, y: ny, a: px, b: py})
 		}
 		path = append(path, step{op: 'Z', x: sx, y: sy})
 		from = to

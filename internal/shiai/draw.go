@@ -23,6 +23,7 @@ type options struct {
 	noByes bool // seeded athletes count as others once they are placed
 	fixed  bool // the places of seeded athletes are given
 	first  bool // the last numbers are left empty
+	own    *ownSystem
 }
 
 // drawing is a draw while it is made. Athletes and places are counted from 1.
@@ -73,6 +74,9 @@ func newDrawing(list []Person, o options, dice func(int) int) *drawing {
 	size := n
 	if o.system >= knockout && o.system < knockout+5 {
 		size = 8 << (o.system - knockout)
+	}
+	if o.own != nil {
+		size = o.own.max
 	}
 	d := &drawing{options: o, who: make([]drawnOne, n+1), places: make([]int, size+1), dice: dice}
 	for i, p := range list {
@@ -227,6 +231,9 @@ func (d *drawing) placeFor(i int) int {
 	if d.tree() {
 		return d.inTree(i)
 	}
+	if d.own != nil {
+		return d.inOwn(i)
+	}
 	n, at, all := len(d.places)-1, 0, 0xfff
 	if d.system == systemFourPools {
 		all = 0xfffff
@@ -371,13 +378,22 @@ func (d *drawing) good(i int) int {
 	return 0xfff
 }
 
+// as is a category the way it would be drawn now, with n athletes.
+func (b book) as(c Category, n int32) Category {
+	c.System, c.Table, c.Wanted = b.systemFor(b.rules, b.draw, c, n)
+	c.Count = n
+	if c.written = nil; c.System == systemCustom {
+		c.written = b.ownSystem(c.Table)
+	}
+	return c
+}
+
 // drawn makes the matches of a category. False: it cannot be drawn, or not by this program yet.
 func (k *desk) drawn(c Category, dice func(int) int) bool {
 	list := k.members(c.Name)
 	n := int32(len(list)) //nolint:gosec // at most the numbers there are
-	c.System, c.Table, c.Wanted = k.systemFor(k.rules, k.draw, c, n)
-	c.Count = n
-	if !c.ours() {
+	c = k.as(c, n)
+	if !c.ours() || c.written != nil && int(n) > c.written.max { // a default may be for anybody: then it is left, as in JudoShiai
 		return false
 	}
 	k.made(c, drawPlaces(list, k.options(c), dice))
@@ -385,7 +401,7 @@ func (k *desk) drawn(c Category, dice func(int) int) bool {
 }
 
 func (b book) options(c Category) options {
-	return options{system: c.System, draw: b.draw, noByes: b.is("SeededDontGetAutomaticByes"),
+	return options{system: c.System, own: c.written, draw: b.draw, noByes: b.is("SeededDontGetAutomaticByes"),
 		fixed: b.isFor("SeededToFixedPlaces", c.Name), first: b.isFor("UseFirstPlacesOnly", c.Name)}
 }
 
@@ -405,6 +421,12 @@ func (b book) firsts(c Category, places int) (pairs [][2]int) {
 	if c.tree() != nil { // the first round
 		for at := 1; at < places; at += 2 {
 			pairs = append(pairs, [2]int{at, at + 1})
+		}
+		return pairs
+	}
+	if c.written != nil { // all of them, but only with those who come straight from the draw
+		for n := range c.written.fights {
+			pairs = append(pairs, c.written.direct(n+1))
 		}
 		return pairs
 	}
@@ -449,10 +471,10 @@ func (c *Contest) DrawCategories(chosen []int32) (n int, not []string, err error
 	return n, not, c.finish(k, Change{})
 }
 
-// onlyThere tells whether a category has matches that this program could not make again: of teams, or in a system of one's
-// own. deviation D-90: they are not taken away here. To be taken out when such categories can be drawn.
+// onlyThere tells whether a category has matches that this program could not make again: in a system that is not in the
+// competition. deviation D-90: they are not taken away here.
 func (b book) onlyThere(k Category) bool {
-	return (k.System == systemCustom || k.Deleted&Team != 0) && slices.ContainsFunc(b.fights, func(f fight) bool {
+	return (k.System == systemCustom && k.written == nil || k.Deleted&Team != 0) && slices.ContainsFunc(b.fights, func(f fight) bool {
 		return f.category&0xffff == k.Index && f.deleted&Deleted == 0
 	})
 }
@@ -476,7 +498,7 @@ func (c *Contest) Undraw(category int32) error {
 		return Problem{"This drawing can only be made in JudoShiai, so it is not removed here", r.Name}
 	}
 	was := *r
-	was.System, was.Count, was.Table = 0, 0, 0
+	was.System, was.Count, was.Table, was.written = 0, 0, 0, nil
 	k.change(was)
 	k.erase(category)
 	k.refresh()

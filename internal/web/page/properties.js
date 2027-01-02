@@ -107,13 +107,13 @@ export async function properties() {
   const pool = div("tks", ...TICKS.pool.map(tick)), team = div("tks", ...TICKS.team.map(tick));
 
   const row = (i) => {
-    const e = ["Max age", "Min", "Max"].map((t) => number("", 5, `${_(t)} ${i}`)), which = main.select(now.systems.map((s) => [s.n, _(s.name)]), 0);
+    const e = ["Max age", "Min", "Max"].map((t) => number("", 5, `${_(t)} ${i}`)), which = main.select(now.systems.map((s) => [`${s.n} ${s.table ?? 0}`, common.system(s)]), "0 0");
     which.setAttribute("aria-label", `${_("System")} ${i}`);
     let given = "", shown = "";
     const get = () => [...e.map((x) => parseInt(x.value, 10) || 0), which.value].join(" ");
     fields[`DefaultCat${i}`] = { // the last number is the table, which goes with the system
-      get: () => { const v = get(); return v === shown ? given : `${v} 0`; },
-      set: (v) => { const n = v.split(" "); e.forEach((x, k) => { x.value = n[k] || "0"; }); which.value = n[3] || "0"; given = v; shown = get(); } };
+      get: () => { const v = get(); return v === shown ? given : v; },
+      set: (v) => { const n = v.split(" "); e.forEach((x, k) => { x.value = n[k] || "0"; }); which.value = `${n[3] || 0} ${n[3] === "22" ? n[4] || 0 : 0}`; given = v; shown = get(); } };
     return make("tr", {}, ...[...e, which].map((x) => make("td", {}, x)));
   };
   const head = (t, colSpan = 1) => make("th", { textContent: t && _(t), colSpan });

@@ -17,16 +17,21 @@ func (p *Page) PNG(w io.Writer, scale float64) error {
 	for _, i := range p.items {
 		switch {
 		case i.text != "":
-			x := i.x
+			t, from := i.turn, 0.0
+			if t == (turn{}) {
+				t = turn{1, 0, 0, 1}
+			}
 			for _, l := range letters(i.text, i.bold) {
-				k, from := i.size/l.font.units, x
-				r.fill(l.font.outline(l.glyph, 0), func(x, y float64) (float64, float64) { return at(from+k*x, i.y-k*y) })
+				k := i.size / l.font.units
+				r.fill(l.font.outline(l.glyph, 0), func(x, y float64) (float64, float64) {
+					x, y = from+k*x, -k*y
+					return at(i.x+t[0]*x+t[2]*y, i.y+t[1]*x+t[3]*y)
+				})
 				r.paint(i.color)
-				x += l.font.advance(l.glyph) * i.size
+				from += l.font.advance(l.glyph) * i.size
 			}
 		case i.width > 0:
-			r.stroke(i.path, max(i.width*scale, 1)/2, at)
-			r.paint(i.color)
+			r.stroke(i.path, max(i.width*scale, 1)/2, i.color, at)
 		default:
 			r.fill(i.path, at)
 			r.paint(i.color)
@@ -123,6 +128,10 @@ func (r *raster) fill(path []step, at func(x, y float64) (float64, float64)) {
 		case 'Q':
 			cx, cy := at(s.a, s.b)
 			curve(x, y, cx, cy, nx, ny, r.line)
+		case 'C':
+			cx, cy := at(s.a, s.b)
+			dx, dy := at(s.c, s.d)
+			cubic(x, y, cx, cy, dx, dy, nx, ny, r.line)
 		}
 		x, y = nx, ny
 	}
@@ -139,8 +148,20 @@ func curve(x, y, cx, cy, nx, ny float64, line func(ax, ay, bx, by float64)) {
 	}
 }
 
+func cubic(x, y, cx, cy, dx, dy, nx, ny float64, line func(ax, ay, bx, by float64)) {
+	n := int(math.Sqrt(math.Hypot(x-2*cx+dx, y-2*cy+dy)+math.Hypot(cx-2*dx+nx, cy-2*dy+ny)))*2 + 2
+	px, py := x, y
+	for i := 1; i <= n; i++ {
+		t := float64(i) / float64(n)
+		u := 1 - t
+		qx, qy := u*u*u*x+3*u*u*t*cx+3*u*t*t*dx+t*t*t*nx, u*u*u*y+3*u*u*t*cy+3*u*t*t*dy+t*t*t*ny
+		line(px, py, qx, qy)
+		px, py = qx, qy
+	}
+}
+
 // stroke covers the lines of a path. Lines that are straight up or along lie on whole dots, so that they are sharp.
-func (r *raster) stroke(path []step, half float64, at func(x, y float64) (float64, float64)) {
+func (r *raster) stroke(path []step, half float64, c Color, at func(x, y float64) (float64, float64)) {
 	draw := func(ax, ay, bx, by float64) {
 		if ax == bx || ay == by {
 			wide := max(math.Round(2*half), 1)
@@ -148,7 +169,7 @@ func (r *raster) stroke(path []step, half float64, at func(x, y float64) (float6
 			x1, y1, x2, y2 := snap(min(ax, bx)), snap(min(ay, by)), snap(max(ax, bx))+wide, snap(max(ay, by))+wide
 			r.line(x1, y1, x1, y2)
 			r.line(x2, y2, x2, y1)
-			r.paint(Black)
+			r.paint(c)
 			return
 		}
 		long := math.Hypot(bx-ax, by-ay)
@@ -157,7 +178,7 @@ func (r *raster) stroke(path []step, half float64, at func(x, y float64) (float6
 		r.line(bx+dx, by+dy, bx-dx, by-dy)
 		r.line(bx-dx, by-dy, ax-dx, ay-dy)
 		r.line(ax-dx, ay-dy, ax+dx, ay+dy)
-		r.paint(Black)
+		r.paint(c)
 	}
 	var x, y, x0, y0 float64
 	for _, s := range path {
@@ -173,6 +194,10 @@ func (r *raster) stroke(path []step, half float64, at func(x, y float64) (float6
 		case 'Q':
 			cx, cy := at(s.a, s.b)
 			curve(x, y, cx, cy, nx, ny, draw)
+		case 'C':
+			cx, cy := at(s.a, s.b)
+			dx, dy := at(s.c, s.d)
+			cubic(x, y, cx, cy, dx, dy, nx, ny, draw)
 		}
 		x, y = nx, ny
 	}

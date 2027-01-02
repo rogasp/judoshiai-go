@@ -31,6 +31,10 @@ func (p *Page) SVG() string {
 			if i.color != Black {
 				more += ` fill="` + hex(i.color) + `"`
 			}
+			if t := i.turn; t != (turn{}) {
+				more += fmt.Sprintf(` transform="matrix(%s %s %s %s %s %s)"`, num(t[0]), num(t[1]), num(t[2]), num(t[3]), num(i.x), num(i.y))
+				x, i.y = 0, 0
+			}
 			fmt.Fprintf(&b, `<text x="%s" y="%s" font-size="%s"%s xml:space="preserve">%s</text>`, num(x), num(i.y), num(i.size), more, html.EscapeString(i.text))
 			continue
 		}
@@ -39,6 +43,8 @@ func (p *Page) SVG() string {
 			switch s.op {
 			case 'Q':
 				fmt.Fprintf(&b, "Q%s %s %s %s", num(s.a), num(s.b), num(s.x), num(s.y))
+			case 'C':
+				fmt.Fprintf(&b, "C%s %s %s %s %s %s", num(s.a), num(s.b), num(s.c), num(s.d), num(s.x), num(s.y))
 			case 'Z':
 				b.WriteString("Z")
 			default:

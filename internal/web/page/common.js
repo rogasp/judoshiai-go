@@ -20,6 +20,22 @@ const langs = await (await fetch("texts.json" + new URL(import.meta.url).search)
 export let lang = langs[0];
 // Our own texts, for what JudoShiai does not have.
 const ours = { sv: {
+  // competition systems of one's own
+  "identifier": "ett namn", "number": "en siffra", "end-of-line": "slut på raden", "end-of-file": "slut på filen", "info": "info",
+  "Load Custom Systems": "Läs in egna system", "Messages": "Meddelanden", "* Customized *": "* Eget system *", "* Default *": "* Standard *", "Customized": "Eget system",
+  "Choose the folder with the systems. Both .txt and .svg are read.": "Välj mappen med systemen. Både .txt och .svg läses in.",
+  "Select all files that belong to the systems, both .txt and .svg.": "Markera alla filer som hör till systemen, både .txt och .svg.", "Choose folder": "Välj mapp...", "Choose files": "Välj filer...",
+  "Reading the folder": "Läser mappen", "Reading files:": "Läser filer:", "Reading file %": "Läser filen %", "Line": "Rad", "1 page found": "1 sida hittades", "% pages found": "% sidor hittades",
+  "The file % is missing": "Filen % saknas", "Making an example template, %": "Gör en exempelmall, %", "Save the example template": "Spara exempelmallen",
+  "There is no competition system among the files.": "Det finns inget tävlingssystem bland filerna.", "The file % is too large": "Filen % är för stor",
+  "The file % is not a drawing that can be read": "Filen % är ingen bild som går att läsa", "% has something that is not drawn:": "% har något som inte ritas:", "pictures": "inklistrade bilder", "scripts": "script",
+  "shades": "toningar", "cuts": "urklipp", "copies": "kopierade delar", "pages": "bilder i bilden", "The file is not a competition system. It is skipped.": "Filen är inte ett tävlingssystem. Den hoppas över.",
+  "A match waits for itself": "En match väntar på sig själv", "Competitor expected": "Här ska det stå en tävlande", "There is nothing called “%”": "Det finns inget som heter ”%”",
+  "Too many competitors, max = %": "För många tävlande, högst %", "Wrong info": "Fel i början av filen", "“%” is more than the largest number of competitors": "”%” är fler än det största antalet tävlande",
+  "Too many % in %": "För många % i %", "Too many best of three pools, max = %": "För många bäst av tre, högst %", "Too many matches in order, max = %": "För många matcher i ordningen, högst %",
+  "Too many matches, max = %": "För många matcher, högst %", "Too many round robin matches, max = %": "För många matcher i en pool, högst %", "Too many round robin pools, max = %": "För många pooler, högst %",
+  "Unexpected symbol “%” (expected “%”)": "Här står ”%”, men det ska vara ”%”", "Wrong group index, 1-% are valid": "Fel gruppnummer, 1-% går att använda",
+  "Wrong position number, values 1-% are valid": "Fel placering, 1-% går att använda", "Two systems cannot have these short names": "Två system kan inte ha de här korta namnen", "The files could not be read": "Filerna gick inte att läsa", "Too many systems": "För många system",
   // clubs and how names are written
   "Club Name Only": "Endast klubb", "Country Name Only": "Endast land", "Both Club and Country": "Både klubb och land", "Abbreviations in Sheets": "Förkortningar i bladen",
   "Surname Name, Country/Club": "Efternamn Namn, Land/Klubb", "Country/Club,  Surname Name": "Land/Klubb, Efternamn Namn", "Weights Visible": "Visa vikter", "Grade Visible": "Visa grad", "Pool Style 2": "Poolstil 2",
@@ -264,6 +280,8 @@ const ours = { sv: {
 // JudoShiai's own words only: English where it has no translation.
 export const own = (text) => lang.texts[text] ?? text;
 export const _ = (text) => lang.texts[text] ?? ours[lang.code]?.[text] ?? text;
+// A system in a list, where one's own has the name that is written in its file. The stars are not in the original's own words.
+export const system = ({ name, table }) => table ? name : _(name) === name && name.startsWith("* ") ? `* ${_(name.slice(2, -2))} *` : _(name);
 // The words on the sheets. deviation D-48: in the language of the screen.
 export const sheetText = (text) => lang.sheet[text] ?? text;
 export async function send(path, body) {

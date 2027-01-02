@@ -29,7 +29,7 @@ func (a *asker) ask(method, path, body string) (int, string) {
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	r.RemoteAddr, r.Host = a.from+":5000", a.host
 	r.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(path, "/main/upload") || strings.HasPrefix(path, "/main/import/") && !strings.HasPrefix(path, "/main/import/json") {
+	if strings.HasPrefix(path, "/main/upload") || strings.HasPrefix(path, "/main/import/") && !strings.HasPrefix(path, "/main/import/json") && path != "/main/import/systems" {
 		r.Header.Set("Content-Type", "application/octet-stream")
 	}
 	if a.cookie != nil {
