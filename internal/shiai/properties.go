@@ -278,8 +278,9 @@ type AgeChange struct {
 type Ages struct {
 	Ages    []Age  `json:"ages"`
 	Options string `json:"options"`
-	At      int    `json:"at"`    // the one of the category asked for, or -1
-	Group   string `json:"group"` // the name of its age group
+	At      int    `json:"at"`              // the one of the category asked for, or -1
+	Group   string `json:"group"`           // the name of its age group
+	Teams   *Age   `json:"teams,omitempty"` // what a category with teams has when it is new
 }
 
 const (
@@ -312,6 +313,10 @@ func (c *Contest) Ages(category int32) Ages {
 			a.Group = k.Name[:at]
 		} else if at := strings.LastIndexByte(k.Name, '+'); at >= 0 {
 			a.Group = k.Name[:at]
+		}
+		if k.Deleted&TeamEvent != 0 && a.At < 0 {
+			fresh := freshTeams(a.Group)
+			a.Teams = &fresh
 		}
 	}
 	return a

@@ -46,6 +46,8 @@ var (
 	parts     = regexp.MustCompile(`\{"ix":(\d+),"category":"[^{]*(\{[^}]*\},?)*\]\},?`)
 	object    = regexp.MustCompile(`\{"category":(\d+),[^}]*\},?`)
 	matched   = regexp.MustCompile(`"category":(\d+),"number":(\d+),"comp1":(\d+),"comp2":(\d+),`)
+	ofTeam    = regexp.MustCompile(`(  </table>)<br><a href="100(1[5-9]|2\d)\.html" class="dflt">Matches</a>`) // D-76: teams have no such page
+	uncounted = regexp.MustCompile(`(?m)^<tr><td>\d+(</td><td></td>)`)                                         // D-189
 	noMatches = regexp.MustCompile(`<br><a href="\d+\.html" class="dflt">Matches</a>`)
 	static    = regexp.MustCompile(`^(coach\.(html|js)|style\.css|sie\.js|jquery.*|.*\.(png|pdf|gif))$`)
 )
@@ -144,6 +146,10 @@ func alike(name, s string) string {
 		s = strings.ReplaceAll(s, "catimg\" usemap=\"#judokas\"/>\n", "catimg\" usemap=\"#judokas\"/>")
 		s = strings.ReplaceAll(s, "JudoShiai-4.4.2", "JudoShiaiGO")
 		s = strings.ReplaceAll(s, "Country/Prov", "Country") // the trial was in Canadian English
+		if name == "competitors2.html" {
+			s = uncounted.ReplaceAllString(s, "$1")
+		}
+		s = ofTeam.ReplaceAllString(s, "$1")
 		s = toHidden.ReplaceAllString(s, `style="$1">Xxx Xxx<`)
 	case name == "competitors.json" || name == "c-matches.txt": // D-74
 		s = waited.ReplaceAllString(first.ReplaceAllString(waits.ReplaceAllString(s, "no match"), ""), "0\t0")

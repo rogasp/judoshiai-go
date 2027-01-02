@@ -431,10 +431,10 @@ func (c *Contest) DrawCategories(chosen []int32) (n int, not []string, err error
 	}
 	for _, r := range all {
 		if len(chosen) > 0 && !slices.Contains(chosen, r.Index) || len(chosen) == 0 && r.Mat > c.mats() ||
-			r.System != 0 || strings.HasPrefix(r.Name, "?") || strings.HasPrefix(r.Name, "_") || len(k.members(r.Name)) == 0 {
+			r.System != 0 || r.Deleted&Team != 0 || strings.HasPrefix(r.Name, "?") || strings.HasPrefix(r.Name, "_") || len(k.members(r.Name)) == 0 {
 			continue
 		}
-		if r.Deleted&Team == 0 && k.drawn(r, c.dice) {
+		if k.drawn(r, c.dice) {
 			n++
 		} else {
 			not = append(not, r.Name)

@@ -139,6 +139,9 @@ func (s *sheeter) text(x, y, size float64, text string) {
 }
 
 func (s *sheeter) score(f fight) string {
+	if f.bluePoints >= teamWin || f.whitePoints >= teamWin {
+		return teamText(f.bluePoints) + " - " + teamText(f.whitePoints)
+	}
 	return s.scoreText(f.blueScore, s.k.Name) + " - " + s.scoreText(f.whiteScore, s.k.Name)
 }
 
@@ -641,17 +644,17 @@ func (s *sheeter) poolTables(p *pool, of part, y, high float64, name string, pai
 			row[1] = PaperCell{Who: x.Index, What: "name", Bold: f.winner() == 1 && !plain}
 			row[4] = PaperCell{Who: z.Index, What: "name", Bold: f.winner() == 2 && !plain}
 			if f.fought() {
-				if f.blueScore != 0 || f.whiteScore != 0 {
+				if s.k.Deleted&TeamEvent == 0 && (f.blueScore != 0 || f.whiteScore != 0) {
 					row[5].Text = s.scoreText(f.blueScore, s.k.Name) + "-" + s.scoreText(f.whiteScore, s.k.Name)
 				} else {
-					row[5].Text = s.pointsText(f.bluePoints, s.k.Name) + "-" + s.pointsText(f.whitePoints, s.k.Name)
+					row[5].Text = s.cellText(f.bluePoints, s.k) + "-" + s.cellText(f.whitePoints, s.k)
 				}
 				row[6].Text = s.timeOf(f)
 				if is := f.winner(); is == 1 || is == 2 && keep {
-					won[pair] = s.pointsText(f.bluePoints, s.k.Name)
+					won[pair] = s.cellText(f.bluePoints, s.k)
 				}
 				if is := f.winner(); is == 2 || is == 1 && keep {
-					won[[2]int{pair[1], pair[0]}] = s.pointsText(f.whitePoints, s.k.Name)
+					won[[2]int{pair[1], pair[0]}] = s.cellText(f.whitePoints, s.k)
 				}
 			}
 		}

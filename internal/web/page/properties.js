@@ -217,17 +217,23 @@ export async function groups(system, rules) {
     ["Reset to Defaults", () => main.ask("classes", { system, rules })]);
 }
 // The age group of one category.
-export async function edit(c) {
+export async function edit(c, then) {
   const all = await read(`classes?cat=${c.i}`);
   if (!all) return;
   const own = all.ages[all.at], was = own ? { name: own.name, women: own.women } : null, body = div("");
   const sex = main.select([["", _("Men")], ["1", _("Women")]], own?.women ? "1" : ""), from = main.select([["", ""], ...all.ages.map((a, i) => [i, `${a.name}${all.ages.some((b) => b !== a && b.name === a.name) ? ` ${_(a.women ? "Women" : "Men")}` : ""}`])], "");
   from.setAttribute("aria-label", _("Copy"));
   const fill = (a) => body.replaceChildren(block({ ...(a ?? { age: "", weights: [], pins: [] }), name: all.group }, false, true));
-  fill(own);
+  fill(own ?? all.teams);
   const filled = () => ({ ...body.firstChild.read(), women: !!sex.value }), first = JSON.stringify(filled());
   over(c.name, [body, div("copy", make("label", { htmlFor: sex.id = "sex", textContent: _("Gender:") }), sex, from, make("button", { type: "button", textContent: _("Copy"), onclick: () => { const a = all.ages[from.value]; if (a) { fill(a); sex.value = a.women ? "1" : ""; } } }))],
-    async () => JSON.stringify(filled()) === first ? { ok: true } : main.ask("classes", { alone: true, changes: [{ was, now: filled() }] })); // deviation D-140
+    async () => {
+      const r = own && JSON.stringify(filled()) === first || !own && !all.teams && JSON.stringify(filled()) === first ? { ok: true } : await main.ask("classes", { alone: true, changes: [{ was, now: filled() }] }); // deviation D-140
+      if (r.ok && then) { // a category with teams: the window for more teams comes after this one
+        if ($("box").open) { main.after(then); $("box").close(); } else setTimeout(then, 0);
+      }
+      return r;
+    });
 }
 
 /* the colours */

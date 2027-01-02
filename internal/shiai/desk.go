@@ -481,6 +481,9 @@ func (c *Contest) PlaceOnMats(mats int32) error {
 		group[i] = 1
 	}
 	for _, r := range c.ordered(k.Categories) {
+		if r.Deleted&Team != 0 && !k.faults { // deviation D-196
+			continue
+		}
 		n, fought := k.left(r.Index)
 		if n -= fought; n+fought == 0 {
 			n = estimated[min(len(k.members(r.Name)), mostCompetitors)]

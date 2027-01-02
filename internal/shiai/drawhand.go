@@ -97,7 +97,7 @@ func (c *Contest) DrawByHand(category int32, edit bool) (Draft, error) {
 	if err := c.fresh(); err != nil {
 		return Draft{}, err
 	}
-	if _, fought := c.book().left(category); fought > 0 {
+	if _, fought := c.book().left(category); fought > 0 || c.category(c.book().name(category)) != nil && c.book().begun(*c.category(c.book().name(category))) {
 		return Draft{}, Problem{"Matches matched. Clear the results first.", c.book().name(category)}
 	}
 	if len(c.book().members(c.book().name(category))) < 2 {

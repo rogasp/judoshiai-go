@@ -188,7 +188,7 @@ func (c *Contest) Online(r OnlineRules) Online {
 	for _, k := range all {
 		// A category under the limit is not even mentioned, as in hide.
 		age := p.rules.ageOf(k.Name)
-		if !isCategory(k.Name) || r.Limits.Category > 0 && age != 0 && age+1 < r.Limits.Category {
+		if !isCategory(k.Name) || k.Deleted&(Team|TeamEvent) != 0 || r.Limits.Category > 0 && age != 0 && age+1 < r.Limits.Category {
 			continue
 		}
 		shown[k.Index] = true

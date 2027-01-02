@@ -285,7 +285,7 @@ func (c *Contest) statuses() map[int32]status {
 		outs[p.Index] = p.Deleted&HansokuMake != 0
 	}
 	for _, f := range c.data.fights {
-		if f.deleted&Deleted != 0 {
+		if f.deleted&Deleted != 0 || f.sub() != 0 { // with teams it is their matches that count
 			continue
 		}
 		s := all[f.category&0xffff]
@@ -683,6 +683,7 @@ func (c *Contest) CreateCategories() (int, []string, error) {
 type CategoryEdit struct {
 	Name               *string
 	Mat, Group, Wanted *int32
+	Teams              string // for a new one: "event" for teams that meet, "team" for those in one
 }
 
 func (c *Contest) editCategory(k *Category, e CategoryEdit) error {
@@ -724,7 +725,7 @@ func (c *Contest) AddCategory(e CategoryEdit) error {
 	if e.Name == nil {
 		e.Name = new(string)
 	}
-	var k Category
+	k := Category{Deleted: map[string]int32{"event": TeamEvent, "team": Team}[e.Teams]}
 	if err := c.editCategory(&k, e); err != nil {
 		return err
 	}
@@ -752,6 +753,11 @@ func (c *Contest) EditCategory(index int32, e CategoryEdit) error {
 	}
 	n := Change{UpdateCat: []Category{k}}
 	if k.Name != old.Name {
+		rows, err := c.renamed(k, old.Name)
+		if err != nil {
+			return err
+		}
+		n.Classes = rows
 		for _, p := range c.data.People {
 			if p.Category == old.Name {
 				p.Category = k.Name
@@ -933,9 +939,10 @@ type CatRow struct {
 	Wanted int32  `json:"wanted"`
 	Mat    int32  `json:"mat"`
 	Group  int32  `json:"group"`
-	Is     string `json:"is"`    // tie, short, done, some, drawn, or nothing
-	Known  bool   `json:"known"` // the weights and ages of the competition have it
-	Team   bool   `json:"team"`
+	Is     string `json:"is"`              // tie, short, done, some, drawn, or nothing
+	Known  bool   `json:"known"`           // the weights and ages of the competition have it
+	Team   bool   `json:"team"`            // a team
+	Event  bool   `json:"event"`           // with teams that meet
 	Short  bool   `json:"short,omitempty"` // drawn before all of its competitors came
 	Paper  bool   `json:"paper,omitempty"` // its sheet is printed
 	Color  string `json:"color"`
@@ -1062,14 +1069,14 @@ func (c *Contest) List() List {
 	for _, k := range all {
 		s, n := is[k.Index], count[k.Name]
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
-			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&(Team|TeamEvent) != 0,
+			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&Team != 0, Event: k.Deleted&TeamEvent != 0,
 			Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index], Color: k.shade()}
 		switch {
 		case k.Deleted&poolTie != 0 || c.tie(k):
 			r.Is = "tie"
 		case r.Short:
 			r.Is = "short"
-		case r.Team: // has a colour of its own
+		case k.Deleted&Team != 0: // has a colour of its own
 		case k.System != 0 && !s.left:
 			r.Is = "done"
 		case s.fought:

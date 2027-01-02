@@ -17,16 +17,16 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 96 | 75 | 24 | 6 | 14 | 215 |
-| The file .shi | 8 | 49 | 7 | 0 | 2 | 66 |
+| JudoShiai | 100 | 76 | 19 | 6 | 14 | 215 |
+| The file .shi | 13 | 49 | 2 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
 | JudoWeight | 2 | 9 | 5 | 1 | 1 | 18 |
 | JudoProxy | 0 | 0 | 0 | 7 | 0 | 7 |
-| Network | 7 | 8 | 41 | 7 | 4 | 67 |
+| Network | 8 | 7 | 41 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **114** | **255** | **120** | **34** | **40** | **563** |
+| **All** | **124** | **255** | **110** | **34** | **40** | **563** |
 
 ## Faults found
 
@@ -92,10 +92,10 @@ Six of them are in the repository and run with the other tests (TestManyAsRecord
 - One to four mats, and rests of 0, 60 and 180 seconds.
 - Results by clock and by points, both out, hansoku-make on an athlete, every code for how a match ended, and competitions that were not finished.
 
-Not compared: other forms of knockout for 32, 64 and 128 than those above, team events, systems of one's own, the settings that are only for teams, the look of anything but the text on a sheet, and results that
+Not compared: other forms of knockout for 32, 64 and 128 than those above, systems of one's own, the look of anything but the text on a sheet, and results that
 are changed after the next match is fought. Only the differences with a number in [deviations.md](deviations.md) (D-44, D-53, D-54, D-65, D-78 and D-91 to D-96) are left out of the comparison.
 
-A mat with a match in a team event or a system of one's own gets no matches at all in ours, for clocks and boards,
+A mat with a match in a system of one's own gets no matches at all in ours, for clocks and boards,
 until that match is fought or moved. That is known, but an organiser with one such category feels it on the whole mat.
 
 ## Differences without a number
@@ -120,7 +120,8 @@ They are in neither [deviations.md](deviations.md) nor the code. Each one needs 
 - The windows were not pressed beside each other, neither in the main program nor at the clock. B for a window means that the same
   fields and rules are in the code.
 - Languages: that the same ones are there. Not every text.
-- No real file with a team event or a system of one's own was run. One was made by hand, without the original, and opened in ours. Opening, *Draw All*,
+- Team events were run in the original 2027-01-02, seven by a clock and 28 by hand, with made-up teams. A whole day in a hall was not.
+- No real file with a system of one's own was run. One with such a category, and one with teams, was made by hand, without the original, and opened in ours. Opening, *Draw All*,
   *Create Categories*, *Remove Empty* and a result in another category on the same mat left every such row, and a table we do not know, as they were.
   *Place to 3 Tatamis* gave the member categories a mat, as the code of the original seems to do too. *Remove Drawing* took away the matches of a system of one's own, which ours cannot draw again. It now says no: D-90.
 - The fields in the windows were not listed one by one. They are judged with the window they are in.
@@ -145,14 +146,12 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Start with a file: `judoshiai <file.shi>` | `judoshiai/main.c:617` |  |  | A double click on a file opens the program |
 | Ctrl+Q | `judoshiai/menus.c:204` |  |  | Small; the browser may keep the key |
 
-### JudoShiai: C, not built, known (24)
+### JudoShiai: C, not built, known (19)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Menu: Load Custom Systems | `judoshiai/menus.c:872` |  | `internal/web/page/main.js:555` |  |
 | Menu: SQL Dialog | `judoshiai/menus.c:873` |  | `internal/web/page/main.js:555` | Grey, but on no list for part 6. Questions and scripts straight to the file |
-| Menu: New Team | `judoshiai/menus.c:893` | Team Events | `internal/web/page/main.js:560` |  |
-| Menu: New Team Category | `judoshiai/menus.c:894` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: Copy to Server | `judoshiai/menus.c:914` | Upload Results to a Server | `internal/web/page/main.js:564` | FTP and SFTP, password or key, and a log file |
 | Menu: Run Script | `judoshiai/menus.c:915` |  | `internal/web/page/main.js:564` | Runs the scripts that come with the program, in Lua and Lisp |
 | Menu: Communication | `judoshiai/menus.c:923` |  | `internal/web/page/main.js:565` | Grey, but on no list for part 6. Shows which programs are connected |
@@ -164,17 +163,14 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: Scale Serial Interface... | `judoshiai/menus.c:965` |  | `internal/web/page/main.js:567` | Also shows the weight live in the window of the athlete |
 | Menu: Scale Serial Interface | `judoshiai/menus.c:968` |  | `internal/web/page/main.js:567` | Also shows the weight live in the window of the athlete |
 | Live weight from a scale in the window of an athlete | `judoshiai/competitors.c:794` |  |  | Needs the serial scale and the message SCALE |
-| Tatami tab: put another athlete in a match of a team | `judoshiai/matches.c:4393` | Team Events |  |  |
 | Row menu: Compose Unofficial Category | `judoshiai/popup-menu.c:754` |  | `internal/web/page/main.js:542` | Grey, but on no list for part 6. A name from gender, age and weight, such as `U13-38,5` |
 | Row menu: Copy Competitors | `judoshiai/popup-menu.c:797` |  | `internal/web/page/main.js:545` | Grey, but on no list for part 6. Makes a second row of the athlete, for a start in two categories |
 | Row menu: Random Weigh-In | `judoshiai/popup-menu.c:395` |  | `internal/web/page/main.js:552` | Grey, but on no list for part 6. Picks a number of athletes at random, from each chosen category or from all of them |
 | System: Custom | `judoshiai/judoshiai.h:161` | Supported Competition Systems | `internal/shiai/rules.go:478` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
-| Team events as a whole | `judoshiai/match-data.c:3387` | Team Events | `internal/shiai/pool.go:250` | Refused with a text. The mat gives no matches at all to clocks and boards as long as such a match is left on it |
 | Own template for the cards, with bar code and QR code | `judoshiai/print.c:33` | Accreditation Card Customization |  | Ours has the standard card |
 | Sheets from SVG templates, 252 of them come with it | `judoshiai/svg.c:1706` | SVG Templates for the Sheets |  |  |
-| Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events |  |  |
 
-### JudoShiai: B, built, compared with the code (75)
+### JudoShiai: B, built, compared with the code (76)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -232,7 +228,7 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Row menu: Color | `judoshiai/popup-menu.c:863` |  | `internal/shiai/properties.go` | TestPaint. Opened in the original afterwards: the same colours |
 | Properties, tab Rules | `judoshiai/properties.c:1443` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
 | Properties, tab Pool settings | `judoshiai/properties.c:1444` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
-| Properties, tab Team event | `judoshiai/properties.c:1445` | New Tournament | `internal/web/page/properties.js` | Can be set and is saved. Followed when team events are built |
+| Properties, tab Team event | `judoshiai/properties.c:1445` | New Tournament | `internal/web/page/properties.js` | Followed in matches between teams |
 | Properties, tab Default systems | `judoshiai/properties.c:1396` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
 | Properties, tab Grade names | `judoshiai/properties.c:1447` | New Tournament | `internal/web/page/properties.js` | The French and English ones for Canada do not come by themselves |
 | Properties, tab Statistics | `judoshiai/properties.c:1448` | New Tournament | `internal/web/page/properties.js` | D-137, D-140. TestProperties |
@@ -253,8 +249,9 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: Bar Code Search | `judoshiai/menus.c:888` |  | `internal/web/page/main.js` | By Id, by coach and by number, with the weight after W. D-162 |
 | Competitors: three columns for comments | `judoshiai/competitors.c:89` |  | `internal/web/page/main.js` | Hidden from the start, as in the original |
 | Competitors: drag the columns to another order and width, remembered | `judoshiai/competitors.c:191` |  | `internal/web/page/main.js` | The order, on each screen. The width follows what is in the column. D-163 |
+| Menu: New Team | `judoshiai/menus.c:893` | Team Events | `internal/web/page/main.js` |  |
 
-### JudoShiai: A, the same, compared (96)
+### JudoShiai: A, the same, compared (100)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -354,6 +351,10 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: JSON | `judoshiai/menus.c:882` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
 | Menu: Read From Directory | `judoshiai/menus.c:883` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
 | Menu: Write To File | `judoshiai/menus.c:884` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
+| Menu: New Team Category | `judoshiai/menus.c:894` | Team Events | `internal/shiai/maketeams.go` | TestTeamsMadeAsRecorded. D-193, D-195 |
+| Tatami tab: put another athlete in a match of a team | `judoshiai/matches.c:4393` | Team Events | `internal/shiai/hand.go` | TestTeamsByHandAsRecorded. D-184 |
+| Team events as a whole | `judoshiai/match-data.c:3387` | Team Events | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded. D-176 to D-196 |
+| Matches of a team event in the results | `judoshiai/write-results.c:1216` | Team Events | `internal/shiai/site.go` | TestTeamFilesKey |
 
 ### JudoShiai: E, left out (14)
 
@@ -377,17 +378,12 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 ## The file .shi
 
 
-### The file .shi: C, not built, known (7)
+### The file .shi: C, not built, known (2)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Custom systems stored in the file | `judoshiai/custom-category.c:688` |  |  | Ours never writes to tables it does not know, so they stay |
 | Property three_matches_for_two | `judoshiai/properties.c:198` |  | `internal/shiai/pool.go:62` | Followed, and turned into Best of 3 when the file is opened, as in the original. No window |
-| Property ExtraMatchInTeamsPointsTie | `judoshiai/properties.c:470` |  |  | Can be set in the window and is saved. Followed when team events are built |
-| Property IgnorePointsInTeamEvent | `judoshiai/properties.c:476` |  |  | Can be set in the window and is saved. Followed when team events are built |
-| Property SkipUnnecessaryMatches | `judoshiai/properties.c:482` |  |  | Can be set in the window and is saved. Followed when team events are built |
-| Property ExtraMatchGoldenScore | `judoshiai/properties.c:490` |  |  | Can be set in the window and is saved. Followed when team events are built |
-| Property ExtraMatchIfOneCompMissing | `judoshiai/properties.c:497` |  |  | Can be set in the window and is saved. Followed when team events are built |
 
 ### The file .shi: B, built, compared with the code (49)
 
@@ -443,7 +439,7 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Property Colors | `judoshiai/properties.c:505` |  | `internal/shiai/properties.go` | Followed, and changed in the window. D-141 |
 | Property KeepLosersPoints | `judoshiai/properties.c:512` |  | `internal/shiai/pool.go:321` | Followed, and changed in the window |
 
-### The file .shi: A, the same, compared (8)
+### The file .shi: A, the same, compared (13)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -455,6 +451,11 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Property UsePts_10_1_h | `judoshiai/properties.c:446` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
 | Property UsePts_10_3_1 | `judoshiai/properties.c:454` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
 | Property UsePts_10_5_1 | `judoshiai/properties.c:462` |  | `internal/shiai/complete.go` | Points for a win as older versions wrote them. Turned into the new ones when the file is opened, as in the original. TestManyAsRecorded |
+| Property ExtraMatchInTeamsPointsTie | `judoshiai/properties.c:470` |  | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded |
+| Property IgnorePointsInTeamEvent | `judoshiai/properties.c:476` |  | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded |
+| Property SkipUnnecessaryMatches | `judoshiai/properties.c:482` |  | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded |
+| Property ExtraMatchGoldenScore | `judoshiai/properties.c:490` |  | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded |
+| Property ExtraMatchIfOneCompMissing | `judoshiai/properties.c:497` |  | `internal/shiai/team.go` | TestTeamsAsRecorded, TestTeamsByHandAsRecorded |
 
 ### The file .shi: E, left out (2)
 
@@ -761,20 +762,19 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | 8088, /json: movcat | `judoshiai/comm.c:494` | Web Browser Based Interface |  |  |
 | 8088, /json: categories | `judoshiai/comm.c:520` | Web Browser Based Interface |  |  |
 
-### Network: B, built, compared with the code (8)
+### Network: B, built, compared with the code (7)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Message ACK | `common/comm.h:163` | Protocol | `internal/wire/wire.go:6` |  |
 | Message HELLO | `common/comm.h:166` | Protocol | `internal/wire/wire.go:6` | The name of the competition. Sent, see the test; not used when received |
-| Message NAME_REQ | `common/comm.h:170` | Protocol | `internal/wire/wire.go:6` | Not the names of the weights in a team event |
 | Message ALL_REQ | `common/comm.h:171` | Protocol | `internal/wire/wire.go:6` |  |
 | Message CANCEL_REST_TIME | `common/comm.h:172` | Protocol | `internal/wire/wire.go:6` |  |
 | Message LOOKUP_COMP | `common/comm.h:180` | Protocol | `internal/wire/wire.go:6` | Search by name |
 | Message SETTINGS_REQ | `common/comm.h:183` | Protocol | `internal/wire/wire.go:6` |  |
 | Message SETTINGS | `common/comm.h:184` | Protocol | `internal/shiai/server.go:178` | Alpha tatami |
 
-### Network: A, the same, compared (7)
+### Network: A, the same, compared (8)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -785,6 +785,7 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Message NAME_INFO | `common/comm.h:169` | Protocol | `internal/wire/wire.go:6` | Real JudoInfo and JudoTimer, with the club only. The other choices of Club Text Selection follow the code and were not run against them |
 | Port 2310: The programs | `common/comm.h:113` | Protocol |  | Real JudoTimer, JudoInfo and JudoWeight |
 | Found by itself on the network (SSDP) | `common/ip.c:90` | Communication Node | `internal/link/discover.go:4` | Real programs found ours again after a restart |
+| Message NAME_REQ | `common/comm.h:170` | Protocol | `internal/wire/wire.go:6` | TestTeamsAsRecorded, also the weight classes in a team event |
 
 ### Network: E, left out (4)
 

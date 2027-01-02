@@ -10,7 +10,9 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
-- **Team events:** the weight classes are fought one by one, and the teams get their result from them. An extra match is drawn when two teams are equal (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188).
+- **New Team Category and New Team** in the *Categories* menu. You choose the weight classes and then add one team after the other.
+- **Change competitor** in a match between teams: right-click the name, or hold a finger on the match. *Hikiwake* is a button in *Set score*.
+- **Team events:** the weight classes are fought one by one, and the teams get their result from them. An extra match is drawn when two teams are equal (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188, D-189, D-190, D-191, D-192, D-193, D-194, D-196).
 - **Everybody from another competition** can be added, with or without weights, or only those weighed. Athletes who are there twice can be cleaned up at the same time (D-166).
 - **Weights from another competition**, for those who weigh in on a computer of their own. Weights that differ are shown in one list and are not changed (D-167).
 - **Choose from another competition:** one athlete, or a whole category with its draw, matches and results (D-168, D-172).
@@ -20,6 +22,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### Extra
 
+- **Easier teams:** the window for a new team is emptied after every team, and at a change those in the same team come first (D-195).
 - **Show before import:** a list of who is new, who is there already and who has the same name as someone in another club, before anything is saved (D-175).
 
 ## 2027-01-01

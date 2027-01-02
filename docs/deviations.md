@@ -181,6 +181,14 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-186 | Main program | *Remove Drawing* of a team event takes the results away too, as long as no team has won a match | Not when a weight class has been fought. Clear the results first | fault | 2027-01-02 |
 | D-187 | Main program | When the weight classes of a team event are on several mats, the other mats go on showing matches that are decided or gone | All the mats are told | fault | 2027-01-02 |
 | D-188 | Main program | When a result is taken back after an extra match was drawn, the extra match still comes, and its result is thrown away | It waits until all the weight classes have been fought | fault | 2027-01-02 |
+| D-189 | Main program | In the web list by club, those without a club, such as teams, are counted on from 2 | From 1, as for every club | fault | 2027-01-02 |
+| D-190 | Main program | Long results of teams on a sheet, such as 3/300-2/200, run into the next column | The text is made smaller, so that it has room | fault | 2027-01-02 |
+| D-191 | Main program | *Move Medal Matches* moves only the match between the teams. The weight classes, which are what is fought, stay where they were | They go with it | fault | 2027-01-02 |
+| D-192 | Main program | A category with teams can be copied from another competition, without its weight classes, its teams and most of its results | It says no | fault | 2027-01-02 |
+| D-193 | Main program | When both names of a weight class are emptied in the window for a new team, a competitor without a name is made | Nobody is made for that class | fault | 2027-01-02 |
+| D-194 | Main program | With a new name, a category with teams loses its weight classes | They go with the name | fault | 2027-01-02 |
+| D-195 | Main program | In the window for a new team, what was written stays after every team. At a change in a match all competitors are shown alike | The window is emptied, and those in the same team come first | toggle: teams | 2027-01-02 |
+| D-196 | Main program | *Place to N Tatamis* and the *Categories* tab treat every team as a category with matches of its own, so teams take time on the mats | Teams are not placed on a mat and take no time. Their category does | fault | 2027-01-02 |
 
 ## Changes
 
@@ -188,7 +196,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-02
 
-- D-176 to D-188 new: matches between teams. D-90 no longer holds for team events.
+- D-176 to D-196 new: matches between teams. D-90 no longer holds for team events. Seven made-up competitions with teams
+  were run in JudoShiai 4.4.2 by a clock, and 28 by hand. The matches, the lists and the web pages are the same here, but for these numbers.
 - D-166 to D-175 new: competitors, weights and categories from another competition, from text files and from JSON, and to JSON.
   The same made-up files were read in by JudoShiai 4.4.2 and here, and the competitions afterwards are the same. The JSON file
   written is the same to the last character.

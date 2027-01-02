@@ -29,7 +29,7 @@ func (c *Contest) Bracket(category, number int32, lang string) ([]byte, error) {
 		return nil, nil
 	}
 	var out bytes.Buffer
-	err := p.sheetPage(*k, p.pageOf(*k, number)).PNG(&out, 2)
+	err := p.sheetPage(*k, p.pageOf(*k, fight{category: category, number: number}.bout())).PNG(&out, 2)
 	return out.Bytes(), err
 }
 

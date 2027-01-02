@@ -103,7 +103,7 @@ type printer struct {
 func (c *Contest) Leaf(category int32, page int, l Look, other *Format) (pg *paper.Page, name string, pages int) {
 	p := c.printerAs(l, other)
 	k := p.cat(category)
-	if k == nil || k.Deleted&(Team|TeamEvent) != 0 {
+	if k == nil || k.Deleted&Team != 0 {
 		return nil, "", 0
 	}
 	pages = max(k.Pages(), 1)
@@ -186,7 +186,7 @@ func (c *Contest) Print(kind string, chosen []int32, l Look) ([]*paper.Page, err
 		if len(chosen) > 0 && !slices.Contains(chosen, k.Index) {
 			continue
 		}
-		if kind == Sheets && (k.System != 0 && !k.ours() || k.Deleted&(Team|TeamEvent) != 0) {
+		if kind == Sheets && (k.System != 0 && !k.ours() || k.Deleted&Team != 0) {
 			missing = k.Name
 			continue
 		}
@@ -428,7 +428,7 @@ func (p *printer) table(pg *paper.Page, t PaperTable, linked bool) {
 			}
 			a := p.athlete(c.Who)
 			if a == nil {
-				pg.Middle(x+w/2, base(i+1), size, false, c.Text)
+				pg.Middle(x+w/2, base(i+1), min(size, size*(w-3)/max(1, paper.Width(c.Text, size, false))), false, c.Text) // deviation D-190
 				continue
 			}
 			switch c.What {
@@ -536,7 +536,7 @@ func (p *printer) seven(k Category, s *Sheet) *paper.Page {
 				y := top + high*float64(2*i+1)
 				pg.Areas = append(pg.Areas, paper.Area{X1: x, Y1: y, X2: x + w, Y2: y + high, Who: a.Index})
 			case m >= 0 && m < len(r.Cells):
-				middle(r.Cells[m])
+				pg.Middle(x+w/2, base(2*i+1), min(size, size*(w-3)/max(1, paper.Width(r.Cells[m], size, false))), false, r.Cells[m])
 			case m == len(r.Cells):
 				middle(r.Wins)
 			case m == len(r.Cells)+1:

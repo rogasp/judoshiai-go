@@ -199,13 +199,15 @@ func matches(old, now *Data, was, is book, skip map[int32]bool) (list []Entry) {
 	}
 	var moved []Entry
 	order, told := map[int32]int{}, map[string]bool{}
+	who := is.teams()
 	for _, f := range now.fights {
 		q, had := before[f.id()]
-		if !had || f == q || skip[f.category&0xffff] {
+		if !had || f == q || skip[f.category&0xffff] || !is.onMat(f) {
 			continue
 		}
-		e := Entry{About: is.name(f.category&0xffff) + " (" + strconv.Itoa(int(f.number)) + ")", Mat: is.matOf(f), Kind: kindResult}
+		e := Entry{About: is.name(f.category) + " (" + is.label(f) + ")", Mat: is.matOf(f), Kind: kindResult}
 		names := []string{}
+		f := is.persons(who, f)
 		for _, i := range []int32{f.blue, f.white} {
 			if p := is.athlete(i); p != nil && i > realPerson {
 				e.Who, names = append(e.Who, i), append(names, p.name())

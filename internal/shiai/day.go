@@ -40,10 +40,11 @@ type DayCat struct {
 	Color   string      `json:"color"`
 	Mat     int32       `json:"mat"`
 	Group   int32       `json:"group"`
-	Count   int32       `json:"n"`       // athletes in the draw
-	Seconds int32       `json:"seconds"` // to count for a match
-	Yuko    bool        `json:"yuko"`    // counts by its rules
-	Part    Part        `json:"part"`    // on its own mat
+	Count   int32       `json:"n"`               // athletes in the draw
+	Seconds int32       `json:"seconds"`         // to count for a match
+	Times   int32       `json:"times,omitempty"` // the weight classes, when the matches are between teams
+	Yuko    bool        `json:"yuko"`            // counts by its rules
+	Part    Part        `json:"part"`            // on its own mat
 	All     Part        `json:"all"`
 	Moved   []MovedPart `json:"moved,omitempty"` // matches moved to other mats
 	Going   bool        `json:"going"`           // a match of it is the first on a mat, so it stays where it is
@@ -68,7 +69,9 @@ type MovedPart struct {
 
 // DayMatch is a match. The first of each pair is the one on the left, blue in the file.
 type DayMatch struct {
+	In      int32     `json:"cat"` // of a weight class in a match between teams it is not that of the category
 	Number  int32     `json:"n"`
+	Label   string    `json:"label"`
 	Who     [2]int32  `json:"who"`
 	Won     int       `json:"won"`   // 1 or 2, 0 nobody
 	Score   [2]string `json:"score"` // as on the board
@@ -136,6 +139,7 @@ type WonLast struct {
 type NextUp struct {
 	Category int32     `json:"cat"`
 	Number   int32     `json:"n"`
+	Title    string    `json:"title"`
 	Who      [2]int32  `json:"who"`
 	Why      [2]string `json:"why"` // rest, or busy with another match
 	Round    int32     `json:"round"`
@@ -150,12 +154,12 @@ func (c *Contest) Day() Day {
 	b := c.book()
 	d := Day{Now: c.now().Unix(), Name: b.info(b.draw, "Competition"), Date: written(b.info(b.draw, "Date"), b.info(b.draw, "DateFormat")), Place: b.info(b.draw, "Place"),
 		WhiteFirst: b.is("WhiteFirst"), Categories: []DayCat{}, Mats: []DayMat{}, Delayed: []NextUp{}, Told: append([]Told{}, c.told...)}
-	by := map[int32][]fight{}
+	by, who := map[int32][]fight{}, b.teams()
 	for _, f := range b.fights {
 		if f.deleted&Deleted == 0 {
 			by[f.category&0xffff] = append(by[f.category&0xffff], f)
-			if f.comment == isWaiting && !f.fought() {
-				d.Delayed = append(d.Delayed, c.nextUp(next{fight: f, round: b.roundOf(f)}))
+			if f.comment == isWaiting && !f.fought() && b.onMat(f) {
+				d.Delayed = append(d.Delayed, c.nextUp(b, next{fight: b.persons(who, f), round: b.roundOf(f)}))
 			}
 		}
 	}
@@ -166,6 +170,9 @@ func (c *Contest) Day() Day {
 		}
 	}
 	for _, k := range b.Categories {
+		if k.Deleted&Team != 0 { // deviation D-196: those in a team do not meet each other, so there is nothing to place on a mat
+			continue
+		}
 		d.Categories = append(d.Categories, c.dayCat(b, k, by[k.Index], count[k.Name]))
 	}
 	slices.SortStableFunc(d.Categories, func(x, y DayCat) int {
@@ -182,7 +189,7 @@ func (c *Contest) Day() Day {
 					m.Until, m.Blue = c.resting(n.fight, b.rules[g].rest)
 				}
 			}
-			m.Next = append(m.Next, c.nextUp(n))
+			m.Next = append(m.Next, c.nextUp(b, n))
 		}
 		d.Mats = append(d.Mats, m)
 	}
@@ -208,12 +215,12 @@ func written(date, format string) string {
 
 func (b book) roundOf(f fight) int32 {
 	if k := b.cat(f.category); k != nil {
-		return k.round(f.number)
+		return k.round(f.bout())
 	}
 	return 0
 }
 
-func (c *Contest) nextUp(n next) NextUp {
+func (c *Contest) nextUp(b book, n next) NextUp {
 	why := func(late, rest int32) string {
 		switch {
 		case n.flags&late == 0:
@@ -223,7 +230,7 @@ func (c *Contest) nextUp(n next) NextUp {
 		}
 		return "busy"
 	}
-	return NextUp{Category: n.category, Number: n.number, Who: [2]int32{n.blue, n.white}, Round: n.round, Ordered: n.order != 0, Mat: n.mat,
+	return NextUp{Category: n.category, Number: n.number, Title: b.title(n.fight), Who: [2]int32{n.blue, n.white}, Round: n.round, Ordered: n.order != 0, Mat: n.mat,
 		Why: [2]string{why(flagBlueDelayed, flagBlueRest), why(flagWhiteDelayed, flagWhiteRest)}}
 }
 
@@ -236,8 +243,17 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 	if b.isFor("Rules2017", k.Name) {
 		r.Seconds = r.Seconds * 7 / 6
 	}
+	if k.Deleted&TeamEvent != 0 {
+		r.Times = int32(max(1, len(b.classes(k.Name)))) //nolint:gosec // at most 15
+	}
 	moved, real := map[int32]Part{}, false
 	for _, f := range fights {
+		if k.own(f) {
+			r.Matches = append(r.Matches, b.dayMatch(k, f))
+		}
+		if f.sub() != 0 {
+			continue
+		}
 		real = real || f.blue >= realPerson && f.white >= realPerson
 		p := moved[f.mat]
 		if f.blue != bye && f.white != bye {
@@ -247,9 +263,8 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 			p.Done++
 		}
 		moved[f.mat] = p
-		r.Matches = append(r.Matches, b.dayMatch(k, f))
 	}
-	slices.SortStableFunc(r.Matches, func(x, y DayMatch) int { return int(x.Number - y.Number) })
+	slices.SortStableFunc(r.Matches, func(x, y DayMatch) int { return cmp.Or(int(x.In-y.In), int(x.Number-y.Number)) })
 	for _, mat := range sorted(moved) {
 		p := moved[mat]
 		p.Left = max(p.All-p.Done, 0)
@@ -280,8 +295,8 @@ func (c *Contest) dayCat(b book, k Category, fights []fight, n int32) DayCat {
 }
 
 func (b book) dayMatch(k Category, f fight) DayMatch {
-	return DayMatch{Number: f.number, Who: [2]int32{f.blue, f.white}, Won: f.winner(), Seconds: f.seconds, Comment: f.comment, Mat: f.mat,
-		Raw: [2]int32{f.blueScore, f.whiteScore}, Legend: f.legend, Round: roundOf(k.round(f.number)),
+	return DayMatch{In: f.category, Number: f.number, Label: b.label(f), Who: [2]int32{f.blue, f.white}, Won: f.winner(), Seconds: f.seconds, Comment: f.comment, Mat: f.mat,
+		Raw: [2]int32{f.blueScore, f.whiteScore}, Legend: f.legend, Round: roundOf(k.round(f.bout())),
 		Score:  [2]string{b.boardText(f.blueScore, k.Name), b.boardText(f.whiteScore, k.Name)},
 		Points: [2]string{b.pointsText(f.bluePoints, ""), b.pointsText(f.whitePoints, "")},
 		Done:   f.fought() || f.blue == bye || f.white == bye || b.out(f.blue) || b.out(f.white)}
@@ -426,10 +441,10 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 		l.Who = [2]int32{index(blue), index(white)}
 		if f.fought() {
 			l.Won = f.winner()
-			if f.blueScore != 0 || f.whiteScore != 0 {
+			if k.Deleted&TeamEvent == 0 && (f.blueScore != 0 || f.whiteScore != 0) {
 				l.Result = b.scoreText(f.blueScore, k.Name) + "-" + b.scoreText(f.whiteScore, k.Name)
 			} else {
-				l.Result = b.pointsText(f.bluePoints, k.Name) + "-" + b.pointsText(f.whitePoints, k.Name)
+				l.Result = b.cellText(f.bluePoints, k) + "-" + b.cellText(f.whitePoints, k)
 			}
 			l.Time = b.timeOf(f)
 		}
@@ -444,10 +459,10 @@ func (b book) sheet(k Category) (*Sheet, bool) {
 			return against - 1
 		}
 		if l.Won == 1 || l.Won == 2 && keep && !s.Wide {
-			s.Rows[blue-1].Cells[column(white)] = b.pointsText(f.bluePoints, k.Name)
+			s.Rows[blue-1].Cells[column(white)] = b.cellText(f.bluePoints, k)
 		}
 		if l.Won == 2 || l.Won == 1 && keep && !s.Wide {
-			s.Rows[white-1].Cells[column(blue)] = b.pointsText(f.whitePoints, k.Name)
+			s.Rows[white-1].Cells[column(blue)] = b.cellText(f.whitePoints, k)
 		}
 	}
 	return s, p.tie[0]

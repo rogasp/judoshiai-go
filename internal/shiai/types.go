@@ -179,5 +179,6 @@ type Extras struct {
 	Several bool `json:"several"` // other computers work in the same competition and can take it over (deviation D-151)
 	Clubs   bool `json:"clubs"`   // the clubs in a list, to change and to merge (deviation D-164)
 	Import  bool `json:"import"`  // who would be added is shown before anything is read in (deviation D-175)
+	Teams   bool `json:"teams"`   // the window for a team is emptied, and a team's own come first when somebody is changed (deviation D-195)
 	Weigh   bool `json:"weigh"`   // the scale asks when the category is wrong, and the list shows who has moved or has to
 }

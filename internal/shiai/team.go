@@ -53,6 +53,12 @@ func (f fight) part() int32 { return f.category &^ classMask }
 // own tells whether a match is fought on a mat: not the one between two teams, which is only the sum.
 func (k Category) own(f fight) bool { return k.Deleted&TeamEvent == 0 || f.sub() != 0 }
 
+// onMat tells whether a match is fought on a mat.
+func (b book) onMat(f fight) bool {
+	k := b.cat(f.category)
+	return k == nil || k.own(f)
+}
+
 // classes are the names of the weight classes of a category with teams.
 func (b book) classes(event string) (list []string) {
 	if g := b.rules.group(event); g >= 0 {
@@ -87,7 +93,24 @@ func (b book) label(f fight) string {
 	case f.number == extraMatch:
 		return s + "/*" + b.className(f)
 	}
-	return s + "/" + b.className(f)
+	if class := b.className(f); class != "" {
+		return s + "/" + class
+	}
+	return s + "/" + strconv.Itoa(int(f.number))
+}
+
+// title is the category and the number of a match, as on its card.
+func (b book) title(f fight) string {
+	name, class := b.name(f.category), b.className(f)
+	switch {
+	case b.onMat(f) && f.sub() == 0:
+		return name + " #" + strconv.Itoa(int(f.number))
+	case class == "":
+		return name
+	case f.number == extraMatch:
+		name = "*" + name
+	}
+	return name + " #" + strconv.Itoa(int(f.sub())) + class
 }
 
 // team finds who fights for a team: the first one in the list of that club and weight class.
@@ -361,8 +384,19 @@ func (k *desk) matsOf(category int32) map[int32]bool {
 //
 // deviation D-186: a drawing of teams stays from the first match. In JudoShiai it can be taken away, with the results,
 // until one team has won.
-func (k *desk) begun(c Category) bool {
-	return !k.faults && c.Deleted&TeamEvent != 0 && slices.ContainsFunc(k.fights, func(f fight) bool {
+func (b book) begun(c Category) bool {
+	return !b.faults && c.Deleted&TeamEvent != 0 && slices.ContainsFunc(b.fights, func(f fight) bool {
 		return f.event() == c.Index && f.sub() != 0 && f.fought()
 	})
+}
+
+// teamText is what a team got in a match: the classes it won, and its points.
+func teamText(points int32) string { return strconv.Itoa(int(points/teamWin)) + "/" + sumText(points) }
+
+// cellText is a result on the sheet of a pool.
+func (b book) cellText(points int32, k Category) string {
+	if k.Deleted&TeamEvent != 0 {
+		return teamText(points)
+	}
+	return b.pointsText(points, k.Name)
 }
