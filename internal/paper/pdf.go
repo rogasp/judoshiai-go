@@ -92,6 +92,9 @@ func (d *pdf) write(w io.Writer, info int) error {
 
 func num(v float64) string {
 	s := fmt.Sprintf("%.4f", v)
+	if s == "-0.0000" {
+		return "0"
+	}
 	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
 }
 
@@ -99,7 +102,12 @@ func (p *Page) draw(b *bytes.Buffer, used map[*font]map[uint16]rune) {
 	for _, i := range p.items {
 		c := i.color
 		if i.text != "" {
-			fmt.Fprintf(b, "%s %s %s rg BT 1 0 0 -1 %s %s Tm ", num(float64(c[0])/255), num(float64(c[1])/255), num(float64(c[2])/255), num(i.x), num(i.y))
+			t := i.turn
+			if t == (turn{}) {
+				t = turn{1, 0, 0, 1}
+			}
+			fmt.Fprintf(b, "%s %s %s rg BT %s %s %s %s %s %s Tm ", num(float64(c[0])/255), num(float64(c[1])/255), num(float64(c[2])/255),
+				num(t[0]), num(t[1]), num(-t[2]), num(-t[3]), num(i.x), num(i.y))
 			var now *font
 			for _, l := range letters(i.text, i.bold) {
 				if l.font != now {
@@ -128,6 +136,8 @@ func (p *Page) draw(b *bytes.Buffer, used map[*font]map[uint16]rune) {
 			case 'Q':
 				third := func(from, pull float64) string { return num(from + 2*(pull-from)/3) }
 				fmt.Fprintf(b, "%s %s %s %s %s %s c ", third(x, s.a), third(y, s.b), third(s.x, s.a), third(s.y, s.b), num(s.x), num(s.y))
+			case 'C':
+				fmt.Fprintf(b, "%s %s %s %s %s %s c ", num(s.a), num(s.b), num(s.c), num(s.d), num(s.x), num(s.y))
 			case 'Z':
 				b.WriteString("h ")
 			}

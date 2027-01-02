@@ -101,6 +101,8 @@ type sheeter struct {
 // Pages is how many sheets a drawn category has.
 func (k Category) Pages() int {
 	switch {
+	case k.written != nil && k.System != 0:
+		return max(len(k.written.templates), 1)
 	case k.System == knockout+4:
 		return 5
 	case k.System == knockout+3 && k.Table == tableModified:
