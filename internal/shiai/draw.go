@@ -393,7 +393,7 @@ func (b book) options(c Category) options {
 func (k *desk) made(c Category, places []int32) {
 	k.erase(c.Index)
 	for i, pair := range k.firsts(c, len(places)-1) {
-		k.fights = append(k.fights, fight{category: c.Index, number: int32(i) + 1, blue: places[pair[0]], white: places[pair[1]]}) //nolint:gosec // at most 64
+		k.add(c, fight{category: c.Index, number: int32(i) + 1, blue: places[pair[0]], white: places[pair[1]]}) //nolint:gosec // at most 64
 	}
 	k.change(c)
 	k.update(c.Index, 0)
@@ -452,7 +452,7 @@ func (c *Contest) DrawCategories(chosen []int32) (n int, not []string, err error
 // onlyThere tells whether a category has matches that this program could not make again: of teams, or in a system of one's
 // own. deviation D-90: they are not taken away here. To be taken out when such categories can be drawn.
 func (b book) onlyThere(k Category) bool {
-	return (k.System == systemCustom || k.Deleted&(Team|TeamEvent) != 0) && slices.ContainsFunc(b.fights, func(f fight) bool {
+	return (k.System == systemCustom || k.Deleted&Team != 0) && slices.ContainsFunc(b.fights, func(f fight) bool {
 		return f.category&0xffff == k.Index && f.deleted&Deleted == 0
 	})
 }
@@ -469,7 +469,7 @@ func (c *Contest) Undraw(category int32) error {
 	if r == nil {
 		return Problem{"No such category", ""}
 	}
-	if _, fought := k.left(category); fought > 0 {
+	if _, fought := k.left(category); fought > 0 || k.begun(*r) {
 		return Problem{"Matches matched. Clear the results first.", r.Name}
 	}
 	if k.onlyThere(*r) {

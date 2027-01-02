@@ -46,7 +46,7 @@ func TestForeignDrawingStays(t *testing.T) {
 	defer func() { _ = c.close() }()
 	c.faults = true
 	k := c.data.Categories[0]
-	for _, kind := range []struct{ system, flag int32 }{{systemCustom, 0}, {systemPool, TeamEvent}, {systemPool, Team}} {
+	for _, kind := range []struct{ system, flag int32 }{{systemCustom, 0}, {systemPool, Team}} {
 		i := slices.IndexFunc(c.data.Categories, func(o Category) bool { return o.Index == k.Index })
 		c.data.Categories[i].System, c.data.Categories[i].Deleted, c.data.Categories[i].Count = kind.system, kind.flag, 2
 		c.data.fights = []fight{{category: k.Index, number: 1, blue: 10, white: 11}}

@@ -248,7 +248,7 @@ func (k Category) pools() int {
 // of their own making, and not teams.
 func (k Category) ours() bool {
 	switch {
-	case k.Deleted&(Team|TeamEvent) != 0 || k.Count < 1:
+	case k.Deleted&Team != 0 || k.Count < 1:
 		return false
 	case k.pools() == 1:
 		return k.Count <= mostInPool
@@ -338,7 +338,9 @@ func (b book) standing(k Category, fights []fight) *pool {
 		p.wins[win]++
 		p.seconds[win] += f.seconds
 		p.beat[win][lose], p.beat[lose][win] = true, false
-		if keep {
+		if k.Deleted&TeamEvent != 0 {
+			p.points[win] += points
+		} else if keep {
 			p.points[blue] += b.worth(orScore(f.bluePoints, f.blueScore), k.Name)
 			p.points[white] += b.worth(orScore(f.whitePoints, f.whiteScore), k.Name)
 		} else {

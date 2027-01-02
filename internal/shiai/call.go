@@ -58,9 +58,14 @@ func (c *Contest) next(mat int32) call {
 		return n
 	}
 	m := q[0]
-	n.Category, n.Number, n.Flags, n.Round, n.Cat1 = m.category, m.number, m.deleted, m.round, b.name(m.category)
-	if k := b.cat(m.category); k != nil && k.repechage(m.number) {
-		n.Flags |= flagRepechage
+	n.Category, n.Number, n.Flags, n.Round, n.Cat1 = m.part(), m.number, m.deleted, m.round, b.name(m.category)
+	if k := b.cat(m.category); k != nil {
+		if k.repechage(b.inDraw(m.fight)) {
+			n.Flags |= flagRepechage
+		}
+		if k.Deleted&TeamEvent != 0 {
+			n.Flags |= flagTeamEvent
+		}
 	}
 	var x, y bool
 	n.Blue1, x = b.four(m.blue)
@@ -78,7 +83,7 @@ func (c *Contest) next(mat int32) call {
 			t := b.rules[at].times
 			n.Minutes, n.MatchTime, n.GSTime, n.RepTime, n.Layout = timesCount, t.match, t.golden, t.repechage, t.layout
 			n.Ippon, n.Wazaari, n.Yuko, n.Koka = byte(t.ippon), byte(t.wazaari), byte(t.yuko), byte(t.koka) //nolint:gosec // as in JudoShiai
-			if until, blue := c.resting(m.fight, t.rest); until > 0 {
+			if until, blue := c.resting(m.fight, t.rest); until > 0 && m.sub() == 0 {
 				n.until = until
 				if blue {
 					n.Minutes |= flagBlueRest
@@ -87,10 +92,25 @@ func (c *Contest) next(mat int32) call {
 				}
 			}
 		}
+		if m.sub() != 0 {
+			n.Cat1 = b.className(m.fight)
+			if m.number == extraMatch {
+				n.Round |= extraRound
+				if b.is("ExtraMatchGoldenScore") {
+					n.Round |= goldenRound
+				}
+			}
+		}
 	}
 	if len(q) > 1 {
 		m := q[1]
 		n.Cat2 = b.name(m.category)
+		if m.sub() != 0 {
+			n.Cat2 = b.className(m.fight)
+			if b.faults && m.number == extraMatch { // deviation D-181: here the class is told
+				n.Cat2 = ""
+			}
+		}
 		if n.Blue2, x = b.four(m.blue); !x {
 			n.Blue2 = "?"
 		}

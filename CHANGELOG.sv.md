@@ -10,6 +10,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Nytt
 
+- **Lagtävlingar:** viktklasserna går en och en, och lagen får sitt resultat av dem. En extra match lottas när två lag står lika (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188).
 - **Alla från en annan tävling** kan läggas till, med eller utan vikter, eller bara de som är vägda. Dubbletter kan städas bort samtidigt (D-166).
 - **Vikter från en annan tävling**, för den som väger in på en egen dator. Vikter som inte stämmer visas i en lista och ändras inte (D-167).
 - **Välj från en annan tävling:** en tävlande, eller en hel klass med lottning, matcher och resultat (D-168, D-172).

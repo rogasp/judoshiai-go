@@ -128,9 +128,10 @@ type Change struct {
 	Add, Update       []Person
 	Erase             []int32 // athletes, for good
 	AddCat, UpdateCat []Category
-	DropCat           []int32 // with their matches
-	Undrawn           []int32 // categories whose matches go, before Fights come
-	Fights            []fight // new ones and changed ones
+	DropCat           []int32   // with their matches
+	Undrawn           []int32   // categories whose matches go, before Fights come
+	Gone              []fightID // single matches, so too
+	Fights            []fight   // new ones and changed ones
 	Info              map[string]string
 	Classes           [][]any // all the ages and weights, instead of those there are
 	Moves             []Moved

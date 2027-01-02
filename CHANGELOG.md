@@ -10,6 +10,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### New
 
+- **Team events:** the weight classes are fought one by one, and the teams get their result from them. An extra match is drawn when two teams are equal (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188).
 - **Everybody from another competition** can be added, with or without weights, or only those weighed. Athletes who are there twice can be cleaned up at the same time (D-166).
 - **Weights from another competition**, for those who weigh in on a computer of their own. Weights that differ are shown in one list and are not changed (D-167).
 - **Choose from another competition:** one athlete, or a whole category with its draw, matches and results (D-168, D-172).

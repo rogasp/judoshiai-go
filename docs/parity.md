@@ -215,7 +215,7 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Row menu: Move Competitors to Category | `judoshiai/popup-menu.c:723` |  | `internal/web/page/main.js:541` | Ours refuses when the category is drawn, U-01 |
 | Row menu: Move Competitors Here | `judoshiai/popup-menu.c:748` |  | `internal/web/page/main.js:542` | As above |
 | Row menu: Draw and Print Selected | `judoshiai/popup-menu.c:766` |  | `internal/web/page/main.js:543` |  |
-| Row menu: Remove Drawing | `judoshiai/popup-menu.c:782` |  | `internal/shiai/draw.go:461` | Read side by side. Says no for team events and systems of one's own: D-90 |
+| Row menu: Remove Drawing | `judoshiai/popup-menu.c:782` |  | `internal/shiai/draw.go:461` | Read side by side. Says no for systems of one's own: D-90. Team events: D-186 |
 | Row menu: Remove Competitors | `judoshiai/popup-menu.c:803` |  | `internal/shiai/contest.go:525` |  |
 | Row menu: Show Sheet | `judoshiai/popup-menu.c:812` |  | `internal/web/page/main.js:546` | In a window of its own, D-160 |
 | Row menu: Print Selected Medal Sheets | `judoshiai/popup-menu.c:834` |  | `internal/web/page/main.js:547` | The names and medals are compared in TestManyAsRecorded, the look by eye; D-65, D-91, D-92. F-5, corrected |

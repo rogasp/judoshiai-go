@@ -227,7 +227,7 @@ func (c *Contest) saveFrom(n Change, fights []fight) (err error) {
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
 	}
-	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves)+len(n.Undrawn)+len(n.Fights) == 0 {
+	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves)+len(n.Undrawn)+len(n.Gone)+len(n.Fights) == 0 {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
