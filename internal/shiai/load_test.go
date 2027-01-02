@@ -41,7 +41,7 @@ func TestLoadSystems(t *testing.T) {
 		ok(t, err)
 		return l
 	}
-	sheet := SystemFile{Name: "b3-1.svg", Data: []byte(`<svg width="630" height="891"><text%h-m1-1>%n1-1-first</text><image width="5"/></svg>`)}
+	sheet := SystemFile{Name: "b3-1.svg", Data: []byte(`<svg width="630" height="891"><text%h-m1-1>%n1-1-first</text><script>x</script><image width="5"/></svg>`)}
 	bad := systemFile(t, "rr-3.txt")
 	bad.Name, bad.Data = "bad.txt", append([]byte("\n\n"), strings.Replace(string(bad.Data), ":", ";", 1)...)
 	screens := 0

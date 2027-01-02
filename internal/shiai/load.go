@@ -156,6 +156,7 @@ func (l *Loaded) sheets(s *ownSystem, base string, files map[string]SystemFile) 
 // check tells what there is in a template that will not be on the sheet. (deviation D-216)
 func (l *Loaded) check(name string, data []byte) {
 	missed, err := (&paper.Page{W: 595, H: 842}).Draw(noTags.ReplaceAllString(plain(data), ""))
+	missed = slices.DeleteFunc(missed, func(s string) bool { return s == paper.NoScripts }) // they are never seen on paper
 	if err != nil {
 		l.Said = append(l.Said, Said{Kind: "wrong", Text: "The file % is not a drawing that can be read", Words: []string{name}})
 	} else if len(missed) > 0 {
