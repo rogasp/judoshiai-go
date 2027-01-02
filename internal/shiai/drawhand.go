@@ -27,7 +27,8 @@ type Draft struct {
 	Tree     bool       `json:"tree"`
 	Scissors bool       `json:"cut"` // someone can be taken out
 	Numbers  []int      `json:"numbers"`
-	Places   []int      `json:"places"` // who is there, 0 nobody, -1 one who was cut
+	Places   []int      `json:"places"`           // who is there, 0 nobody, -1 one who was cut
+	Shades   []bool     `json:"shades,omitempty"` // with a system of one's own: which places are darker
 	People   []DraftOne `json:"people"`
 	Chosen   int        `json:"chosen"`
 	Better   []int      `json:"better,omitempty"` // a better draw, that nobody has asked for
@@ -81,6 +82,9 @@ func (d *draft) view(id int64) Draft {
 		}
 		if who == 0 && d.empty[p] {
 			who = -1
+		}
+		if d.own != nil {
+			v.Shades = append(v.Shades, d.own.shade(p))
 		}
 		v.Numbers, v.Places = append(v.Numbers, n), append(v.Places, who)
 	}

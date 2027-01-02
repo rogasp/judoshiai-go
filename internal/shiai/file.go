@@ -560,7 +560,7 @@ func (f *file) Save(c Change) error {
 				return err
 			}
 		}
-		for _, s := range c.Systems {
+		for _, s := range c.Systems { // and the pages of the one that was there, also when it had more (deviation D-217)
 			if err := errors.Join(run("DELETE FROM blobs WHERE key BETWEEN ? AND ?", s.table, s.table+31), run("INSERT INTO blobs(key, value) VALUES(?, ?)", s.table, s.encoded())); err != nil {
 				return err
 			}

@@ -186,7 +186,7 @@ func (f *filling) write() {
 		f.match(a.value)
 	case 'c':
 		f.competitor(a.value)
-	case 'r':
+	case 'r': // JudoShiai stops when there is no such place, or no such word or match in the tags below (deviation D-213)
 		if list := f.o.ends(); a.value > 0 && int(a.value) <= len(list) {
 			f.person(list[a.value-1].Who, 1, false)
 		}
@@ -218,7 +218,7 @@ func (f *filling) write() {
 				who = m.blue
 			}
 			if x := f.p.athlete(who); x != nil && x.Deleted&HansokuMake != 0 {
-				f.out.WriteString(" text-decoration='line-through'")
+				f.out.WriteString(" text-decoration='line-through'") // in JudoShiai the whole sheet is empty then (deviation D-212)
 			}
 		}
 	case 'n':
@@ -468,7 +468,7 @@ func (f *filling) person(who int32, from int, bold bool) {
 		case "hm":
 			switch {
 			case a.Deleted&HansokuMake != 0 && w.value == 1:
-				part(` text-decoration="line-through"`)
+				part(` text-decoration="line-through"`) // JudoShiai writes a word that no program draws (deviation D-211)
 			case a.Deleted&HansokuMake != 0 && w.value == 2:
 				i = len(f.words) // not written at all
 			case a.Deleted&HansokuMake != 0:

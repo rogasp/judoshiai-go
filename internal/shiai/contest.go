@@ -227,7 +227,7 @@ func (c *Contest) saveFrom(n Change, fights []fight) (err error) {
 	if next > lastCategory {
 		return Problem{"No room for more categories", ""}
 	}
-	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves)+len(n.Undrawn)+len(n.Gone)+len(n.Fights) == 0 {
+	if len(n.Add)+len(n.Update)+len(n.Erase)+len(n.AddCat)+len(n.UpdateCat)+len(n.DropCat)+len(n.Info)+len(n.Classes)+len(n.Moves)+len(n.Undrawn)+len(n.Gone)+len(n.Fights)+len(n.Systems) == 0 {
 		return nil
 	}
 	if err := c.store.Save(n); err != nil {
@@ -266,7 +266,7 @@ func (c *Contest) saveFrom(n Change, fights []fight) (err error) {
 	for k, v := range n.Info {
 		d.Info[k] = v
 	}
-	if len(n.Classes) > 0 { // they are read as numbers and texts of the file, not of ours
+	if len(n.Classes) > 0 || len(n.Systems) > 0 { // they are read as numbers and texts of the file, not of ours
 		return c.load()
 	}
 	c.changed()
@@ -681,9 +681,9 @@ func (c *Contest) CreateCategories() (int, []string, error) {
 
 // CategoryEdit is what a screen changes in a category.
 type CategoryEdit struct {
-	Name               *string
-	Mat, Group, Wanted *int32
-	Teams              string // for a new one: "event" for teams that meet, "team" for those in one
+	Name                      *string
+	Mat, Group, Wanted, Table *int32
+	Teams                     string // for a new one: "event" for teams that meet, "team" for those in one
 }
 
 func (c *Contest) editCategory(k *Category, e CategoryEdit) error {
@@ -703,14 +703,25 @@ func (c *Contest) editCategory(k *Category, e CategoryEdit) error {
 	if e.Group != nil {
 		k.Group = min(max(*e.Group, 0), 9999)
 	}
-	if e.Wanted != nil && *e.Wanted != k.Wanted {
-		if !slices.ContainsFunc(wanted(c.draw), func(w Wanted) bool { return w.Number == *e.Wanted }) {
+	want := Wanted{Number: k.Wanted}
+	if k.Wanted == wantCustom {
+		want.Table = k.Table
+	}
+	was := want
+	if e.Wanted != nil {
+		want = Wanted{Number: *e.Wanted}
+		if e.Table != nil {
+			want.Table = *e.Table
+		}
+	}
+	if want != was {
+		if !slices.ContainsFunc(c.data.wanted(c.draw), func(w Wanted) bool { return w.Number == want.Number && w.Table == want.Table }) {
 			return Problem{"No such system", ""}
 		}
 		if k.System != 0 {
 			return Problem{"Remove drawing first", k.Name}
 		}
-		k.Wanted = *e.Wanted
+		k.Wanted, k.Table = want.Number, want.Table
 	}
 	return nil
 }
@@ -937,6 +948,7 @@ type CatRow struct {
 	Name   string `json:"name"`
 	System string `json:"system"`
 	Wanted int32  `json:"wanted"`
+	Table  int32  `json:"table,omitempty"` // with a system of one's own
 	Mat    int32  `json:"mat"`
 	Group  int32  `json:"group"`
 	Is     string `json:"is"`              // tie, short, done, some, drawn, or nothing
@@ -1026,7 +1038,7 @@ func (c *Contest) List() List {
 	remember, w := c.extra().Weigh, c.writing.Load()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: wanted(c.draw), Colors: c.data.palette(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
+	l := List{File: c.File, Name: c.data.Info["Competition"], Mats: c.mats(), Grades: c.grades(), Systems: c.data.wanted(c.draw), Colors: c.data.palette(c.draw), Categories: []CatRow{}, People: []ManyRow{}}
 	count := map[string]int32{}
 	is := c.statuses()
 	place, drawn, real := c.places(), map[int32]bool{}, map[string]bool{}
@@ -1070,7 +1082,7 @@ func (c *Contest) List() List {
 		s, n := is[k.Index], count[k.Name]
 		r := CatRow{Index: k.Index, Name: k.Name, System: c.data.describe(c.rules, c.draw, k, n), Wanted: k.Wanted, Mat: k.Mat, Group: k.Group,
 			Known: c.rules.group(k.Name) >= 0, Team: k.Deleted&Team != 0, Event: k.Deleted&TeamEvent != 0,
-			Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index], Color: k.shade()}
+			Table: map[bool]int32{true: k.Table}[k.Wanted == wantCustom], Short: k.System != 0 && k.Count < n, Paper: c.prints[k.Index], Color: k.shade()}
 		switch {
 		case k.Deleted&poolTie != 0 || c.tie(k):
 			r.Is = "tie"

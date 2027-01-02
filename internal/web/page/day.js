@@ -342,7 +342,7 @@ export async function drawByHand(index, edit) {
   const paint = () => {
     list.replaceChildren(...d.people.map((p, i) => button(p.text, p.placed || p.cut ? "off" : i + 1 === d.chosen ? "cur" : "", () => step("who", i + 1))));
     const n = d.places.length;
-    places.replaceChildren(...d.places.map((w, i) => button(`${d.numbers[i]}. ${who(w)}`, [n >= 8 && Math.floor(4 * i / n) % 2 ? "g" : "", i % 2 ? "e2" : "", i % 4 === 3 ? "e4" : "", i % 8 === 7 ? "e8" : ""].filter(Boolean).join(" "), () => step("place", i + 1))));
+    places.replaceChildren(...d.places.map((w, i) => button(`${d.numbers[i]}. ${who(w)}`, d.shades ? [d.shades[i] ? "g" : ""].join("") : [n >= 8 && Math.floor(4 * i / n) % 2 ? "g" : "", i % 2 ? "e2" : "", i % 4 === 3 ? "e4" : "", i % 8 === 7 ? "e8" : ""].filter(Boolean).join(" "), () => step("place", i + 1))));
   };
   let last = Promise.resolve();
   const send = async (what, at = 0) => { // one at a time, in the order they were pressed

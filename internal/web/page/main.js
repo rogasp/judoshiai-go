@@ -450,16 +450,20 @@ async function addTeams(c) {
 const closing = (then) => { $("box").addEventListener("close", () => setTimeout(then, 0), { once: true }); };
 const classes = (c) => props.edit(c, c.event ? () => addTeams(c) : null);
 
+// A system as it is in a list to choose from: its number, and which one it is among one's own.
+const choice = (s) => `${s.n} ${s.table ?? 0}`;
+
 function editCategory(c, teams = "") {
   if (c?.team) return editTeam(c);
-  const name = input(c?.name ?? ""), system = select(list.systems.map((s) => [s.n, _(s.name)]), c?.wanted ?? 0), group = input(c?.group ?? 0, { inputMode: "numeric" });
+  const name = input(c?.name ?? ""), system = select(list.systems.map((s) => [choice(s), common.system(s)]), choice({ n: c?.wanted ?? 0, table: c?.table })), group = input(c?.group ?? 0, { inputMode: "numeric" });
   const on = select([[0, "?"], ...Array.from({ length: list.mats }, (_x, i) => [i + 1, `T ${clubs.mat(i + 1)}`])], c?.mat ?? 0);
   const members = c?.event ? Object.assign(check(false), { disabled: list.people.filter((p) => p.cat === c.name).length < 2 }) : null;
   if (c && drawn(c)) system.disabled = true;
+  const was = system.value;
   dialog(_("Category"), [form(["Category:", name], ["System:", system], ["Tatami:", on], ["Group:", group], ...(members ? [["Create default members:", members]] : []))], async () => {
     const body = { index: c?.i ?? 0, ...(teams ? { teams } : {}) };
     if (!c || name.value.trim() !== c.name) body.name = name.value;
-    if (whole(system) !== (c?.wanted ?? 0)) body.wanted = whole(system);
+    if (system.value !== was && system.value) [body.wanted, body.table] = system.value.split(" ").map(Number);
     if (whole(on) !== (c?.mat ?? 0)) body.mat = whole(on);
     if (whole(group) !== (c?.group ?? 0)) body.group = whole(group);
     if (c && body.name && open.has(c.name)) open.add(name.value.trim());
@@ -673,7 +677,7 @@ const rowMenu = (c, before) => [
   [dots("Move Matches"), () => day.moveRounds(c.i)], null, not("Random Weigh-In..."), null, ...(c.i ? [[dots("Color"), () => props.paint(chosenRows(c))]] : [not("Color...")]),
 ];
 setMenus({
-  tournament: () => [item("New Tournament", here(newFile)), item("Open Tournament", here(openFile)), ...several.menu().map((i) => i && [dots(i[0]), i[1]]), item("Properties", need(properties)), item("Tournament Backup", need(safety.backup)), item("Validate Database", need(safety.check)), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", here(need(quit)))],
+  tournament: () => [item("New Tournament", here(newFile)), item("Open Tournament", here(openFile)), ...several.menu().map((i) => i && [dots(i[0]), i[1]]), item("Properties", need(properties)), item("Tournament Backup", need(safety.backup)), item("Validate Database", need(safety.check)), item("Load Custom Systems", need(imports.systems)), null, not("SQL Dialog"), null, item("Quit", here(need(quit)))],
   competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, item("Select From Another Shiai", need(imports.choose)), item("Add From a Text File", need(imports.textFile)), item("Add All From Another Shiai", need(imports.all)), item("Update Weights From Another Shiai", need(imports.weights)), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
