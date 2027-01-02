@@ -194,6 +194,9 @@ func (c *Contest) Online(r OnlineRules) Online {
 		shown[k.Index] = true
 		o := onlineContent{Class: k.Index, Name: short(k.Name), Mat: min(max(k.Mat, 0), mostOnMat), Group: k.Group, System: k.System, Table: k.Table,
 			Count: k.Count, ChildAge: r.ChildAge, Athletes: []onlinePerson{}, Matches: []onlineMatch{}, Places: p.placesOnline(k)}
+		if k.System == systemCustom { // the number of the system is of no use where the system is not
+			o.Table = 0
+		}
 		own := fights[k.Index]
 		slices.SortFunc(own, func(a, b fight) int { return cmp.Compare(a.number, b.number) })
 		who := slices.Clone(entered[k.Name])

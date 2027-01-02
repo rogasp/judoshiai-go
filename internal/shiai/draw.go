@@ -393,7 +393,7 @@ func (k *desk) drawn(c Category, dice func(int) int) bool {
 	list := k.members(c.Name)
 	n := int32(len(list)) //nolint:gosec // at most the numbers there are
 	c = k.as(c, n)
-	if !c.ours() || c.written != nil && int(n) > c.written.max { // deviation D-206: such a default is for anybody
+	if !c.ours() || c.written != nil && int(n) > c.written.max { // a default may be for anybody: then it is left, as in JudoShiai
 		return false
 	}
 	k.made(c, drawPlaces(list, k.options(c), dice))

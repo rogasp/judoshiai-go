@@ -78,7 +78,13 @@ func TestOwnDaysAsRecorded(t *testing.T) {
 			t.Parallel()
 			var day teamDay
 			unpacked(t, "custom/"+name, &day)
-			c := day.open(t)
+			path := filepath.Join(t.TempDir(), "own.shi")
+			ok(t, os.WriteFile(path, day.File, 0o600))
+			file, err := OpenFile(path)
+			ok(t, err)
+			c, err := open("own.shi", file, drawSwedish, func() {}, func(int, int32, string) {})
+			ok(t, err)
+			t.Cleanup(func() { _ = c.close() })
 			c.faults = true
 			told, boards := map[int32]wire.NextMatch{}, map[int32][]wire.Match{}
 			c.tell = func(m wire.Message) {
@@ -89,7 +95,9 @@ func TestOwnDaysAsRecorded(t *testing.T) {
 					boards[m.Matches[0].Tatami] = m.Matches
 				}
 			}
-			start := c.now()
+			start := time.Unix(1798700000, 0)
+			c.now = func() time.Time { return start }
+			ok(t, c.start())
 			ok(t, c.reorder())
 			db := map[int][]int32{}
 			for at, r := range day.Steps {
@@ -131,6 +139,9 @@ func TestOwnDaysAsRecorded(t *testing.T) {
 						t.Fatalf("step %d, mat %d:\n got %s\nwant %s", at, mat, got, want)
 					}
 				}
+				if at == 0 { // a file that was just drawn: JudoShiai had gone through some of the mats once, and others twice
+					continue
+				}
 				for mat, w := range r.Boards {
 					for i, m := range boards[mat] {
 						if x, y := c.last[c.book().who(m.Blue)], c.last[c.book().who(m.White)]; m.Rest > 0 && max(x-y, y-x) < 2 && w[i][6]&0x1b != 0 {
@@ -144,5 +155,47 @@ func TestOwnDaysAsRecorded(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Who comes where: on the sheets of JudoShiai the loser of the best of three stands both as third and as fourth, and on
+// its web pages nobody does.
+func TestOwnPlaces(t *testing.T) {
+	var day teamDay
+	unpacked(t, "custom/day-e1", &day)
+	c := day.open(t)
+	for _, r := range day.Steps {
+		if s := r.Sent; s != nil {
+			ok(t, c.Result(Ended{Category: s.Cat, Number: s.Match, Seconds: s.Sec, BlueScore: s.Blue, WhiteScore: s.White}))
+		}
+	}
+	k := *c.category("U13F-44")
+	ends := func() (who []int32) {
+		for _, e := range c.book().ownNow(k, c.data.fights).ends() {
+			who = append(who, e.Who)
+		}
+		return
+	}
+	if who := ends(); !slices.Equal(who, []int32{55, 51, 54, 53, 52, 56}) {
+		t.Error(who)
+	}
+	if list := c.book().results(k); len(list) != 6 || list[3] != (SheetEnd{4, 53}) || list[4] != (SheetEnd{5, 52}) || list[5] != (SheetEnd{5, 56}) {
+		t.Error(list)
+	}
+	files, err := c.Site(Site{Statistics: true}, Look{})
+	ok(t, err)
+	for _, f := range files {
+		if f.Name == "medals.json" {
+			if b, err := f.Make(); err != nil || !strings.Contains(string(b), `"p1":1`) {
+				t.Error(string(b), err)
+			}
+		}
+	}
+	c.faults = true
+	if who := ends(); !slices.Equal(who, []int32{55, 51, 53, 53, 52, 56}) { // as the picture of the sheet has it
+		t.Error(who)
+	}
+	if list := c.book().results(k); list != nil {
+		t.Error(list)
 	}
 }

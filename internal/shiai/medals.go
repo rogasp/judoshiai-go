@@ -24,8 +24,8 @@ func (b book) results(k Category) []SheetEnd {
 	p := b.ranked(k)
 	if p == nil {
 		list, _ := b.medals(k, b.fights)
-		if k.written != nil {
-			return list
+		if k.written != nil && b.faults {
+			return nil // deviation D-206: who won is only on the sheet
 		}
 		return known(list)
 	}
