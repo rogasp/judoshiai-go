@@ -46,9 +46,10 @@ func (p *pc) start() {
 	if p.main, err = shiai.NewHost(ctx, filepath.Join(p.dir, "competitions"), func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }); err != nil {
 		p.t.Fatal(err)
 	}
-	p.main.Extra = func() shiai.Extras { return p.host.Settings().Main.Extra }
-	p.main.Still = func() bool { return p.host.Settings().Main.Still }
-	p.main.Format = func() shiai.Format { return p.host.Settings().Main.Format }
+	host := p.host // the one of this start: something from before may still be asking the other
+	p.main.Extra = func() shiai.Extras { return host.Settings().Main.Extra }
+	p.main.Still = func() bool { return host.Settings().Main.Still }
+	p.main.Format = func() shiai.Format { return host.Settings().Main.Format }
 	p.main.ClubFile = filepath.Join(p.dir, "clubs.txt")
 	p.main.Rewrite()
 	l, err := net.Listen("tcp", p.at)
@@ -63,7 +64,7 @@ func (p *pc) start() {
 	p.main.Before = k.Before
 	p.main.Opened = func(file string, system int) {
 		k.Opened(file)
-		_ = p.host.Change(func(s *weigh.Settings) error {
+		_ = host.Change(func(s *weigh.Settings) error {
 			s.Main.File = file
 			if file != "" {
 				s.Main.System = &system
@@ -173,6 +174,13 @@ func TestWorkOnTwoComputers(t *testing.T) {
 	two.ask(200, "POST", "/main/person", `{"index":10,"weight":"41"}`)
 	if p := one.ask(200, "GET", "/main/list", ""); !strings.Contains(p, `"club":"One"`) || !strings.Contains(p, `"weight":41000`) {
 		t.Error(p)
+	}
+	two.ask(200, "POST", "/main/category", `{"name":"Lagcupen","teams":"event"}`) // a category with teams is made at the main computer
+	if text := two.ask(422, "POST", "/main/team", `{"cat":1,"name":"Norrby"}`); !strings.Contains(text, "No such category") {
+		t.Error(text)
+	}
+	if l := one.ask(200, "GET", "/main/list", ""); !strings.Contains(l, `"event":true`) {
+		t.Error("no category with teams", l)
 	}
 	two.ask(200, "POST", "/main/draw", `{}`)
 	if d := one.ask(200, "GET", "/main/day", ""); !strings.Contains(d, `"n":1`) {

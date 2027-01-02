@@ -52,6 +52,10 @@ const ours = { sv: {
   "Competitor exists": "Tävlande fanns redan", "The draw has someone who is not in the category": "Lottningen har någon som inte finns i klassen",
   // the results on the web (deviation D-79)
   // the properties
+  // teams
+  "New": "Ny", "is added": "har lagts till", "Change competitor": "Byt tävlande", "There are no weight classes": "Det finns inga viktklasser", "A category with teams cannot be copied": "En lagklass kan inte kopieras",
+  "Draw was done from categories": "Lottat bland klasserna", "Drawn category:": "Lottad klass:", "Easier teams": "Enklare lag",
+  "The window for a new team is emptied after every team. When somebody is changed in a match, those in the same team come first.": "Fönstret för nya lag töms efter varje lag. När någon byts i en match visas lagets egna tävlande först.",
   "Explain the rules": "Förklara reglerna", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program.": "I tävlingens egenskaper finns ett frågetecken vid reglerna 2017, 2018 och 2025. Det berättar vad de innebär i programmet.",
   "There is no yuko.": "Yuko finns inte.", "There is yuko.": "Yuko finns.", "Two waza-ari make an ippon.": "Två waza-ari blir ippon.", "Two waza-ari do not make an ippon.": "Två waza-ari blir inte ippon.",
   "A hold: waza-ari after 10 seconds, ippon after 20.": "Fasthållning: waza-ari efter 10 sekunder, ippon efter 20.", "A hold: waza-ari after 10 seconds, ippon after 20. It ends at waza-ari for the one who already has one.": "Fasthållning: waza-ari efter 10 sekunder, ippon efter 20. Den avslutas vid waza-ari för den som redan har en.",
@@ -227,7 +231,7 @@ const ours = { sv: {
   "Search name, category, club, screen": "Sök namn, kategori, klubb, skärm", "All programs": "Alla program", "All mats": "Alla mattor", "All events": "Alla händelser", "Show all": "Visa alla", "Source": "Källa",
   "Change": "Ändring", "changes": "ändringar", "Show more": "Visa fler", "The computer in the hall": "Datorn i hallen", "Main program": "Huvudprogrammet", "Scale": "Våg", "Clock": "Klocka", "Judogi control": "Dräktkontroll",
   "Another program": "Ett annat program", "Result": "Resultat", "Order": "Ordning", "Judogi": "Dräkt", "Settings": "Inställning", "Error": "Fel", "on": "på", "off": "av", "opened": "öppnad", "closed": "stängd", "new": "ny",
-  "added": "tillagd", "deleted for good": "raderade för alltid", "drawn again": "lottad igen", "the drawing was removed": "lottningen borttagen", "points": "resultat", "delayed": "försenad",
+  "another competitor": "annan tävlande", "added": "tillagd", "deleted for good": "raderade för alltid", "drawn again": "lottad igen", "the drawing was removed": "lottningen borttagen", "points": "resultat", "delayed": "försenad",
   "no longer delayed": "inte längre försenad", "matches moved to another tatami": "matcher flyttade till ett annat matchområde", "the order of matches": "matchernas ordning, antal flyttade", "Hide name": "Dölj namn",
   "Coach Id": "Tränar-id", "System": "System", "Control": "Kontroll", "Result not saved": "Resultatet är inte sparat", "Colors": "Färger", "CatOpts": "Val för kategorier", "brought back": "återställd",
   // several main programs, deviations D-151 to D-154

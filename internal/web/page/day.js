@@ -19,6 +19,8 @@ const full = (p) => `${p.first} ${p.last}`;
 const div = (className, ...inside) => make("div", { className }, ...inside);
 const span = (text, className = "") => make("span", { className, textContent: text });
 const cell = (text, className = "") => make("td", { className, textContent: text });
+// What a match is called on its card. Between teams it is the match of theirs and the weight class.
+const title = (m) => [...day.mats.flatMap((t) => t.next), ...day.delayed].find((o) => o.cat === m.cat && o.n === m.n)?.title ?? `${category(m.cat)?.name ?? "?"} #${m.n}`;
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const rounds = (r) => {
   const half = r & 0x1000 ? " 1" : r & 0x2000 ? " 2" : "", kind = ["", "Round Robin", "Repechage", "Semifinal", "Bronze", "Silver medal match", "Final"][(r >> 8) & 15];
@@ -39,7 +41,7 @@ export function news(d, list) {
   // deviation D-49
   for (const c of day.cats) if (c.tie && tied.has(c.i) && !tied.get(c.i)) says.push([c.name, _("Three-way tie detected!"), ...(c.tie.startsWith("Tie") ? [_(c.tie)] : [])]);
   const old = told < 0; // said before this page was opened
-  for (const t of day.told) if (t.n > told) { if (!old) says.push(["", t.t.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`)]); told = t.n; }
+  for (const t of day.told) if (t.n > told) { if (!old) says.push(["", ...t.t.split("|").map((line) => line.replace(/^(Draw was done from categories|Drawn category:)/, (w) => _(w))).map((line) => line.replace(/^Match /, `${_("Match")} `).replace(/ (canceled|changed)!$/, (_all, w) => ` ${_(w)}!`))]); told = t.n; }
   told = Math.max(told, 0);
   sayNext();
   tied = new Map(day.cats.map((c) => [c.i, c.tie]));
@@ -114,7 +116,7 @@ function coming(m, t) {
 }
 const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg>';
 export function sheets() {
-  const c = category(sheet);
+  const c = category(sheet) ?? main.categories().filter((k) => k.team && k.i === sheet).map((k) => ({ ...k, pages: 1, matches: [] }))[0]; // a team has no matches of its own
   const list = main.categories().filter((k) => k.i).map((k) => make("button", { type: "button", textContent: k.name, aria: { "aria-pressed": String(k.i === sheet) }, onclick: () => { turnTo(k.i); main.draw(); } }));
   const next = div("nxt", ...day.mats.map((m, i) => coming(m, i + 1)));
   const paper = c?.pages ? pages(c) : div("sh none", ...(c && c.matches.length ? [make("p", { textContent: _("Not built yet.") })] : []));
@@ -132,12 +134,13 @@ export function categories() {
     const share = part.all ? 100 * part.done / part.all : 0, rest = !c.all.all ? "#fff" : !part.done ? pale ? "#ffff80" : "#ff0" : pale ? "#ffbf80" : "#ffa600";
     const e = div("cb", span(c.name + (pale ? ` (T${named(c.mat)})` : "")));
     e.style.background = `linear-gradient(to ${document.dir === "rtl" ? "left" : "right"},${pale ? "#80ff80" : "#0f0"} ${share}%,${rest} ${share}%)`;
+    const times = c.times || 1;
     e.style.setProperty("--n", part.left * c.seconds / 30);
     Object.assign(e.dataset, { box: c.i, group: c.group, moved: pale ? 1 : "" });
     if (c.going && !pale) { e.insertAdjacentHTML("beforeend", ANCHOR); e.title = _("The category is on now and cannot be moved"); }
     on[mat].boxes.push(e);
-    on[mat].left += part.left;
-    on[mat].seconds += part.left * c.seconds;
+    on[mat].left += part.left * times;
+    on[mat].seconds += part.left * c.seconds * times;
   };
   for (const g of [...new Set(day.cats.map((c) => c.group))].sort((a, b) => a - b)) for (let t = 0; t <= n; t++) {
     const here = day.cats.filter((c) => c.group === g && c.mat === t);
@@ -205,7 +208,7 @@ function grab(e) {
 function lift(e) {
   const b = e.target.closest("[data-match]");
   if (!b || e.pointerType !== "mouse" || e.button) return;
-  const m = { cat: +b.dataset.match, n: +b.dataset.n }, name = `${category(m.cat)?.name}:${m.n}`;
+  const m = { cat: +b.dataset.match, n: +b.dataset.n }, name = title(m).replace(" #", ":");
   drag(e, m, (at, y) => {
     for (const o of document.querySelectorAll(".to-a,.to-b")) o.classList.remove("to-a", "to-b");
     b.classList.add("lift");
@@ -267,20 +270,42 @@ function setScore(c, m, i) {
   const v = m.raw[i], f = { ippon: number("I", v >> 16 & 15, 1), wazaari: number("W", v >> 12 & 15, c.yuko ? 2 : 9), yuko: number("Y", c.yuko ? v >> 8 & 15 : 0, c.yuko ? 9 : 0, !c.yuko), shido: number("S", v & 7, c.yuko ? 4 : 3) };
   const golden = make("input", { type: "checkbox", checked: !!(m.legend & 0x100) }), vote = make("input", { type: "checkbox" }), legend = main.select(LEGENDS.map((t, k) => [k, t]), m.legend & 255);
   const under = (text, e) => make("label", {}, text, e), row = (k) => under(k[0].toUpperCase(), f[k].box);
-  main.dialog(_("Set score"), [make("p", { textContent: `${c.name} #${m.n}: ${matchName(m.who[i])} (${side(i)})` }),
+  main.dialog(_("Set score"), [make("p", { textContent: `${c.name} #${m.label}: ${matchName(m.who[i])} (${side(i)})` }),
     div("score", row("ippon"), row("wazaari"), row("yuko"), span("/"), row("shido"), under("GS", golden), under("Hantei", vote), under(_("Legend"), legend))], async () => {
     const score = { ...Object.fromEntries(Object.entries(f).map(([k, n]) => [k, n.value()])), golden: golden.checked, vote: vote.checked, legend: +legend.value };
-    const r = await main.ask("score", { cat: c.i, n: m.n, blue: !i, score });
+    const r = await main.ask("score", { cat: m.cat, n: m.n, blue: !i, score });
     return r.ok ? "" : main.tell(r.error);
   }, ["Clear", async () => {
-    const r = await main.ask("score", { cat: c.i, n: m.n, clear: true });
+    const r = await main.ask("score", { cat: m.cat, n: m.n, clear: true });
     if (r.ok) $("box").close(); else $("box-note").textContent = main.tell(r.error);
-  }]);
+  }], ...(part(m) ? [["Hikiwake", async () => {
+    const r = await main.ask("score", { cat: m.cat, n: m.n, blue: !i, score: { ippon: f.ippon.value(), wazaari: f.wazaari.value(), yuko: f.yuko.value(), shido: f.shido.value(), golden: golden.checked, legend: +legend.value, draw: true } });
+    if (r.ok) $("box").close(); else $("box-note").textContent = main.tell(r.error);
+  }]] : []));
+}
+const part = (m) => m.cat > 0xffff; // a weight class in a match between teams
+// Somebody else in a weight class: anybody in the competition, as in JudoShiai.
+function instead(c, m, i) {
+  const q = main.input("", { placeholder: _("Last Name"), aria: { "aria-label": _("Last Name") } }), hits = make("div", { className: "hits" });
+  const team = day.cats && main.extra().teams ? (people.get(m.teams?.[i])?.last ?? "").toUpperCase() : ""; // deviation D-195
+  const all = [...people.values()].sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)), own = team ? all.filter((p) => p.club.toUpperCase() === team) : [];
+  const look = () => {
+    const t = q.value.trim().toLowerCase(), fits = (p) => p.last.toLowerCase().startsWith(t), found = !t ? own.slice(0, 15) : [...own.filter(fits), ...all.filter((p) => fits(p) && !own.includes(p))].slice(0, 8);
+    hits.replaceChildren(...Array.from({ length: Math.max(8, found.length) }, (_x, k) => { const p = found[k]; return p
+      ? make("button", { type: "button", textContent: `${p.last}, ${p.first}, ${p.club}${p.country ? `/${p.country}` : ""}, ${p.cat}`, onclick: async () => {
+        const r = await main.ask("instead", { cat: m.cat, n: m.n, blue: !i, who: p.i });
+        if (r.ok) $("box").close(); else $("box-note").textContent = main.tell(r.error);
+      } }) : make("button", { type: "button", disabled: true, textContent: " " }); }));
+  };
+  q.oninput = look;
+  look();
+  main.dialog(_("Search"), [make("p", { textContent: `${c.name} #${m.label}: ${matchName(m.who[i])} (${side(i)})` }), q, hits]);
+  q.focus();
 }
 function setTime(c, m) {
   const min = number(_("Min"), Math.floor(m.seconds / 60), 99), sec = number(_("Sec"), m.seconds % 60, 59);
-  main.dialog(_("Set time"), [make("p", { textContent: `${c.name} #${m.n}` }), div("score", make("label", {}, _("Min"), min.box), make("label", {}, _("Sec"), sec.box))], async () => {
-    const r = await main.ask("time", { cat: c.i, n: m.n, seconds: min.value() * 60 + sec.value() });
+  main.dialog(_("Set time"), [make("p", { textContent: `${c.name} #${m.label}` }), div("score", make("label", {}, _("Min"), min.box), make("label", {}, _("Sec"), sec.box))], async () => {
+    const r = await main.ask("time", { cat: m.cat, n: m.n, seconds: min.value() * 60 + sec.value() });
     return r.ok ? "" : main.tell(r.error);
   });
 }
@@ -367,7 +392,7 @@ export function matches() {
     const c = category(m.cat), round = rounds(m.round), own = named(c?.mat ?? 0), name = t ? m.mat ? `T${own}${round ? `:${round}` : ""}` : round : round ? `T${m.mat ? named(m.mat) : own}:${round}` : `T${own}`;
     const at = t && k === 0 && settings.main?.rest ? day.mats[t - 1] : null, // deviation D-61
        wait = at ? at.until - now() : 0;
-    const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(`${c?.name ?? "?"} #${m.n}`)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
+    const e = div(`mb${m.ordered ? " set" : m.mat ? " here" : ""}${t ? "" : " late"}`, div("h", span(m.title)), wait > 0 ? div("h rest", span(at.blue ? `<= ${clock(wait)} ==` : `== ${clock(wait)} =>`)) : div("h", span(name)));
     e.append(person(m, 0), person(m, 1));
     const all = main.colours();
     if (all) {
@@ -411,9 +436,9 @@ export function mat(t) {
       rows.push(small.matches ? make("div", { className: "t in", onclick: () => flip(id) }, tri(id), span(c.name), span(system)) : row(id, make("td", { className: "end" }, tri(id)), make("td", {}, make("b", { textContent: c.name })), cell(""), make("td", { colSpan: 8, textContent: system })));
       if (open.has(id)) for (const m of c.matches) {
         const colour = m.done ? "gn" : m.mat ? "yw" : "", said = comment(m);
-        const e = small.matches ? div(colour, span(m.n), make("span", {}, name(m.who[0]), make("br"), name(m.who[1])), make("span", { className: "end" }, m.score[0], make("br"), m.score[1]), ...(said || m.seconds ? [make("em", { textContent: [said, m.seconds ? clock(m.seconds) : ""].filter(Boolean).join(" ") })] : []))
-          : make("tr", {}, cell(""), cell(""), cell(m.n, "m"), make("td", {}, name(m.who[0])), ...[[0, m.score[0]], [0, m.points[0]], [1, m.points[1]], [1, m.score[1]]].map(([i, v]) => sets(cell(v, "m"), i)), make("td", {}, name(m.who[1])), sets(cell(clock(m.seconds)), 2), cell(said, colour));
-        Object.assign(e.dataset, { row: m.n, in: c.i });
+        const e = small.matches ? div(colour, span(m.label), make("span", {}, name(m.who[0]), make("br"), name(m.who[1])), make("span", { className: "end" }, m.score[0], make("br"), m.score[1]), ...(said || m.seconds ? [make("em", { textContent: [said, m.seconds ? clock(m.seconds) : ""].filter(Boolean).join(" ") })] : []))
+          : make("tr", {}, cell(""), cell(""), cell(m.label, "m"), sets(make("td", {}, name(m.who[0])), 3), ...[[0, m.score[0]], [0, m.points[0]], [1, m.points[1]], [1, m.score[1]]].map(([i, v]) => sets(cell(v, "m"), i)), sets(make("td", {}, name(m.who[1])), 4), sets(cell(clock(m.seconds)), 2), cell(said, colour));
+        Object.assign(e.dataset, { row: m.n, in: m.cat, ...(part(m) ? { long: "" } : {}) });
         rows.push(e);
       }
     }
@@ -436,16 +461,17 @@ export function menuAt(e, finger) {
   } else if (tab === "Matches" && at("match")) {
     const c = category(+at("match")), m = { cat: +at("match"), n: +at("n") }, col = +at("col"), mat = col || day.delayed.find((o) => o.cat === m.cat && o.n === m.n)?.mat || c?.mat;
     const freeze = (text, what) => item(text, () => does("freeze", { what, mat, ...m }));
-    items = [...(finger ? [[`${_("Move to")}...`, () => moveTo({ ...m, col }, `${c?.name} #${m.n}`)], null] : []), ...comments(m, "Remove delay", false), null, freeze("Freeze match order", "freeze"), freeze("Unfreeze exported", "exported"), freeze("Unfreeze imported", "imported"), freeze("Unfreeze this", "this"),
+    items = [...(finger ? [[`${_("Move to")}...`, () => moveTo({ ...m, col }, title(m))], null] : []), ...comments(m, "Remove delay", false), null, freeze("Freeze match order", "freeze"), freeze("Unfreeze exported", "exported"), freeze("Unfreeze imported", "imported"), freeze("Unfreeze this", "this"),
       ...(c ? [item("Show Sheet", () => showSheet(c.i))] : [])];
   } else if (tab.startsWith("Tatami") && at("row")) {
-    const c = category(+at("in")), m = c?.matches.find((o) => o.n === +at("row")), what = at("sets");
+    const c = category(+at("in")), m = c?.matches.find((o) => o.cat === +at("in") && o.n === +at("row")), what = at("sets");
     if (!m) return false;
-    if (!finger && what) { if (what === "2") setTime(c, m); else setScore(c, m, +what); return true; }
+    if (!finger && part(m) && what > 2) { instead(c, m, what - 3); return true; }
+    if (!finger && what && what < 3) { if (what === "2") setTime(c, m); else setScore(c, m, +what); return true; }
     // deviation D-57: the columns are too small for a finger
     const bye = m.who.includes(1); // then there is nothing to say about when it is fought
     if (bye && !finger) return false;
-    items = [...(finger ? [...[0, 1].map((i) => [`${_("Set score")}: ${side(i)}`, () => setScore(c, m, i)]), item("Set time", () => setTime(c, m))] : []), ...(finger && !bye ? [null] : []), ...(bye ? [] : comments({ cat: c.i, n: m.n }, "Remove comment", true))];
+    items = [...(finger ? [...[0, 1].map((i) => [`${_("Set score")}: ${side(i)}`, () => setScore(c, m, i)]), item("Set time", () => setTime(c, m)), ...(part(m) ? [0, 1].map((i) => [`${_("Change competitor")}: ${side(i)}`, () => instead(c, m, i)]) : [])] : []), ...(finger && !bye ? [null] : []), ...(bye ? [] : comments({ cat: m.cat, n: m.n }, "Remove comment", true))];
   } else if (tab.startsWith("Tatami")) {
     const t = +tab.slice(7), here = day.cats.filter((c) => c.mat === t);
     items = [item("Expand All", () => { for (const c of here) { open.add(`${t}g${c.group}`); open.add(`c${c.i}`); } main.draw(); }), item("Collapse All", () => { for (const c of here) { open.delete(`${t}g${c.group}`); open.delete(`c${c.i}`); } main.draw(); })];

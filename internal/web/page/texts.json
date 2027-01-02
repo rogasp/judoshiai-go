@@ -4,6 +4,9 @@
   "own": "Suomi",
   "flag": "finland",
   "texts": {
+   "Team": "Joukkue",
+   "Team:": "Joukkue:",
+   "Create default members:": "Luo oletuskilpailijat",
    "With weights": "Painojen kanssa",
    "Weighed only": "Vain punnitut",
    "Clean up duplicates and update reg. categories": "Korjaa ilm. sarjat iänmukaisiksi ja \nota kilpailija vain kerran",
@@ -496,6 +499,9 @@
   "own": "Svensk",
   "flag": "sweden",
   "texts": {
+   "Team": "Lag",
+   "Team:": "Lag:",
+   "Create default members:": "Skapa standardmedlemmar:",
    "With weights": "Med vikter",
    "Weighed only": "Endast vägda",
    "Clean up duplicates and update reg. categories": "Städa upp dubbletter och uppdatera reg. kategorierna",
@@ -650,6 +656,8 @@
    "Bar Code Search": "Sök på streckkod",
    "Print Accreditation Cards": "Skriv ut ackrediteringskort",
    "New Category": "Ny kategori",
+   "New Team Category": "Ny lagklass",
+   "New Team": "Nytt lag",
    "Remove Empty": "Ta bort tomma",
    "Create Categories": "Skapa kategorier",
    "Print All": "Skriv ut alla",
@@ -2317,6 +2325,9 @@
   "own": "Norsk",
   "flag": "norway",
   "texts": {
+   "Team": "Lag",
+   "Team:": "Lag:",
+   "Create default members:": "Opprett standardmedlemmer:",
    "With weights": "Med vekter",
    "Weighed only": "Kun innveid",
    "Clean up duplicates and update reg. categories": "Rydd opp duplikater og oppdater reg. kategorier",
@@ -3144,6 +3155,9 @@
   "own": "Slovenčina",
   "flag": "slovakia",
   "texts": {
+   "Team": "Tatami",
+   "Team:": "Družstvo:",
+   "Create default members:": "Vytvoriť základných členov",
    "With weights": "S váhami",
    "Weighed only": "Len Zvážený",
    "Clean up duplicates and update reg. categories": "Odstráň duplikáty a aktualizuj reg. kategórie",
@@ -3647,6 +3661,7 @@
   "own": "Nederlands",
   "flag": "netherlands",
   "texts": {
+   "Create default members:": "Maak standaard leden:",
    "With weights": "Met gewichten",
    "Weighed only": "Alleen gewogen",
    "Clean up duplicates and update reg. categories": "Duplicaten wissen en reg. categorieën bijwerken",
@@ -4425,6 +4440,9 @@
   "own": "Deutsch",
   "flag": "germany",
   "texts": {
+   "Team": "Mannschaft",
+   "Team:": "Mannschaft:",
+   "Create default members:": "Erstelle Standard-Besetzung:",
    "With weights": "Mit Gewicht",
    "Weighed only": "nur Gewogene",
    "Clean up duplicates and update reg. categories": "Doppelte löschen und Klassen aktualisieren",
@@ -4891,6 +4909,9 @@
   "own": "Dansk",
   "flag": "denmark",
   "texts": {
+   "Team": "Hold",
+   "Team:": "Hold:",
+   "Create default members:": "Opret standardmedlemmer:",
    "With weights": "Med vægte",
    "Weighed only": "Kun indvejede",
    "Clean up duplicates and update reg. categories": "Rens for dupletter og opdater reg. kategorier",
@@ -5299,6 +5320,9 @@
   "own": "עברית",
   "flag": "israel",
   "texts": {
+   "Team": "קבוצה",
+   "Team:": "קבוצה:",
+   "Create default members:": "צור חברים ברירת מחדל:",
    "With weights": "עם משקלים",
    "Weighed only": " שקולים בלבד",
    "Clean up duplicates and update reg. categories": "הסר כפילויות ועדכן קטגוריות רגילות",
@@ -5720,6 +5744,8 @@
   "own": "Français",
   "flag": "france",
   "texts": {
+   "Team:": "Équipe:",
+   "Create default members:": "Créer des membres par défaut:",
    "With weights": "Avec des poids",
    "Weighed only": "Pesés seulement",
    "Clean up duplicates and update reg. categories": "Nettoyer les doublons et mise à jour des catégories enregistrées",
@@ -6187,6 +6213,8 @@
   "own": "فارسی",
   "flag": "iran",
   "texts": {
+   "Team": "تیم",
+   "Team:": "تیم",
    "With weights": "با اوزان",
    "Weighed only": "فقط دارای وزن",
    "Clean up duplicates and update reg. categories": "پاک کردن تکراری ها و به روزرسانی رده های وزنی",
@@ -6624,6 +6652,9 @@
   "own": "Français",
   "flag": "quebec",
   "texts": {
+   "Team": "Équipe",
+   "Team:": "Équipe:",
+   "Create default members:": "Créer des membres par défaut:",
    "With weights": "Avec des poids",
    "Weighed only": "Pesait seulement",
    "Clean up duplicates and update reg. categories": "Nettoyer les doublons et mise à jour les catégories enregistrées",

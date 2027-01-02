@@ -127,7 +127,11 @@ func again(c *Contest, cmd string) error {
 			return c.ClearScore(n[0], n[1])
 		}
 		s := n[2]
-		return c.SetScore(n[0], n[1], n[3] != 0, Score{s >> 16 & 15, s >> 12 & 15, s >> 8 & 15, s & 7, s>>20 != 0, n[4] != 0, n[5]})
+		return c.SetScore(n[0], n[1], n[3] != 0, Score{s >> 16 & 15, s >> 12 & 15, s >> 8 & 15, s & 7, s>>20 != 0, n[4] != 0, false, n[5]})
+	case "hiki":
+		return c.SetScore(n[0], n[1], n[2] != 0, Score{Draw: true})
+	case "change":
+		return c.Instead(n[0], n[1], n[2] != 0, n[3])
 	case "time":
 		return c.SetTime(n[0], n[1], n[2])
 	case "round":

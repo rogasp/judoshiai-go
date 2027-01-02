@@ -8,8 +8,16 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ## 2027-01-02
 
+### Rättat
+
+- Systemet för en kategori kan inte ändras i dess fönster när den är lottad, som i JudoShiai. Ta bort lottningen först.
+- *Bladen* visar rubriken för en kategori som inte är lottad, som i JudoShiai. Det var tomt.
+
 ### Nytt
 
+- **Ny lagklass och Nytt lag** i menyn *Kategorier*. Du väljer viktklasser och lägger sedan till ett lag i taget.
+- **Byt tävlande** i en lagmatch: högerklicka på namnet, eller håll fingret på matchen. *Hikiwake* är en knapp i *Ställ poäng*.
+- **Lagtävlingar:** viktklasserna går en och en, och lagen får sitt resultat av dem. En extra match lottas när två lag står lika (D-176, D-177, D-178, D-179, D-180, D-181, D-182, D-183, D-184, D-185, D-186, D-187, D-188, D-189, D-190, D-191, D-192, D-193, D-194, D-196).
 - **Alla från en annan tävling** kan läggas till, med eller utan vikter, eller bara de som är vägda. Dubbletter kan städas bort samtidigt (D-166).
 - **Vikter från en annan tävling**, för den som väger in på en egen dator. Vikter som inte stämmer visas i en lista och ändras inte (D-167).
 - **Välj från en annan tävling:** en tävlande, eller en hel klass med lottning, matcher och resultat (D-168, D-172).
@@ -19,6 +27,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Extra
 
+- **Enklare lag:** fönstret för nya lag töms efter varje lag, och vid ett byte visas lagets egna tävlande först (D-195).
 - **Visa före import:** en lista över vilka som är nya, vilka som redan finns och vilka som heter som någon i en annan klubb, innan något sparas (D-175).
 
 ## 2027-01-01

@@ -84,80 +84,85 @@ func (c *Contest) Drop(category, number, mat int32, place int, after bool) error
 		if err != nil {
 			return err
 		}
-		was := k.matOf(*f)
 		if mat < 0 || mat > k.tatamis() || place < 1 || f.fought() || k.foreign(mat) {
 			return Problem{"The match cannot be moved there", ""}
 		}
-		q := k.order[mat]
-		first := place // so many stay before it
-		if !after {
-			first--
-		}
-		order := int32(1)
-		if mat != 0 {
-			for _, n := range q[:min(first, len(q))] {
-				order = max(order, n.order+1)
-			}
-			for i := range k.fights {
-				if o := &k.fights[i]; o.order >= order && o.mat == mat {
-					o.order++
-				}
-			}
-		} else {
-			order = 0
-		}
-		f.mat, f.order = mat, order
-
-		comment := int32(0)
-		switch {
-		case mat == 0:
-			comment = isWaiting
-		case first == 0:
-			comment = isNext
-		case first == 1:
-			comment = isPreparing
-		}
-		// Those that were the first ones on the mat change too.
-		set := func(at int, comment int32) {
-			if at >= len(q) {
-				return
-			}
-			if o := k.fight(q[at].category, q[at].number); o != nil {
-				if comment == isNext && (o.blue < realPerson || o.white < realPerson) {
-					comment = 0
-				}
-				o.comment = comment
-			}
-		}
-		at := slices.IndexFunc(q, func(n next) bool { return n.category == category && n.number == number })
-		switch {
-		case mat == 0:
-		case was == mat && at == 0:
-			set(1, isNext)
-			if comment != isPreparing {
-				set(2, isPreparing)
-			}
-		case was == mat && at == 1:
-			if comment == isNext {
-				set(0, isPreparing)
-			} else {
-				set(2, isPreparing)
-			}
-		default:
-			if comment == isNext || comment == isPreparing {
-				set(1, 0)
-			}
-			if comment == isNext {
-				set(0, isPreparing)
-			}
-		}
-		k.remark(f, comment)
-		k.update(0, was)
-		if mat != 0 && mat != was {
-			k.update(0, mat)
-		}
+		k.freeze(f, mat, place, after)
 		return nil
 	})
+}
+
+// freeze puts a match in a place on a mat, and works out the mats.
+func (k *desk) freeze(f *fight, mat int32, place int, after bool) {
+	was := k.matOf(*f)
+	q := k.order[mat]
+	first := place // so many stay before it
+	if !after {
+		first--
+	}
+	order := int32(1)
+	if mat != 0 {
+		for _, n := range q[:min(first, len(q))] {
+			order = max(order, n.order+1)
+		}
+		for i := range k.fights {
+			if o := &k.fights[i]; o.order >= order && o.mat == mat {
+				o.order++
+			}
+		}
+	} else {
+		order = 0
+	}
+	f.mat, f.order = mat, order
+
+	comment := int32(0)
+	switch {
+	case mat == 0:
+		comment = isWaiting
+	case first == 0:
+		comment = isNext
+	case first == 1:
+		comment = isPreparing
+	}
+	// Those that were the first ones on the mat change too.
+	set := func(at int, comment int32) {
+		if at >= len(q) {
+			return
+		}
+		if o := k.fight(q[at].category, q[at].number); o != nil {
+			if comment == isNext && (o.blue < realPerson || o.white < realPerson) {
+				comment = 0
+			}
+			o.comment = comment
+		}
+	}
+	at := slices.IndexFunc(q, func(n next) bool { return n.id() == f.id() })
+	switch {
+	case mat == 0:
+	case was == mat && at == 0:
+		set(1, isNext)
+		if comment != isPreparing {
+			set(2, isPreparing)
+		}
+	case was == mat && at == 1:
+		if comment == isNext {
+			set(0, isPreparing)
+		} else {
+			set(2, isPreparing)
+		}
+	default:
+		if comment == isNext || comment == isPreparing {
+			set(1, 0)
+		}
+		if comment == isNext {
+			set(0, isPreparing)
+		}
+	}
+	k.remark(f, comment)
+	k.update(0, was)
+	if mat != 0 && mat != was {
+		k.update(0, mat)
+	}
 }
 
 // How the order on a mat is frozen, or not any more.
@@ -242,8 +247,8 @@ func (c *Contest) MoveRounds(category int32, list []RoundTo) error {
 }
 
 func (k *desk) send(category, mat int32, which func(number int32) bool) {
-	for i := range k.fights {
-		if f := &k.fights[i]; f.category == category && f.order == 0 && which(f.number) {
+	for i := range k.fights { // the weight classes go with their teams
+		if f := &k.fights[i]; (f.category == category || f.event() == category && f.class() == 0) && f.order == 0 && which(f.bout()) {
 			f.mat, f.comment = mat, 0
 		}
 	}
@@ -254,7 +259,7 @@ func (k *desk) send(category, mat int32, which func(number int32) bool) {
 func (k *desk) numbered(category int32) {
 	last, most, mats := int32(0), int32(0), map[int32]bool{}
 	for _, f := range k.fights {
-		if f.category == category && f.fought() {
+		if f.part() == category && f.fought() {
 			last = max(last, f.number)
 		}
 		most = max(most, f.order)
@@ -263,7 +268,7 @@ func (k *desk) numbered(category int32) {
 		return
 	}
 	for _, f := range k.fights {
-		if f.category == category && f.number > last && f.mat != 0 && f.order == 0 {
+		if f.part() == category && f.number > last && f.mat != 0 && f.order == 0 {
 			mats[f.mat] = true
 		}
 	}
@@ -281,7 +286,7 @@ func (k *desk) numbered(category int32) {
 
 // decided is what follows from a result, or from taking it back.
 func (k *desk) decided(f *fight) {
-	category := f.category // the matches may move while they are worked out
+	category := f.part() // the matches may move while they are worked out
 	k.update(category, k.matOf(*f))
 	k.numbered(category)
 }
@@ -308,13 +313,17 @@ func (k *desk) pointed(f *fight, blue, white int32) {
 // deviation D-59: with no points at all nobody has won. JudoShiai names the second one.
 func (k *desk) tell(kind *Category, f *fight) {
 	mat, x, y := k.matOf(*f), k.athlete(f.blue), k.athlete(f.white)
-	if x == nil || y == nil {
+	if x == nil || y == nil || k.silent(*f) {
 		return
 	}
-	if w := f.winner(); w != 0 {
-		k.won[mat] = won{kind.Index, f.number, [3]int32{0, f.blue, f.white}[w]}
+	if f.fought() { // the second one also when it was a draw
+		who := f.white
+		if f.blueWon() {
+			who = f.blue
+		}
+		k.won[mat] = won{f.part(), f.number, who}
 	}
-	k.say(logInfo, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
+	k.say(logInfo, mat, "Match: "+kind.Name+" ("+k.label(*f)+"), "+x.Last+"-"+y.Last+", points: "+
 		strconv.Itoa(int(f.bluePoints))+"-"+strconv.Itoa(int(f.whitePoints)))
 }
 
@@ -360,7 +369,7 @@ func (c *Contest) SetPoints(category, number int32, blue bool, points int32) err
 // Again is the X: the last match on a mat gets no points, and is the next one again.
 func (c *Contest) Again(mat, category, number int32) error {
 	return c.result(category, number, func(k *desk, f *fight, kind *Category) error {
-		if w, ok := k.won[mat]; !ok || w.category != category || w.number != number {
+		if w, ok := k.won[mat]; !ok || w.category != f.part() || w.number != number {
 			return Problem{"Another match has been fought since", kind.Name}
 		}
 		k.pointed(f, 0, 0)
@@ -389,6 +398,7 @@ func (c *Contest) Again(mat, category, number int32) error {
 type Score struct {
 	Ippon, Wazaari, Yuko, Shido int32
 	Golden, Vote                bool
+	Draw                        bool // for a weight class of two teams: nobody wins
 	Legend                      int32
 }
 
@@ -405,7 +415,7 @@ func (c *Contest) SetScore(category, number int32, blue bool, s Score) error {
 		if s.Ippon > 1 || s.Shido > 4 || s.Legend >= legends {
 			return Problem{"The score is not right", ""}
 		}
-		mine, other := &f.whiteScore, &f.blueScore
+		mine, other, was := &f.whiteScore, &f.blueScore, [2]int32{f.blueScore, f.whiteScore}
 		if blue {
 			mine, other = other, mine
 		}
@@ -414,6 +424,11 @@ func (c *Contest) SetScore(category, number int32, blue bool, s Score) error {
 		}
 		*mine = s.Ippon<<16 | s.Wazaari<<12 | s.Yuko<<8 | s.Shido
 		k.scored(f, kind.Name, s.Golden)
+		if s.Draw && f.sub() != 0 {
+			f.blueScore, f.whiteScore = was[0], was[1]
+			*mine = s.Ippon<<16 | s.Wazaari<<12 | s.Yuko<<8 | s.Shido
+			f.bluePoints, f.whitePoints = pointsDraw, pointsDraw
+		}
 		if s.Vote {
 			if blue {
 				k.pointed(f, 1, 0)
@@ -503,6 +518,33 @@ func (c *Contest) SetTime(category, number, seconds int32) error {
 		}
 		f.seconds = seconds
 		k.decided(f)
+		return nil
+	})
+}
+
+// Instead puts somebody else in one weight class of a match between two teams.
+//
+// deviation D-184: the order is worked out on the mat where the match is. JudoShiai does it on the mat of the category,
+// so that a match that was moved shows the one who was there before.
+func (c *Contest) Instead(category, number int32, blue bool, who int32) error {
+	return c.work(func(k *desk) error {
+		f, kind, err := k.match(category, number)
+		if err != nil {
+			return err
+		}
+		if p := k.athlete(who); f.sub() == 0 || p == nil || !here(*p) {
+			return Problem{"No such competitor", ""}
+		}
+		if blue {
+			f.blue = who
+		} else {
+			f.white = who
+		}
+		mat := k.matOf(*f)
+		if c.faults {
+			mat = kind.Mat
+		}
+		k.update(0, mat)
 		return nil
 	})
 }

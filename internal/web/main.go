@@ -256,6 +256,18 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		}
 		return nil, c.AddCategory(r.CategoryEdit)
 	}))
+	set("team", contest(o, func(c *shiai.Contest, r struct {
+		Cat     int32
+		Name    string
+		Members []shiai.Member
+		Default bool // make them for the teams without members instead
+	}) (any, error) {
+		if r.Default {
+			n, err := c.AddMembers(r.Cat)
+			return many{N: n}, err
+		}
+		return nil, c.AddTeam(r.Cat, r.Name, r.Members)
+	}))
 	get("day", func(w http.ResponseWriter, _ *http.Request) {
 		if c := o.Main.Contest(); c != nil {
 			reply(w, c.Day())
@@ -344,6 +356,13 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 			return nil, c.ClearScore(r.Cat, r.N)
 		}
 		return nil, c.SetScore(r.Cat, r.N, r.Blue, r.Score)
+	}))
+	set("instead", contest(o, func(c *shiai.Contest, r struct {
+		match
+		Blue bool
+		Who  int32
+	}) (any, error) {
+		return nil, c.Instead(r.Cat, r.N, r.Blue, r.Who)
 	}))
 	set("time", contest(o, func(c *shiai.Contest, r struct {
 		match

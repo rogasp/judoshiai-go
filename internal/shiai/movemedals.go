@@ -77,6 +77,14 @@ func (c *Contest) MoveMedals(to [4]Medal) error {
 				if m.Delay && !f.fought() { // deviation D-165
 					f.comment = isWaiting
 				}
+				if o.Deleted&TeamEvent == 0 || k.faults {
+					continue
+				}
+				for i := range k.fights { // deviation D-191: with teams it is the weight classes that are fought
+					if s := &k.fights[i]; s.event() == o.Index && s.sub() == f.number && !s.fought() {
+						s.mat, s.order, s.comment = f.mat, 0, f.comment
+					}
+				}
 			}
 			if o.Count == 2 {
 				k.numbered(o.Index)

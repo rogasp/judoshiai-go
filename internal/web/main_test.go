@@ -74,7 +74,7 @@ func TestMainNeedsPassword(t *testing.T) {
 	for _, p := range paths {
 		tablet.want(401, "GET", "/main/"+p, "")
 	}
-	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category properties classes paint comment drop freeze rounds points again score time hand draft") {
+	for _, p := range strings.Fields("new open close upload extras person move remove unweighted restore create delete empty category properties classes paint comment drop freeze rounds points again score time hand draft team instead") {
 		tablet.want(401, "POST", "/main/"+p, "{}")
 	}
 	tablet.want(403, "POST", "/main/password", `{"password":"mine now"}`)
@@ -139,6 +139,18 @@ func TestMainWork(t *testing.T) {
 	if e := h.Settings().Main.Extra; e != (shiai.Extras{}) {
 		t.Error("something extra is on from the start", e)
 	}
+	hall.want(200, "POST", "/main/category", `{"name":"Lagcupen","teams":"event"}`)
+	if err := json.Unmarshal([]byte(hall.want(200, "GET", "/main/list", "")), &l); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range l.Categories {
+		if k.Name == "Lagcupen" {
+			if text := hall.want(422, "POST", "/main/team", fmt.Sprintf(`{"cat":%d,"name":"Norrby","members":[]}`, k.Index)); !strings.Contains(text, "There are no weight classes") || !k.Event || k.Team {
+				t.Error(text, k)
+			}
+		}
+	}
+	hall.want(422, "POST", "/main/instead", `{"cat":1,"n":1,"who":10}`)
 	hall.want(200, "POST", "/main/extras", `{"bar":true}`)
 	if e := h.Settings().Main.Extra; e != (shiai.Extras{Bar: true}) {
 		t.Error(e)

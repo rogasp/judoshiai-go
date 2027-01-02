@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"strconv"
@@ -226,7 +227,7 @@ func (s *site) write(is map[int32]status, prints map[int32]bool) {
 		for _, a := range s.listed {
 			s.athletePage(a)
 		}
-		for _, k := range s.shown {
+		for _, k := range s.Categories {
 			if k.Mat > 0 {
 				s.categoryPage(k)
 			}
@@ -350,7 +351,7 @@ func (s *site) results() {
 		}
 	}
 	for _, k := range s.inList() {
-		if !isCategory(k.Name) || !some[k.Name] || k.Deleted&(Team|TeamEvent) != 0 {
+		if !isCategory(k.Name) || !some[k.Name] {
 			continue
 		}
 		s.shown = append(s.shown, k)
@@ -441,6 +442,9 @@ func (b *page) menu() {
 	}
 	b.f("<table class=\"categorieshdr\"><tr><td class=\"categorieshdr\">%s</td></tr></table>\r\n<table class=\"categorylinks\">", b.w(wordCategories))
 	for _, k := range s.shown {
+		if k.Deleted&Team != 0 {
+			continue
+		}
 		file, name := hexName(k.Name), text2(k.Name)
 		if !s.has.sheets {
 			b.f("<tr><td class=\"categorylinksonly\">%s</td></tr>\r\n", name)
@@ -668,7 +672,7 @@ func (s *site) byClub() {
 	b.f("<tr><th></th><th>%s</th><th><a href=\"competitors.html\">%s</a></th><th>%s</th><th>%s</th><th>&nbsp;%s&nbsp;</th></tr>\n", b.w(wordClub), b.w(wordName), grade, b.w(wordCategory), place)
 	list := slices.Clone(s.listed)
 	slices.SortStableFunc(list, func(a, b *Person) int { return s.byClubOrder(a, b) })
-	n := 0
+	n := 0 // deviation D-189: with no club the first one is 1 here too
 	for i, a := range list {
 		club := ""
 		if n++; i == 0 || s.as.club(list[i-1], inPages) != s.as.club(a, inPages) {
@@ -807,7 +811,7 @@ func (s *site) athletePage(a *Person) {
 	b.matchHead(text2(s.full(a)+", "+a.Club), b.w(wordCategory), "")
 	list := []fight{}
 	for _, f := range s.fights {
-		if f.deleted&Deleted == 0 && (f.blue == a.Index || f.white == a.Index) {
+		if f.deleted&Deleted == 0 && (f.blue == a.Index || f.white == a.Index) && s.onMat(f) {
 			list = append(list, f)
 		}
 	}
@@ -827,8 +831,12 @@ func (s *site) categoryPage(k Category) {
 	b.menu()
 	b.matchHead(text2(k.Name), "#", k.Name)
 	for _, f := range s.fights {
-		if f.category == k.Index && f.deleted&Deleted == 0 {
-			b.match(fmt.Sprintf("<td>%d</td>", f.number), k.Name, f)
+		if f.event() == k.Index && f.deleted&Deleted == 0 && k.own(f) {
+			number := strconv.Itoa(int(f.number))
+			if f.sub() != 0 {
+				number = fmt.Sprintf("%d/%d", f.sub(), f.number)
+			}
+			b.match("<td>"+number+"</td>", k.Name, f)
 		}
 	}
 	b.f("</table></td>")
@@ -1040,7 +1048,7 @@ func (s *site) categories(is map[int32]status, prints map[int32]bool) {
 			parts[i].Mat = int32(i) //nolint:gosec // a mat
 		}
 		for _, f := range s.fights {
-			if f.category&0xffff != k.Index || f.deleted&Deleted != 0 || f.blue == bye || f.white == bye || int(f.mat) >= len(parts) {
+			if f.category != k.Index || f.deleted&Deleted != 0 || f.blue == bye || f.white == bye || int(f.mat) >= len(parts) {
 				continue
 			}
 			parts[f.mat].All++
@@ -1050,8 +1058,11 @@ func (s *site) categories(is map[int32]status, prints map[int32]bool) {
 				done++
 			}
 		}
-		c := category{k.Index, k.Name, k.Mat, k.Group, statusBits(k, is[k.Index], n, done, prints[k.Index]), k.Deleted, 0, 1,
+		c := category{k.Index, k.Name, k.Mat, k.Group, statusBits(k, is[k.Index], n, done, prints[k.Index]), k.Deleted, 0, max(1, len(s.classes(k.Name))),
 			slices.DeleteFunc(parts, func(p part) bool { return p.All == 0 })}
+		if k.Deleted&TeamEvent == 0 {
+			c.Many = 1
+		}
 		if g := s.rules.group(k.Name); g >= 0 {
 			c.Time = s.rules[g].times.match
 		}
@@ -1202,6 +1213,14 @@ func (s *site) coaches() {
 			drawn(f.white)
 		}
 	}
+	place := maps.Clone(s.place)
+	for _, k := range s.shown { // everybody in a finished pool, also who is not in the results for want of a win
+		if k.ours() && k.pools() == 1 {
+			for _, o := range s.printer.book.order(k) {
+				place[o.Who] = o.Place
+			}
+		}
+	}
 	line := func(s string) string { return strings.NewReplacer("\n", " ", "\r", " ", "\t", " ").Replace(s) }
 	for _, a := range s.listed {
 		if a.Index >= coachRows {
@@ -1210,7 +1229,7 @@ func (s *site) coaches() {
 		if id, coach := line(a.ID), line(a.CoachID); len(id)+len(coach) <= 32 {
 			copy(ids[int(a.Index)*35:], id+"\t"+coach+"\t"+strings.Repeat(".", 32-len(id)-len(coach)))
 		}
-		if n := s.place[a.Index]; n > 0 && n < 16 {
+		if n := place[a.Index]; n > 0 && n < 16 {
 			places[a.Index] = ' ' + 16 + byte(n)
 		}
 		belt := "?"

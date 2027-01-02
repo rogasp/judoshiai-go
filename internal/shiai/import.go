@@ -483,6 +483,9 @@ func (c *Contest) CopyCategory(name string, d *Data, which string) (*Copied, err
 	} else if !slices.ContainsFunc(d.People, func(p Person) bool { return p.Category == which }) {
 		return nil, Problem{"No such category", which}
 	}
+	if from.Deleted&TeamEvent != 0 && !c.faults {
+		return nil, Problem{"A category with teams cannot be copied", which} // deviation D-192
+	}
 	people := slices.DeleteFunc(slices.Clone(d.People), func(p Person) bool { return p.Category != which })
 	slices.SortStableFunc(people, func(a, b Person) int { return cmp.Or(cmp.Compare(a.Last, b.Last), cmp.Compare(a.First, b.First)) })
 	next, now := c.numbers(), map[int32]int32{}

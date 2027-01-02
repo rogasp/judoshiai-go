@@ -49,6 +49,7 @@ type desk struct {
 	tales  []tale
 	told   []string // for a window on the screen
 	still  bool     // Automatic Match Delay is off
+	dice   func(n int) int
 }
 
 type tale struct {
@@ -65,7 +66,7 @@ func (c *Contest) desk() *desk {
 	d := *c.data
 	d.fights, d.Categories = slices.Clone(d.fights), slices.Clone(d.Categories)
 	k := &desk{book: book{Data: &d, rules: c.rules, draw: c.draw, faults: c.faults, wide: c.writing.Load().Wide}, now: c.now().Unix(), last: map[string]int64{}, order: map[int32][]next{}, won: map[int32]won{},
-		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load()}
+		before: map[fightID]fight{}, kinds: map[int32]Category{}, mats: map[int32]bool{}, still: c.still.Load(), dice: c.dice}
 	maps.Copy(k.last, c.last)
 	maps.Copy(k.order, c.order)
 	maps.Copy(k.won, c.won)
@@ -78,9 +79,16 @@ func (c *Contest) desk() *desk {
 // finish saves what has changed together with the rest, and tells the clocks and boards.
 func (c *Contest) finish(k *desk, n Change) error {
 	n.Undrawn = append(n.Undrawn, k.erased...)
+	gone := maps.Clone(k.before)
 	for _, f := range k.fights {
+		delete(gone, f.id())
 		if was, ok := k.before[f.id()]; !ok || was != f || slices.Contains(k.erased, f.category&0xffff) {
 			n.Fights = append(n.Fights, f)
+		}
+	}
+	for id := range gone {
+		if i := id.category & 0xffff; !slices.Contains(n.Undrawn, i) && !slices.Contains(n.DropCat, i) {
+			n.Gone = append(n.Gone, id)
 		}
 	}
 	for _, i := range sorted(k.kinds) {
@@ -120,9 +128,10 @@ func sorted[T any](m map[int32]T) (list []int32) {
 	return list
 }
 
+// fight finds a match. The class of an extra one need not be known.
 func (k *desk) fight(category, number int32) *fight {
 	for i := range k.fights {
-		if f := &k.fights[i]; f.category == category && f.number == number {
+		if f := &k.fights[i]; f.part() == category&^classMask && f.number == number {
 			return f
 		}
 	}
@@ -159,7 +168,26 @@ func (b book) foreign(mat int32) bool {
 // update works out what follows from a change in a category, or on a mat.
 func (k *desk) update(category, mat int32) {
 	if c := k.cat(category); c != nil && category != 0 {
-		k.settle(*c)
+		if c.Deleted&TeamEvent != 0 {
+			at := k.matsOf(category)
+			if category&subMask != 0 {
+				k.between(*c, category)
+			}
+			k.settle(*c)
+			if !k.faults { // deviation D-187: JudoShiai goes on showing what was there on the other mats
+				for i := range k.matsOf(category) {
+					at[i] = true
+				}
+				for _, i := range sorted(at) {
+					if i != mat && (mat != 0 || i != c.Mat) {
+						k.arrange(i)
+						k.mats[i] = true
+					}
+				}
+			}
+		} else {
+			k.settle(*c)
+		}
 		if mat == 0 {
 			if c.Mat != 0 {
 				k.arrange(c.Mat)
@@ -204,9 +232,10 @@ func (k *desk) arrange(mat int32) {
 	for _, p := range k.People {
 		there[p.Index] = p.Deleted&(Deleted|HansokuMake) == 0
 	}
+	var who team
 	for i := range k.fights {
 		f := &k.fights[i]
-		c := index[f.category&0xffff]
+		c := index[f.event()]
 		if c == nil || f.mat != mat && (f.mat != 0 || c.Mat != mat) {
 			continue
 		}
@@ -214,8 +243,20 @@ func (k *desk) arrange(mat int32) {
 			f.comment = 0
 			continue
 		}
-		if f.deleted&Deleted == 0 && f.blue != bye && f.white != bye && there[f.blue] && there[f.white] {
-			list = append(list, next{fight: *f, group: c.Group, round: c.round(f.number)})
+		if f.deleted&Deleted == 0 && f.blue != bye && f.white != bye && there[f.blue] && there[f.white] && c.own(*f) {
+			n := next{fight: *f, group: c.Group, round: c.round(f.bout())}
+			// deviation D-188: when a result was taken back the extra match waits for it. In JudoShiai it comes, and
+			// its result is thrown away.
+			if f.number == extraMatch && !k.faults && k.tally(f.part(), false).left != 0 {
+				continue
+			}
+			if f.sub() != 0 {
+				if who == nil {
+					who = k.teams()
+				}
+				n.fight = k.persons(who, *f)
+			}
+			list = append(list, n)
 		}
 	}
 	pooled := func(n next) int { // those of the knockouts come first
@@ -277,6 +318,9 @@ func (k *desk) place(q []next, m next) []next {
 		}
 		if n.group != m.group {
 			return n.group > m.group
+		}
+		if m.sub() != 0 && n.event() == m.event() {
+			return cmp.Or(n.sub()-m.sub(), n.number-m.number) > 0
 		}
 		if n.category == m.category && n.number > m.number {
 			return true
@@ -407,8 +451,8 @@ var estimated = [mostCompetitors + 1]int32{
 
 // left counts the matches of a drawn category, and those that have been fought or never will be.
 func (b book) left(category int32) (all, fought int32) {
-	for _, f := range b.fights {
-		if f.category&0xffff != category || f.deleted&Deleted != 0 {
+	for _, f := range b.fights { // of teams only the matches between them, as in JudoShiai
+		if f.category != category || f.deleted&Deleted != 0 {
 			continue
 		}
 		if f.blue != bye && f.white != bye {
@@ -437,6 +481,9 @@ func (c *Contest) PlaceOnMats(mats int32) error {
 		group[i] = 1
 	}
 	for _, r := range c.ordered(k.Categories) {
+		if r.Deleted&Team != 0 && !k.faults { // deviation D-196
+			continue
+		}
 		n, fought := k.left(r.Index)
 		if n -= fought; n+fought == 0 {
 			n = estimated[min(len(k.members(r.Name)), mostCompetitors)]
@@ -608,17 +655,17 @@ func (c *Contest) Result(r Ended) error {
 	}
 	mat := k.matOf(*f)
 	x, y := k.athlete(f.blue), k.athlete(f.white)
-	if x != nil && y != nil {
+	if x != nil && y != nil && !k.silent(*f) {
 		winner := f.white
 		if blue > white {
 			winner = f.blue
 		}
-		k.won[mat] = won{kind.Index, f.number, winner}
-		k.say(logInfo, mat, "Match: "+kind.Name+" ("+strconv.Itoa(int(f.number))+"), "+x.Last+"-"+y.Last+", points: "+
+		k.won[mat] = won{f.part(), f.number, winner}
+		k.say(logInfo, mat, "Match: "+kind.Name+" ("+k.label(*f)+"), "+x.Last+"-"+y.Last+", points: "+
 			strconv.Itoa(int(blue))+"-"+strconv.Itoa(int(white)))
 	}
 	was := c.tie(*kind)
-	k.update(kind.Index, mat)
+	k.update(f.part(), mat)
 	if !was && k.tied(*kind) {
 		k.say(logWarning, mat, "Three-way tie detected!|"+kind.Name)
 	}

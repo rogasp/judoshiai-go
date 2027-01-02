@@ -69,16 +69,16 @@ func TestMoveMedals(t *testing.T) {
 	}
 }
 
-// A system of one's own and a team event have no sheet here yet, and nothing breaks.
+// The sheet of a system of one's own and of a team has only the heading, and nothing breaks.
 func TestLeafOfOthers(t *testing.T) {
 	c, _ := example(t)
 	_, _, err := c.DrawCategories(nil)
 	ok(t, err)
 	k := &c.data.Categories[0]
-	for _, x := range []struct{ system, deleted int32 }{{systemCustom, 0}, {99, 0}, {k.System, TeamEvent}, {systemPool, 0}} {
+	for _, x := range []struct{ system, deleted int32 }{{systemCustom, 0}, {99, 0}, {k.System, TeamEvent}, {k.System, Team}, {systemPool, 0}} {
 		k.System, k.Deleted = x.system, x.deleted
 		for _, page := range []int{-1, 0, 50} {
-			if pg, _, _ := c.Leaf(k.Index, page, Look{}, &Format{Wide: true}); (pg == nil) != (x.deleted != 0) || pg != nil && pg.SVG() == "" {
+			if pg, _, _ := c.Leaf(k.Index, page, Look{}, &Format{Wide: true}); pg == nil || pg.SVG() == "" {
 				t.Error(x, page)
 			}
 		}

@@ -486,6 +486,11 @@ func (f *file) Save(c Change) error {
 				return err
 			}
 		}
+		for _, m := range c.Gone {
+			if err := run(`DELETE FROM matches WHERE "category"=? AND "number"=?`, m.category, m.number); err != nil {
+				return err
+			}
+		}
 		for _, m := range c.Fights {
 			if err := run(putFight, m.fields()...); err != nil {
 				return err

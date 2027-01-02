@@ -125,9 +125,19 @@ func (k Category) decides(number int32) int32 {
 
 func (b book) decides(f fight) int32 {
 	if k := b.cat(f.category); k != nil {
-		return k.decides(f.number)
+		return k.decides(b.inDraw(f))
 	}
 	return 0
+}
+
+// inDraw is the number that tells whether a match is a final and so on.
+//
+// deviation D-182: JudoShiai looks at the number of the weight class, so that the third class can be a final.
+func (b book) inDraw(f fight) int32 {
+	if b.faults {
+		return f.number
+	}
+	return f.bout()
 }
 
 // repechage tells whether a match leads to one for bronze, by winning only.
@@ -178,22 +188,26 @@ func (k *desk) third(c Category) {
 	if first == nil || third == nil {
 		return
 	}
+	was := *third
 	if k.twoIsEnough(k.standing(c, k.fights)) {
 		third.blue, third.white = bye, bye
 	} else {
 		third.blue, third.white = first.blue, first.white
 	}
+	k.met(c, was, *third)
 }
 
 // put writes a match. One that was there keeps its place in the order, and the mat it was moved to.
-func (k *desk) put(f fight) {
+func (k *desk) put(c Category, f fight) {
 	is := k.fight(f.category, f.number)
 	if is == nil {
-		k.fights = append(k.fights, f)
+		k.add(c, f)
 		return
 	}
+	was := *is
 	is.blue, is.white, is.blueScore, is.whiteScore, is.bluePoints, is.whitePoints, is.seconds, is.deleted =
 		f.blue, f.white, f.blueScore, f.whiteScore, f.bluePoints, f.whitePoints, f.seconds, f.deleted
+	k.met(c, was, *is)
 }
 
 // goesOn is who has won, in the matches after the pools: the first one also when there is nobody to meet.
@@ -235,7 +249,7 @@ func (k *desk) afterPools(c Category) {
 	n := p.matches
 	match := func(after int32, blue, white int32) {
 		if !p.fights[n+after].fought() {
-			k.put(fight{category: c.Index, number: n + after, blue: blue, white: white})
+			k.put(c, fight{category: c.Index, number: n + after, blue: blue, white: white})
 		}
 	}
 	switch c.System {
@@ -287,7 +301,7 @@ func (k *desk) lastFour(c Category, p *pool, places [][poolRows]int, known bool)
 				}
 			}
 		}
-		k.put(f)
+		k.put(c, f)
 	}
 }
 
@@ -552,12 +566,17 @@ func (d *desk) feed(c Category) {
 			}
 		}
 	}
+	var changed [][2]fight
 	for i := 1; i < len(k.m); i++ {
 		if at[i] > 0 {
+			changed = append(changed, [2]fight{d.fights[at[i]-1], k.m[i]})
 			d.fights[at[i]-1] = k.m[i]
 		} else {
-			d.fights = append(d.fights, k.m[i])
+			d.add(c, k.m[i])
 		}
+	}
+	for _, f := range changed {
+		d.met(c, f[0], f[1])
 	}
 }
 

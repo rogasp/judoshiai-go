@@ -199,19 +199,39 @@ func matches(old, now *Data, was, is book, skip map[int32]bool) (list []Entry) {
 	}
 	var moved []Entry
 	order, told := map[int32]int{}, map[string]bool{}
+	who, whoWas := is.teams(), was.teams()
+	teams := map[fightID]fight{}
+	for _, f := range now.fights {
+		if is.cat(f.category) != nil && is.cat(f.category).Deleted&TeamEvent != 0 && f.sub() == 0 {
+			teams[f.id()] = f
+		}
+	}
 	for _, f := range now.fights {
 		q, had := before[f.id()]
-		if !had || f == q || skip[f.category&0xffff] {
+		if !had || f == q || skip[f.category&0xffff] || !is.onMat(f) {
 			continue
 		}
-		e := Entry{About: is.name(f.category&0xffff) + " (" + strconv.Itoa(int(f.number)) + ")", Mat: is.matOf(f), Kind: kindResult}
+		e := Entry{About: is.name(f.category) + " (" + is.label(f) + ")", Mat: is.matOf(f), Kind: kindResult}
 		names := []string{}
+		raw, f := f, is.persons(who, f)
 		for _, i := range []int32{f.blue, f.white} {
 			if p := is.athlete(i); p != nil && i > realPerson {
 				e.Who, names = append(e.Who, i), append(names, p.name())
 			}
 		}
 		e.Name = strings.Join(names, " - ")
+		if team := (fightID{f.event(), f.sub()}); f.sub() != 0 { // somebody else in a weight class, while the teams are the same
+			for i, pair := range [][4]int32{{raw.blue, q.blue, teams[team].blue, before[team].blue}, {raw.white, q.white, teams[team].white, before[team].white}} {
+				if pair[0] == pair[1] || pair[0] < realPerson || pair[1] < realPerson || pair[2] != pair[3] {
+					continue
+				}
+				a, b := was.persons(whoWas, q), f
+				old, next := was.athlete([]int32{a.blue, a.white}[i]), is.athlete([]int32{b.blue, b.white}[i])
+				if old != nil && next != nil {
+					list = append(list, Entry{Kind: e.Kind, Mat: e.Mat, About: e.About, Name: e.Name, Who: []int32{old.Index, next.Index}, What: "another competitor", Was: old.name(), Now: next.name()})
+				}
+			}
+		}
 		if f.blue > realPerson && f.white > realPerson {
 			if a, b := was.told(q), is.told(f); a != b {
 				e.What, e.Was, e.Now = "points", a, b

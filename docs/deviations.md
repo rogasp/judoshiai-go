@@ -106,7 +106,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-87 | Clock | A match can be started even if the judogi have not been approved | The clock and the hold do not start before both are approved. *Start anyway* is always there, for a click or a finger only, never a key. It never waits without contact with the main program, without two names, in golden score, or once the match has begun | toggle: The clock waits for the judogi control | 2027-01-01 |
 | D-88 | Clock | A picture of a judogi with a line through it blinks when the control is required and an athlete is not approved | The same sign, drawn by us. It is still on a screen that is set to show less motion | browser | 2027-01-01 |
 | D-89 | Clock | The sign for a judogi that is not approved stays on its row when the sides are switched and the names change places, so it is shown at the wrong athlete | It follows the athlete | fault | 2027-01-01 |
-| D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team event, a team, or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
+| D-90 | Main program | *Remove Drawing* takes away any drawing, and *Remove Empty* a category with a drawing but no athletes | A drawing of a team or a system of one's own stays, and *Remove Drawing* says why: this program cannot make it again yet. Everything else is removed as before. To be taken out when such categories can be drawn | needed | 2027-01-01 |
 | D-91 | Results | In Best of 3 the second has no silver on the medal sheet when both matches were won with TT, two throws for waza-ari: the sheet has that number down as "did not go on". The list of results has the second | Only KG counts as "did not go on" | fault | 2027-01-01 |
 | D-92 | Results | When both are out in the final, the medal sheet gives gold to one of them and silver to the other, and after a semifinal where both were out a medal can go to someone who was not third, or to the same person twice. The lists of results do not | Both from the final have silver, as on the sheet, and the bronzes are those in the results | fault | 2027-01-01 |
 | D-93 | Sheets | *No Repechage* with 33 to 64: on the sheet the two from the final are also the two thirds, and those who lost the semifinals come under them | The thirds are those who lost the semifinals, as in the lists of results | fault | 2027-01-01 |
@@ -168,6 +168,27 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-173 | Main program | *JSON* reads a folder and writes to a file there | Files are chosen in the list or sent in, and the file written is downloaded | browser | 2027-01-02 |
 | D-174 | Main program | Some texts for reading in have no Swedish, or the words of something else | Swedish of our own | fault | 2027-01-02 |
 | D-175 | Main program | Everybody is added at once | A list can be shown first: who is new, who is there already, and who has the same name as someone in another club | toggle: Show before import | 2027-01-02 |
+| D-176 | Main program | In a match between teams somebody put in the place of another is replaced once more, by the one of the team, if the club or last name happens to match a team | Only the team itself is replaced by its athlete | fault | 2027-01-02 |
+| D-177 | Main program | When another team goes on after a result was corrected, the athletes of the first team stay in the weight classes of the next match | The classes get the athletes of the right team, and results already there are taken away, with a message | fault | 2027-01-02 |
+| D-178 | Main program | An extra match stays also when a corrected result has made it unnecessary, and the teams have no result until it is fought | It is taken away | fault | 2027-01-02 |
+| D-179 | Main program | When a correction makes two teams equal, the old result between them stays until the extra match is fought | There is no result until then | fault | 2027-01-02 |
+| D-180 | Main program | In the extra match somebody who was put in the place of another is forgotten, and the one of the team comes | The two who met in that weight class meet again | fault | 2027-01-02 |
+| D-181 | Clock | The weight class is told for an extra match that comes next, but not when it is the one after | It is told for both | fault | 2027-01-02 |
+| D-182 | Info board | A weight class is called a final, or a repechage, by its own number: the third class of every match can be a final | By the number of the match between the teams | fault | 2027-01-02 |
+| D-183 | Main program | An extra match is not in the log, and *Last winner* goes on showing the one before | It is there like other matches | fault | 2027-01-02 |
+| D-184 | Main program | When somebody is put in the place of another in a match that was moved, the clock goes on showing the one before | The clock and the boards are told at once | fault | 2027-01-02 |
+| D-185 | Main program | With points given by hand before both teams are known, an extra match can be written that is in no category | An extra match is made only between two teams | fault | 2027-01-02 |
+| D-186 | Main program | *Remove Drawing* of a team event takes the results away too, as long as no team has won a match | Not when a weight class has been fought. Clear the results first | fault | 2027-01-02 |
+| D-187 | Main program | When the weight classes of a team event are on several mats, the other mats go on showing matches that are decided or gone | All the mats are told | fault | 2027-01-02 |
+| D-188 | Main program | When a result is taken back after an extra match was drawn, the extra match still comes, and its result is thrown away | It waits until all the weight classes have been fought | fault | 2027-01-02 |
+| D-189 | Main program | In the web list by club, those without a club, such as teams, are counted on from 2 | From 1, as for every club | fault | 2027-01-02 |
+| D-190 | Main program | Long results of teams on a sheet, such as 3/300-2/200, run into the next column | The text is made smaller, so that it has room | fault | 2027-01-02 |
+| D-191 | Main program | *Move Medal Matches* moves only the match between the teams. The weight classes, which are what is fought, stay where they were | They go with it | fault | 2027-01-02 |
+| D-192 | Main program | A category with teams can be copied from another competition, without its weight classes, its teams and most of its results | It says no | fault | 2027-01-02 |
+| D-193 | Main program | When both names of a weight class are emptied in the window for a new team, a competitor without a name is made | Nobody is made for that class | fault | 2027-01-02 |
+| D-194 | Main program | With a new name, a category with teams loses its weight classes | They go with the name | fault | 2027-01-02 |
+| D-195 | Main program | In the window for a new team, what was written stays after every team. At a change in a match all competitors are shown alike | The window is emptied, and those in the same team come first | toggle: teams | 2027-01-02 |
+| D-196 | Main program | *Place to N Tatamis* and the *Categories* tab treat every team as a category with matches of its own, so teams take time on the mats | Teams are not placed on a mat and take no time. Their category does | fault | 2027-01-02 |
 
 ## Changes
 
@@ -175,6 +196,8 @@ The newest first. A number is never used again.
 
 ### 2027-01-02
 
+- D-176 to D-196 new: matches between teams. D-90 no longer holds for team events. Seven made-up competitions with teams
+  were run in JudoShiai 4.4.2 by a clock, and 28 by hand. The matches, the lists and the web pages are the same here, but for these numbers.
 - D-166 to D-175 new: competitors, weights and categories from another competition, from text files and from JSON, and to JSON.
   The same made-up files were read in by JudoShiai 4.4.2 and here, and the competitions afterwards are the same. The JSON file
   written is the same to the last character.

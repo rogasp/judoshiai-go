@@ -433,6 +433,16 @@ func (c *Contest) nameOf(index int32) *wire.Name {
 	if p := c.person(index); p != nil {
 		return &wire.Name{Index: index, Last: p.Last, First: p.First, Club: c.writing.Load().club(p, inSheets)}
 	}
+	if n := index >> classShift; n > 0 { // a weight class of a category with teams
+		class, name := "", c.book().name(index)
+		if list := c.book().classes(name); int(n) <= len(list) {
+			class = list[n-1]
+		}
+		if name == "" {
+			return nil
+		}
+		return &wire.Name{Index: index, Last: name + " (" + class + ")"}
+	}
 	for _, k := range c.data.Categories {
 		if k.Index == index {
 			return &wire.Name{Index: index, Last: k.Name}
