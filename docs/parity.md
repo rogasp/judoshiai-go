@@ -17,7 +17,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 
 | Program | A | B | C | D | E | Rows |
 | --- | --: | --: | --: | --: | --: | --: |
-| JudoShiai | 89 | 75 | 31 | 6 | 14 | 215 |
+| JudoShiai | 96 | 75 | 24 | 6 | 14 | 215 |
 | The file .shi | 8 | 49 | 7 | 0 | 2 | 66 |
 | JudoTimer | 0 | 76 | 10 | 10 | 11 | 107 |
 | JudoInfo | 0 | 18 | 2 | 1 | 2 | 23 |
@@ -26,7 +26,7 @@ for a win are six properties, and so six rows. So the number of rows says nothin
 | Network | 7 | 8 | 41 | 7 | 4 | 67 |
 | Other programs | 1 | 0 | 31 | 2 | 5 | 39 |
 | Languages | 0 | 20 | 0 | 0 | 1 | 21 |
-| **All** | **107** | **255** | **127** | **34** | **40** | **563** |
+| **All** | **114** | **255** | **120** | **34** | **40** | **563** |
 
 ## Faults found
 
@@ -145,19 +145,12 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Start with a file: `judoshiai <file.shi>` | `judoshiai/main.c:617` |  |  | A double click on a file opens the program |
 | Ctrl+Q | `judoshiai/menus.c:204` |  |  | Small; the browser may keep the key |
 
-### JudoShiai: C, not built, known (31)
+### JudoShiai: C, not built, known (24)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
 | Menu: Load Custom Systems | `judoshiai/menus.c:872` |  | `internal/web/page/main.js:555` |  |
 | Menu: SQL Dialog | `judoshiai/menus.c:873` |  | `internal/web/page/main.js:555` | Grey, but on no list for part 6. Questions and scripts straight to the file |
-| Menu: Select From Another Shiai | `judoshiai/menus.c:878` | Add a Competitor from Another Database | `internal/web/page/main.js:556` | One athlete, or a whole category with its matches |
-| Menu: Add From a Text File | `judoshiai/menus.c:879` | Add a Competitor from Another Database | `internal/web/page/main.js:556` | 16 fields, any separator, quote and text for girls, two letter codes, a header, preview and a check for duplicates |
-| Menu: Add All From Another Shiai | `judoshiai/menus.c:880` | Add a Competitor from Another Database | `internal/web/page/main.js:556` | With or without weights, and with a clean-up of duplicates |
-| Menu: Update Weights From Another Shiai | `judoshiai/menus.c:881` |  | `internal/web/page/main.js:556` |  |
-| Menu: JSON | `judoshiai/menus.c:882` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
-| Menu: Read From Directory | `judoshiai/menus.c:883` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
-| Menu: Write To File | `judoshiai/menus.c:884` | JSON Files |  | Belongs to import and export, but has not even a grey row in our menu. The way to the Android scale and back |
 | Menu: New Team | `judoshiai/menus.c:893` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: New Team Category | `judoshiai/menus.c:894` | Team Events | `internal/web/page/main.js:560` |  |
 | Menu: Copy to Server | `judoshiai/menus.c:914` | Upload Results to a Server | `internal/web/page/main.js:564` | FTP and SFTP, password or key, and a log file |
@@ -261,7 +254,7 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Competitors: three columns for comments | `judoshiai/competitors.c:89` |  | `internal/web/page/main.js` | Hidden from the start, as in the original |
 | Competitors: drag the columns to another order and width, remembered | `judoshiai/competitors.c:191` |  | `internal/web/page/main.js` | The order, on each screen. The width follows what is in the column. D-163 |
 
-### JudoShiai: A, the same, compared (89)
+### JudoShiai: A, the same, compared (96)
 
 | Item | Original | Handbook | Ours | Note |
 | --- | --- | --- | --- | --- |
@@ -354,6 +347,13 @@ All 139 in deviations.md have a mark in the code. Those that are not named in a 
 | Menu: Mirror Tatami Order | `judoshiai/menus.c:955` |  | `internal/web/page/day.js` | Seen in the original: only the tab Categories |
 | Menu: Medal Matches... | `judoshiai/menus.c:966` |  | `internal/shiai/movemedals.go` | TestMedalsKey: three choices in two competitions. D-165 |
 | Menu: Move Medal Matches | `judoshiai/menus.c:969` |  | `internal/shiai/movemedals.go` | TestMedalsKey. D-165 |
+| Menu: Select From Another Shiai | `judoshiai/menus.c:878` | Add a Competitor from Another Database | `internal/web/page/import.js` | D-166, D-168, D-172. TestCopyOne, TestCopyCategory |
+| Menu: Add From a Text File | `judoshiai/menus.c:879` | Add a Competitor from Another Database | `internal/web/page/import.js` | D-166, D-169, D-170, D-171. TestTextFile |
+| Menu: Add All From Another Shiai | `judoshiai/menus.c:880` | Add a Competitor from Another Database | `internal/web/page/import.js` | D-166. D-175 is an extra. TestAddAll |
+| Menu: Update Weights From Another Shiai | `judoshiai/menus.c:881` |  | `internal/web/page/import.js` | D-166, D-167. TestUpdateWeights |
+| Menu: JSON | `judoshiai/menus.c:882` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
+| Menu: Read From Directory | `judoshiai/menus.c:883` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
+| Menu: Write To File | `judoshiai/menus.c:884` | JSON Files | `internal/web/page/import.js` | D-173. TestJSON |
 
 ### JudoShiai: E, left out (14)
 
@@ -912,4 +912,4 @@ Every key the programs save in their own files. They say again what is in the ta
 | judoproxy | D | `advertise`, `language`, `nodeipaddress` | the program is missing |
 | common | C | `serialbaudrate`, `serialdevice`, `serialtype`, `svgfile` | shared code for the above |
 | common | B | `nodeipaddress` | shared code for the above |
-| judoshiai | C | `importtxt...`, about twenty | with Add From a Text File |
+| judoshiai | B | `importtxt...`, about twenty | kept in our own settings |

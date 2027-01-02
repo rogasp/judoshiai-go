@@ -626,7 +626,11 @@ func (k *Keeper) Forward(w http.ResponseWriter, r *http.Request, screen string) 
 		no(errAway)
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	most := int64(1 << 20)
+	if strings.HasPrefix(r.URL.Path, "/main/import/") { // a file from the screen here
+		most = shiai.Biggest
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, most))
 	if err != nil {
 		http.Error(w, "too much", http.StatusRequestEntityTooLarge)
 		return

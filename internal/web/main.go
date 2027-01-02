@@ -57,6 +57,7 @@ func (o Options) main(m *http.ServeMux, files fs.FS) {
 		m.HandleFunc("POST /main/"+path, a.only(o.share("POST "+path, do)))
 	}
 	o.several(m, a, get, set)
+	o.importing(get, set)
 
 	o.print(get, set, pageFile(files, "print.html"))
 	o.site(get, set)

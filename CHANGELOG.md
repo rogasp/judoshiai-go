@@ -6,6 +6,21 @@ Every change that somebody in the hall can notice, the newest first. There is no
 days when the changes came here. What differs from JudoShiai has a number, such as D-87, in [docs/deviations.md](docs/deviations.md).
 **Extra** means a function that JudoShiai does not have. It is off until the organiser turns it on.
 
+## 2027-01-02
+
+### New
+
+- **Everybody from another competition** can be added, with or without weights, or only those weighed. Athletes who are there twice can be cleaned up at the same time (D-166).
+- **Weights from another competition**, for those who weigh in on a computer of their own. Weights that differ are shown in one list and are not changed (D-167).
+- **Choose from another competition:** one athlete, or a whole category with its draw, matches and results (D-168, D-172).
+- **Competitors from a text file**, for example from a spreadsheet. You choose which column is what, and the choices are remembered (D-169, D-170, D-171, D-174).
+- **JSON:** weights and athletes are read in from files, and all competitors can be written to one (D-173).
+- A backup of the competition is made before anything is read in, except for a single athlete.
+
+### Extra
+
+- **Show before import:** a list of who is new, who is there already and who has the same name as someone in another club, before anything is saved (D-175).
+
 ## 2027-01-01
 
 ### Corrected
