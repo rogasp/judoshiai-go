@@ -30,6 +30,7 @@ days when the changes came here. What differs from JudoShiai has a number, such 
 
 ### Extra
 
+- **Public screen** in the clock: *Preferences*, *Open public screen* opens the board for the audience and the referees on screen 2, without a menu. It only shows. The same choice closes it (D-218).
 - **Easier teams:** the window for a new team is emptied after every team, and at a change those in the same team come first (D-195).
 - **Show before import:** a list of who is new, who is there already and who has the same name as someone in another club, before anything is saved (D-175).
 

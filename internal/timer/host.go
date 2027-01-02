@@ -46,6 +46,8 @@ type Extras struct {
 	Flags bool `json:"flags"`
 	// Judogi: a match waits for the judogi control. (deviation D-87)
 	Judogi bool `json:"judogi"`
+	// Public: the menu can open the screen of the audience. (deviation D-218)
+	Public bool `json:"public"`
 }
 
 // State is what we need to understand of what the page keeps. The rest is passed on as it is.

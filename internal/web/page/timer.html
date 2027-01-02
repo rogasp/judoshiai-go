@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <title>JudoTimer</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f4e9c">
@@ -20,9 +21,11 @@
 <button id="follows" hidden></button>
 <span id="trial" hidden>Demo</span>
 </nav>
+<button type="button" id="away" hidden></button>
 <main id="board"></main>
 <div id="judogi" role="status" hidden><span id="judogi-who"></span><button type="button" id="judogi-go" tabindex="-1"></button></div>
 <div id="full" hidden></div>
+<button type="button" id="cover" hidden><b></b><span></span></button>
 <div id="menu" role="menu" hidden></div>
 <dialog id="box"><form method="dialog"><h1 id="box-title"></h1><div id="box-body"></div><p id="box-note" role="alert"></p><div class="act"><button type="button" id="box-extra" hidden></button><button value="cancel" id="box-cancel" formnovalidate></button><button value="ok" id="box-ok">OK</button></div></form></dialog>
 <script src="timer.js" type="module"></script>

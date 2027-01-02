@@ -16,9 +16,13 @@ const mine = { mat: 0, layout: 6, format: 0, red: false, bare: false, slave: fal
 // last one, but never as a slave and never without the menu.
 const kept = { ...read(localStorage, "timer", {}), slave: false, bare: false, ...read(sessionStorage, "timer", {}) };
 for (const k of Object.keys(mine)) if (typeof kept[k] === typeof mine[k]) mine[k] = kept[k];
-const asked = Number(new URLSearchParams(location.search).get("mat")); // ?mat=2: two windows on one computer can have a mat each
+const params = new URLSearchParams(location.search), asked = Number(params.get("mat")); // ?mat=2: two windows on one computer can have a mat each
 const mat = asked >= 1 && asked <= MATS ? asked : mine.mat;
-const keep = (change) => { Object.assign(mine, change); for (const s of [localStorage, sessionStorage]) store(s, "timer", JSON.stringify(mine)); build(); };
+// deviation D-218
+// The screen of the audience: looks like the clock that opened it, follows it, and can change nothing.
+const audience = params.has("public") && mat > 0;
+if (audience) Object.assign(mine, { mat, slave: true, bare: true });
+const keep = (change) => { if (audience) return; Object.assign(mine, change); for (const s of [localStorage, sessionStorage]) store(s, "timer", JSON.stringify(mine)); build(); };
 const extra = (k) => !!settings.timer?.[k];
 
 /* the clock. The rules run here, so they go on when the network is gone */
@@ -173,6 +177,7 @@ const finger = matchMedia("(pointer:coarse)");
 function build() {
   document.body.classList.toggle("bare", mine.bare);
   document.body.classList.toggle("follow", !running);
+  away();
   $("follows").hidden = running || !mat;
   $("follows").textContent = _(view?.silent && view.owned ? "Silent" : "Follows");
   $("follows").classList.toggle("silent", !!view?.silent && view.owned);
@@ -302,6 +307,7 @@ const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
 const KEYS = { " ": "space", Enter: "hold", ArrowUp: "first", ArrowDown: "second", F1: "p10", F2: "p11", F3: "p12", F4: "p13", F5: "p20", F6: "p21", F7: "p22", F8: "p23", k: "p12", l: "p22" };
 const DOES = { clock: "space", hold: "hold", first: "first", second: "second", next: "0" };
 function press(a, minus = false) {
+  if (audience) return;
   if (a === "menu") { if (mine.bare) keep({ bare: false }); return; }
   if (!running) { if (!mine.slave) takeOver(); return; }
   did(() => {
@@ -352,6 +358,7 @@ board.addEventListener("wheel", (e) => {
 document.addEventListener("keydown", (e) => {
   if ($("box").open || !$("menu").hidden || e.altKey || e.metaKey) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, stop = () => e.preventDefault();
+  if (audience) { if (key === "f" && !e.ctrlKey) full(); return; }
   if (e.ctrlKey && key === "m") { stop(); return keep({ bare: !mine.bare }); }
   if (!e.ctrlKey && key === "f") return full();
   if (!running || e.target.closest("nav,select")) return;
@@ -395,7 +402,8 @@ setMenus({
     [`${own("Name format")}...`, names], [`${own("Contest area")}...`, whichMat], null,
     [`${_("Communication node")}...`, node], [`${_("Own IP addresses")}...`, ownAddresses], later("Video server"), [`${own("Set time")}...`, () => (running ? setClocks() : takeOver())], null,
     [own("Normal operation"), () => { if (mine.slave) keep({ slave: false }); if (!running) take().then((ok) => ok || takeOver(), () => {}); }, !mine.slave, true],
-    [own("Slave mode"), () => { leave(); running = false; keep({ slave: true }); }, mine.slave, true], null,
+    [own("Slave mode"), () => { leave(); running = false; keep({ slave: true }); }, mine.slave, true],
+    ...(extra("public") ? [[_("Open public screen"), publicScreen, shownToAll]] : []), null,
     later("Advertise"), later("Sound"), [`${_("Font")}...`, font], null, [`${_("Extra functions")}...`, extras]],
   help: () => [[_("Manual"), () => box(_("Manual"), ["Press the clock to start and stop it, and the digits below it for a hold. The question marks say who holds.",
     "Press a digit to give a point. Hold the finger on it, press it with the right button or hold Shift to take one away.",
@@ -406,6 +414,67 @@ function full() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   else box(_("Full screen mode"), [make("p", { textContent: _("Not possible in this browser.") })]);
+}
+/* the screen of the audience, in a window of its own. The two windows talk to each other in the browser */
+const windows = mat && "BroadcastChannel" in self ? new BroadcastChannel(`timer-public-${mat}`) : null, PUBLIC = `timer?mat=${mat}&public`;
+let shownToAll = false;
+const tellWindows = (what) => windows?.postMessage(what), wait300 = () => new Promise((done) => setTimeout(done, 300));
+if (windows) windows.onmessage = ({ data }) => {
+  if (audience) {
+    if (data === "there?") tellWindows("here");
+    if (data === "close") close();
+  } else if (data === "here" || data === "gone") { shownToAll = data === "here"; away(); }
+};
+async function isShown() {
+  shownToAll = false;
+  tellWindows("there?");
+  await wait300();
+  return shownToAll;
+}
+async function publicScreen() {
+  if (await isShown()) {
+    tellWindows("close");
+    if (await wait300().then(isShown)) box(_("Open public screen"), [make("p", { textContent: _("The browser does not let it be closed from here. Close its window.") })]);
+    return;
+  }
+  away();
+  // A tablet has one window at a time: the clock would be gone.
+  if (finger.matches) return box(_("Open public screen"), [make("p", { textContent: _("Open this address on the screen that the audience sees:") }), make("p", {}, make("b", { className: "address", textContent: new URL(PUBLIC, location.href).href })), make("p", { textContent: _("Then press the board there for full screen.") })]);
+  let place = "popup,width=960,height=540";
+  if (window.getScreenDetails && window.screen.isExtended) try { // asks the first time
+    const all = await window.getScreenDetails(), other = all.screens.find((s) => s !== all.currentScreen);
+    if (other) place = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
+  } catch { /* not allowed: the window is moved by hand */ }
+  const open = () => !!window.open(PUBLIC, `timer-public-${mat}`, place);
+  if (open()) return;
+  box(_("Open public screen"), [make("p", { textContent: _("The browser stopped the window. Press Open, or allow windows from this address.") })], async () => (open() ? "" : _("The browser stopped the window. Press Open, or allow windows from this address.")));
+  $("box-ok").textContent = _("Open");
+}
+// After a press on the other window the keys go there, and Space would not stop the clock.
+function away() {
+  if (!audience && shownToAll && !extra("public")) { shownToAll = false; tellWindows("close"); } // turned off
+  const lost = running && shownToAll && !document.hasFocus();
+  if ($("away").hidden === !lost) return;
+  $("away").hidden = !lost;
+  $("away").textContent = _("The keys do not reach the clock. Press here.");
+}
+$("away").onclick = () => { $("away").blur(); focus(); away(); };
+addEventListener("focus", away);
+addEventListener("blur", away);
+function cover() {
+  const all = document.fullscreenElement || matchMedia("(display-mode:fullscreen)").matches;
+  $("cover").hidden = !audience || !!all;
+  $("cover").firstChild.textContent = _("Press here for full screen");
+  $("cover").lastChild.textContent = _("This screen only shows. The clock is run in the other window.");
+}
+if (audience) {
+  document.body.classList.add("public");
+  addEventListener("pagehide", () => tellWindows("gone"));
+  for (const what of ["fullscreenchange", "resize"]) addEventListener(what, cover);
+  $("cover").onclick = () => {
+    $("cover").hidden = true; // stays away where the browser has no full screen
+    Promise.resolve(document.documentElement.requestFullscreen?.()).catch(() => {});
+  };
 }
 const viewLog = () => box(own("View Log"), [make("ul", { className: "log" }, ...log.toReversed().map((textContent) => make("li", { textContent })))]);
 function names() {
@@ -446,7 +515,8 @@ const EXTRAS = [["panel", "Control panel", "Large buttons instead of the board, 
   ["times", "Add up golden scores", "The time of a match with several golden scores is all of it, not only the last one."],
   // deviation D-27
   ["undo", "Undo", "Takes back the last press. Ctrl+Z on a computer."], ["flags", "Flags", "The flag of the country at the name."],
-  ["judogi", "The clock waits for the judogi control", "A match does not start until both judogi are approved. It can always be started anyway."]];
+  ["judogi", "The clock waits for the judogi control", "A match does not start until both judogi are approved. It can always be started anyway."],
+  ["public", "Public screen", "A choice in the menu opens the board for the audience on screen 2."]];
 async function extras() {
   await load();
   const on = settings.timer ?? {}, ticks = {}, state = make("p"), any = () => { state.textContent = _(Object.values(ticks).some((t) => t.checked) ? "Extra functions are on." : "Nothing extra is on: just like JudoShiai."); };
@@ -470,11 +540,12 @@ async function extras() {
 /* start */
 $("lamp").onclick = node;
 $("follows").onclick = takeOver;
-speakFirst({ contest: "Contest", pref: "Preferences", help: "Help" }, () => { build(); $("box-ok").textContent = "OK"; if (running) tell(); });
+speakFirst({ contest: "Contest", pref: "Preferences", help: "Help" }, () => { build(); $("box-ok").textContent = "OK"; if (audience) cover(); if (running) tell(); });
 lamp("wait");
 await load();
 build();
 awake();
+if (audience) { cover(); tellWindows("here"); } else isShown();
 if (!mat) whichMat();
 else {
   if (!asked) history.replaceState(null, "", `timer?mat=${mat}`);

@@ -210,6 +210,7 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-215 | Main program | The example that is made when a sheet is missing can be 9999 wide and take hundreds of megabytes | It is as large as a page, and can be saved from *Messages*, changed and read in again | fault | 2027-01-02 |
 | D-216 | Main program | Nothing is said about things in a template that cannot be drawn | *Messages* says what will not be on the sheet: pictures, shades and clipped parts | needed | 2027-01-02 |
 | D-217 | Main program | When a system is replaced by one with fewer pages, the old pages stay. Two names can have the same number, and then one replaces the other | Only the new pages are there. Two such names are refused | fault | 2027-01-02 |
+| D-218 | Clock | The screen of the audience is a second JudoTimer as slave, set by hand: slave mode, no menu, full screen | *Open public screen* under Preferences opens it in a window that is a slave without a menu from the start, on screen 2 where the browser can. One press makes it fill the screen. Nothing pressed there changes the match, and the clock says so when the keys go to the wrong window. On a tablet the address is shown instead | toggle: public | 2027-01-02 |
 
 ## Changes
 
@@ -217,6 +218,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-02
 
+- D-218 new: the screen of the audience is opened from the menu of the clock. Making a slave by hand works as before.
 - D-197 to D-217 new: competition systems of one's own, with their sheets. Sixteen made-up days with the examples of JudoShiai and with
   systems of our own were run in JudoShiai 4.4.2, and the draws, the matches and the places are the same here, but for these numbers.
   A sheet with every word that a template can have was filled in by both, and every line is the same.

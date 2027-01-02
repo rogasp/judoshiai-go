@@ -36,9 +36,21 @@ Every difference, with its reason and number, is in [deviations.md](deviations.m
 
 ## Extra functions, off until the organiser turns them on
 
-Control panel (large buttons on tablets and phones), new board, undo, flags, adding up the times of several golden scores, and
-waiting for the [judogi control](judogi.md).
+Control panel (large buttons on tablets and phones), new board, undo, flags, adding up the times of several golden scores, waiting
+for the [judogi control](judogi.md), and the public screen.
 They hold for all the clocks.
+
+## The public screen
+
+The audience and the referees see the board on a second screen, which must extend the first, not repeat it.
+By hand, as in JudoTimer: open the clock of the same mat in a second window, move it to screen 2, choose *Slave mode*,
+then Ctrl+M for no menu and F for full screen.
+
+With the extra function *Public screen* there is *Open public screen* under Preferences. The window looks like the clock,
+follows it and cannot change anything. Chrome and Edge ask once for leave to put it on screen 2; in other browsers it is
+moved by hand. Press it once for full screen. The same choice in the menu closes it. If the last press was on the public
+screen the keys go there: the clock then shows a yellow line to press. On a tablet or a phone the choice shows an address to open on
+another screen.
 
 ## The judogi control
 
