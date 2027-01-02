@@ -18,6 +18,9 @@ JudoShiai does not notice that the file is open here, and opens it without a war
 - *Tournament, Tournament Backup:* choose a folder, best on a memory stick. A copy is saved there when the competition is opened, after
   each result and weight, and when a competitor is changed. The latest 15 are kept. If the stick is taken out
   the lamp turns yellow, everything goes on, and the copies start again when it is back.
+- *Competitors* also reads in from other files: everybody from another competition, only the weights, one athlete or a whole category
+  with its matches, a text file, and JSON. The files are in the folder of the program, or are sent in from the screen in use. A backup
+  is made first, except for a single athlete. `Show before import` among the extra functions shows who would be added before it is saved.
 - *Tournament, Validate Database:* looks for double seedings, athletes and clubs, missing categories, typing errors, strange weights,
   different athletes with the same ID and uneven draws. It changes nothing.
 - *Competitors:* new, change, search by last name, remove those without a weight, restore, delete for good.

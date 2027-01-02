@@ -6,6 +6,21 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 ändringarna kom hit. Det som skiljer sig från JudoShiai har ett nummer, till exempel D-87, i [docs/deviations.md](docs/deviations.md) (på engelska).
 **Extra** betyder en funktion som JudoShiai inte har. Den är av tills arrangören slår på den.
 
+## 2027-01-02
+
+### Nytt
+
+- **Alla från en annan tävling** kan läggas till, med eller utan vikter, eller bara de som är vägda. Dubbletter kan städas bort samtidigt (D-166).
+- **Vikter från en annan tävling**, för den som väger in på en egen dator. Vikter som inte stämmer visas i en lista och ändras inte (D-167).
+- **Välj från en annan tävling:** en tävlande, eller en hel klass med lottning, matcher och resultat (D-168, D-172).
+- **Tävlande från en textfil**, till exempel från ett kalkylprogram. Du väljer vilken kolumn som är vad, och valen ligger kvar (D-169, D-170, D-171, D-174).
+- **JSON:** vikter och tävlande läses in från filer, och alla tävlande kan skrivas till en fil (D-173).
+- En säkerhetskopia av tävlingen tas innan något läses in, utom för en enda tävlande.
+
+### Extra
+
+- **Visa före import:** en lista över vilka som är nya, vilka som redan finns och vilka som heter som någon i en annan klubb, innan något sparas (D-175).
+
 ## 2027-01-01
 
 ### Rättat

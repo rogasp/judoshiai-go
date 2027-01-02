@@ -241,7 +241,9 @@ type Found struct {
 }
 
 // Files are the competitions here, the latest first.
-func (h *Host) Files() ([]Found, error) {
+func (h *Host) Files() ([]Found, error) { return h.found(ending) }
+
+func (h *Host) found(endings ...string) ([]Found, error) {
 	all, err := os.ReadDir(h.dir)
 	if err != nil {
 		return nil, err
@@ -253,7 +255,7 @@ func (h *Host) Files() ([]Found, error) {
 	list := []one{}
 	for _, f := range all {
 		i, err := f.Info()
-		if err != nil || !i.Mode().IsRegular() || !strings.EqualFold(filepath.Ext(f.Name()), ending) || strings.HasPrefix(f.Name(), ".") {
+		if err != nil || !i.Mode().IsRegular() || !slices.Contains(endings, strings.ToLower(filepath.Ext(f.Name()))) || strings.HasPrefix(f.Name(), ".") {
 			continue
 		}
 		list = append(list, one{Found{f.Name(), i.ModTime().Format(time.DateOnly)}, i.ModTime()})
@@ -508,7 +510,11 @@ func (h *Host) backup(name string) func(path string) error {
 	base := strings.TrimSuffix(name, filepath.Ext(name)) + " "
 	return func(path string) error {
 		dir := filepath.Join(h.dir, "backup")
-		if err := copyFile(path, filepath.Join(dir, base+time.Now().Format("20060102_150405")+ending)); err != nil {
+		to := filepath.Join(dir, base+time.Now().Format("20060102_150405")+ending)
+		if _, err := os.Stat(to); err == nil { // two within a second: the older one is what nobody else has
+			return nil
+		}
+		if err := copyFile(path, to); err != nil {
 			return err
 		}
 		all, err := os.ReadDir(dir)

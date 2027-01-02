@@ -158,10 +158,26 @@ What is not built yet is not here. The page for each part lists it, and the menu
 | D-163 | Main program | The order of the columns is changed by dragging the headings. *Show* is a menu in the menu | Headings can be dragged with a mouse. *Show* is a window, where arrows move a column too | touch | 2027-01-01 |
 | D-164 | Main program | Abbreviations and home towns are written in *clubs.txt* by hand | Also a list of the clubs with how many each has, where both can be changed, and where clubs with almost the same name can be merged | toggle: Club list | 2027-01-01 |
 | D-165 | Main program | *Move Medal Matches* with a delay also marks a match that has been fought as delayed, on some mats and not on others | A match that has been fought is moved as in the original, and never marked as delayed | fault | 2027-01-01 |
+| D-166 | Main program | The other file is chosen in the file window of the computer, and opened where it is | It is chosen in a list of the files on the computer in the hall, or sent in from the screen in use. It is read from a copy that is deleted at once, and a file sent in is not kept | browser | 2027-01-02 |
+| D-167 | Main program | *Update Weights* shows a window for each weight that differs | All of them in one list, with both weights | several devices | 2027-01-02 |
+| D-168 | Main program | *Select From Another Shiai* copies what is double-clicked | There is also a button that copies what is chosen | touch | 2027-01-02 |
+| D-169 | Main program | With an empty *Girl Text* everybody in a text file becomes female | Nobody does | fault | 2027-01-02 |
+| D-170 | Main program | *First line is header* is forgotten. The mark at the start of a UTF-8 file becomes a part of the first field | It is remembered like the other choices. The mark is skipped | fault | 2027-01-02 |
+| D-171 | Main program | *Cancel* in *Add From a Text File* says how many were added | It says nothing | fault | 2027-01-02 |
+| D-172 | Main program | In a category copied from another competition, matches that were moved stay on the mat of that competition, and the marks for next match come along | They start on the mat of the category, without marks | fault | 2027-01-02 |
+| D-173 | Main program | *JSON* reads a folder and writes to a file there | Files are chosen in the list or sent in, and the file written is downloaded | browser | 2027-01-02 |
+| D-174 | Main program | Some texts for reading in have no Swedish, or the words of something else | Swedish of our own | fault | 2027-01-02 |
+| D-175 | Main program | Everybody is added at once | A list can be shown first: who is new, who is there already, and who has the same name as someone in another club | toggle: Show before import | 2027-01-02 |
 
 ## Changes
 
 The newest first. A number is never used again.
+
+### 2027-01-02
+
+- D-166 to D-175 new: competitors, weights and categories from another competition, from text files and from JSON, and to JSON.
+  The same made-up files were read in by JudoShiai 4.4.2 and here, and the competitions afterwards are the same. The JSON file
+  written is the same to the last character.
 
 ### 2027-01-01
 

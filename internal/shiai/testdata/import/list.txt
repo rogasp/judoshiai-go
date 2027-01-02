@@ -1,0 +1,5 @@
+Förnamn,Efternamn,Klubb,Land,Kön,År,Grad,Vikt
+Jack,Taylor,Stonehaven Judo Club,GBR,m,1991,1d,74 kg
+Nina,"Brown, af",Cambridge Judo,GBR,kvinna,1994,2k,"61,5"
+Adam,Exempelberg,Fiktivstads Budo,SWE,m,2016,4k,
+Kort,Rad

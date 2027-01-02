@@ -35,6 +35,21 @@ const ours = { sv: {
   "Merge into": "Slå ihop till", "competitors were moved from": "tävlande flyttades från", "competitor was moved from": "tävlande flyttades från", "to": "till",
   "Change abbreviations and home towns in the program instead of in a text file. Clubs with almost the same name are shown, and can be merged: a club that is spelled in two ways is not kept apart in the draw.": "Ändra förkortning och hemort direkt i programmet i stället för i en textfil. Klubbar med nästan samma namn visas och kan slås ihop: en klubb som är stavad på två sätt hålls inte isär i lottningen.",
   "There are no clubs yet.": "Det finns inga klubbar än.",
+  // reading in and writing: words of our own where the original has none in Swedish (deviation D-174)
+  "Read From Directory": "Läs in filer", "Write To File": "Skriv till fil", "First line is header": "Första raden är rubrik", "Quote Character:": "Citattecken:",
+  "From this screen": "Från den här skärmen", "Send in files": "Skicka in filer", "Like one in another club": "Liknar en i annan klubb", "Is": "Läge",
+  "There already, skipped": "Finns, hoppas över", "There already, added again": "Finns, läggs till igen", "will be added": "läggs till", "skipped": "hoppas över",
+  "Nothing is saved yet.": "Inget är sparat än.", "They are in the category ? on the tab Competitors.": "De ligger i klassen ? i fliken Tävlande.", "Add competitors": "Lägg till tävlande", "Add competitor": "Lägg till tävlande",
+  "Update weights": "Uppdatera vikter", "weight does not match": "vikt stämmer inte", "weights do not match": "vikter stämmer inte", "Nothing was changed for them.": "Här är inget ändrat.",
+  "In the file": "I filen", "Choose from another competition": "Välj från en annan tävling", "Press a row and then the button, or double-click the row.": "Tryck på en rad och sedan på knappen, eller dubbelklicka på raden.", "Copy the competitor": "Kopiera den tävlande",
+  "Copy the whole category": "Kopiera hela klassen", "of them fought already": "av dem redan avgjorda", "The competitor is in the category ?.": "Den tävlande ligger i klassen ?.", "The competitor is in the category ? with the weight.": "Den tävlande ligger i klassen ? och vikten följde med.", "Nobody was added": "Inget lades till",
+  "The column for the last name or the first name is missing in every line. Check the columns and the column separator.": "Kolumnen för efternamn eller namn saknas på varje rad. Kontrollera kolumnerna och kolumnseparatorn.", "Nothing was read": "Inget lästes in", "The files are read": "Filerna är inlästa", "weight changed": "vikt ändrad",
+  "weights changed": "vikter ändrade", "Added to the category _NEW": "Tillagda i klassen _NEW", "No new competitor was added.": "Ingen ny tävlande lades till.", "without a number, an ID or a name were skipped": "utan nummer, ID eller namn hoppades över",
+  "Not in the competition. Add?": "Finns inte i tävlingen. Ska den läggas till?", "Add all": "Lägg till alla", "Skip": "Hoppa över", "copied": "har kopierats",
+  "New": "Ny", "Add": "Lägg till", "Close": "Stäng", "Here": "Här",
+  "matches": "matcher", "Show before import": "Visa före import", "When everybody from another competition or a text file is added, a list is shown first: who is new, who is there already, and who has the same name as someone in another club.": "När alla från en annan tävling eller en textfil läggs till visas först en lista: vilka som är nya, vilka som redan finns och vilka som heter som någon i en annan klubb.", "Competitors added": "Tävlande tillagda",
+  "Weights updated": "Vikter uppdaterade", "Competitor copied": "Tävlande kopierad", "Category copied": "Klass kopierad", "JSON read": "JSON inläst",
+  "Competitor exists": "Tävlande fanns redan", "The draw has someone who is not in the category": "Lottningen har någon som inte finns i klassen",
   // the results on the web (deviation D-79)
   // the properties
   "Explain the rules": "Förklara reglerna", "In the properties of the competition there is a question mark at the rules of 2017, 2018 and 2025. It tells what they mean in the program.": "I tävlingens egenskaper finns ett frågetecken vid reglerna 2017, 2018 och 2025. Det berättar vad de innebär i programmet.",

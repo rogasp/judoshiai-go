@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Follows competitors.c, categories.c, popup-menu.c, search.c and menus.c in judoshiai/, see NOTICE.
 // The rules are in the program: this page shows the list and sends what is changed.
-const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), props = await import("./properties.js" + new URL(import.meta.url).search), clubs = await import("./clubs.js" + new URL(import.meta.url).search), several = await import("./several.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search), safety = await import("./safety.js" + new URL(import.meta.url).search);
+const common = await import("./common.js" + new URL(import.meta.url).search), day = await import("./day.js" + new URL(import.meta.url).search), results = await import("./results.js" + new URL(import.meta.url).search), online = await import("./online.js" + new URL(import.meta.url).search), props = await import("./properties.js" + new URL(import.meta.url).search), clubs = await import("./clubs.js" + new URL(import.meta.url).search), several = await import("./several.js" + new URL(import.meta.url).search), cable = await import("./serial.js" + new URL(import.meta.url).search), imports = await import("./import.js" + new URL(import.meta.url).search), safety = await import("./safety.js" + new URL(import.meta.url).search);
 const { $, store, make, _, send, lamp, listen, setMenus, showMenu, closeMenu, notYet, box, speakFirst, settings, load, follow, about } = common;
 
 let list = null, file = null, access = null, rev = 0, tab = "Competitors";
@@ -473,7 +473,7 @@ async function newFile() {
 }
 const fresh = () => { day.forget(); open.clear(); chosen.clear(); anchor = null; tab = "Competitors"; draw(); };
 async function openFile() {
-  const f = await files(), pick = make("input", { type: "file", accept: ".shi", hidden: true });
+  const f = await files(), pick = make("input", { type: "file", accept: touch.matches ? "" : ".shi", hidden: true });
   const take = async (name, anyway = false) => {
     const r = await ask("open", { name, anyway });
     if (several.old(r.error)) return several.anyway(name, r.error, () => take(name, true)); // deviation D-154
@@ -562,6 +562,7 @@ const EXTRAS = [["bar", "Search bar and filter", "Search name, club, country and
   ["online", "Show the results on the web", "The competition is shown at an address at CompDesk while it goes on. Nothing is sent before you have chosen what is shown and pressed Publish."],
   ["log", "Extended log", "Everything that is changed is written down: from what to what, in which program and on which screen. With search, filters and sorting, on the tab Log."],
   ["clubs", "Club list", "Change abbreviations and home towns in the program instead of in a text file. Clubs with almost the same name are shown, and can be merged: a club that is spelled in two ways is not kept apart in the draw."],
+  ["import", "Show before import", "When everybody from another competition or a text file is added, a list is shown first: who is new, who is there already, and who has the same name as someone in another club."],
   ["several", "Several main programs", "Several computers work in the same competition at the same time. One of them is the main computer and has the file. The others show the same, and what is done there is saved on the main computer. Every connected computer also gets the copies, so that it can take over if the main computer stops. That never happens by itself."],
   ["check", "Open from the check", "In Validate Database, press a warning to open the competitor."]];
 async function extras() {
@@ -624,10 +625,11 @@ const rowMenu = (c, before) => [
 ];
 setMenus({
   tournament: () => [item("New Tournament", here(newFile)), item("Open Tournament", here(openFile)), ...several.menu().map((i) => i && [dots(i[0]), i[1]]), item("Properties", need(properties)), item("Tournament Backup", need(safety.backup)), item("Validate Database", need(safety.check)), not("Load Custom Systems"), null, not("SQL Dialog"), null, item("Quit", here(need(quit)))],
-  competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, not("Select From Another Shiai"), not("Add From a Text File"), not("Add All From Another Shiai"), not("Update Weights From Another Shiai"), null,
+  competitors: () => [item("New Competitor", newPerson, "Ins"), item("Search Competitor", need(search), "Ctrl+F"), ...(extra().weigh ? [[dots("Moved competitors"), need(allMoves)]] : []), null, item("Select From Another Shiai", need(imports.choose)), item("Add From a Text File", need(imports.textFile)), item("Add All From Another Shiai", need(imports.all)), item("Update Weights From Another Shiai", need(imports.weights)), null,
     item("Remove Unweighted", run("unweighted", "without a weight removed. They can be restored.")),
     item("Restore Removed", need(async () => { const r = await ask("restore"); if (r.ok && !r.n) toast(_("Nobody to restore")); else many(r, "restored"); })),
-    item("Delete Removed", here(need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted"))))), null, item("Bar Code Search", need(() => scan())), ...(extra().clubs ? [item("Club list", need(() => clubs.list()))] : []), null, item("Print Accreditation Cards", need(() => results.cards([])))],
+    item("Delete Removed", here(need(() => sure(_("Delete Removed"), "Delete those who are removed for good?", run("delete", "deleted"))))), null, item("Bar Code Search", need(() => scan())), ...(extra().clubs ? [item("Club list", need(() => clubs.list()))] : []), null, item("Print Accreditation Cards", need(() => results.cards([]))), null,
+    [`JSON: ${_("Read From Directory")}`, need(imports.json)], [`JSON: ${_("Write To File")}`, need(imports.write)]],
   categories: () => [item("New Category", newCategory), not("New Team Category"), not("New Team"), item("Remove Empty", run("empty", "empty categories removed")), item("Create Categories", run("create", "got a category")), null,
     item("Init Colors", need(() => says("paint"))), [_("Show Colors"), () => { store(localStorage, "main-colors", coloured() ? "" : "1"); draw(); }, coloured()], null, item("Print All", need(() => results.all(false))), item("Print All (PDF)", need(() => results.all(true))), item("Print Matches (CSV)", need(() => results.matches(list.name || file.replace(/\.shi$/, "")))), null, item("Properties", need(() => props.groups())), null, item("Place to one Tatami", need(() => says("place", { mats: 1 }))),
     ...Array.from({ length: Math.max(0, (list?.mats ?? 3) - 1) }, (_x, i) => { const t = _("Place to %d Tatamis").replace("%d", i + 2); return [t, need(() => says("place", { mats: i + 2 }))]; })],
@@ -673,6 +675,7 @@ safety.start({ dialog, form, input, ask, tell, toast, extra, person: (i) => pers
   // The check is made again when the window is closed: the warning may be gone.
   edit: (i) => { $("box").close(); setTimeout(() => { editPerson(person(`p${i}`)); $("box").addEventListener("close", () => setTimeout(safety.check, 0), { once: true }); }, 0); } });
 clubs.start({ dialog, select, check, input, ask, mats: () => list.mats, tell, toast, drawn: () => list.cats.filter((c) => day.day?.cats.some((d) => d.i === c.i && d.pages)) });
+imports.start({ touch, dialog, select, check, input, tell, toast, extra, mat: clubs.mat, refresh: fetchList, edit: (i) => editPerson(person(`p${i}`)), show: (name) => { open.add(name); draw(); } });
 props.start({ dialog, form, select, input, check, ask, tell, toast });
 results.start({ dialog, form, select, input, ask, toast, drawing, });
 await state();
