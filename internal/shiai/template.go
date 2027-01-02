@@ -291,10 +291,9 @@ func (f *filling) match(n int32) {
 	switch {
 	case b.code[0] == 'p':
 		if f.p.is("KeepLosersPoints") {
-			if f.p.faults {
-				points = 0
-			}
-			points = orScore(points, score) // deviation D-208
+			if s := orScore(0, score); s != 0 || f.p.faults { // a win in golden score may be worth 1, and is still an ippon here
+				points = s
+			} // or else what the match is worth (deviation D-208)
 		}
 		if only {
 			return

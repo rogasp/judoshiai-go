@@ -74,9 +74,13 @@ func (c *Contest) LoadSystems(files []SystemFile, backup func() error) (*Loaded,
 			out.Said = append(out.Said, Said{Kind: "wrong", Text: fault.Text, Words: fault.Words, Line: fault.Line})
 			continue
 		}
-		out.sheets(s, base, byName)
+		if slices.ContainsFunc(list, func(o *ownSystem) bool { return o.table == s.table && o.short != s.short }) { // deviation D-217
+			say("wrong", "Two systems cannot have these short names")
+			continue
+		}
 		list = slices.DeleteFunc(list, func(o *ownSystem) bool { return o.table == s.table })
 		list = append(list, s)
+		out.sheets(s, base, byName)
 	}
 	out.N = len(list)
 	if out.N == 0 {
@@ -109,7 +113,7 @@ func (c *Contest) LoadSystems(files []SystemFile, backup func() error) (*Loaded,
 		names = append(names, s.short)
 	}
 	c.log(logInfo, 0, "Custom systems loaded: "+strings.Join(names, ", "))
-	return out, nil
+	return out, c.reorder() // a system in use may be another now
 }
 
 const mostSystemText = 1 << 20

@@ -35,7 +35,7 @@ const ours = { sv: {
   "Too many % in %": "För många % i %", "Too many best of three pools, max = %": "För många bäst av tre, högst %", "Too many matches in order, max = %": "För många matcher i ordningen, högst %",
   "Too many matches, max = %": "För många matcher, högst %", "Too many round robin matches, max = %": "För många matcher i en pool, högst %", "Too many round robin pools, max = %": "För många pooler, högst %",
   "Unexpected symbol “%” (expected “%”)": "Här står ”%”, men det ska vara ”%”", "Wrong group index, 1-% are valid": "Fel gruppnummer, 1-% går att använda",
-  "Wrong position number, values 1-% are valid": "Fel placering, 1-% går att använda", "Two systems cannot have these short names": "Två system kan inte ha de här korta namnen", "Too many systems": "För många system",
+  "Wrong position number, values 1-% are valid": "Fel placering, 1-% går att använda", "Two systems cannot have these short names": "Två system kan inte ha de här korta namnen", "The files could not be read": "Filerna gick inte att läsa", "Too many systems": "För många system",
   // clubs and how names are written
   "Club Name Only": "Endast klubb", "Country Name Only": "Endast land", "Both Club and Country": "Både klubb och land", "Abbreviations in Sheets": "Förkortningar i bladen",
   "Surname Name, Country/Club": "Efternamn Namn, Land/Klubb", "Country/Club,  Surname Name": "Land/Klubb, Efternamn Namn", "Weights Visible": "Visa vikter", "Grade Visible": "Visa grad", "Pool Style 2": "Poolstil 2",

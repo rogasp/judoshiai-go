@@ -182,6 +182,16 @@ func TestWorkOnTwoComputers(t *testing.T) {
 	if l := one.ask(200, "GET", "/main/list", ""); !strings.Contains(l, `"event":true`) {
 		t.Error("no category with teams", l)
 	}
+	system, err := os.ReadFile("../shiai/testdata/custom/rr-3.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(map[string]any{"files": []any{map[string]any{"name": "rr-3.txt", "data": system}}})
+	two.ask(200, "POST", "/main/import/systems", string(body)) // goes into the file at the main computer
+	if l := one.ask(200, "GET", "/main/list", ""); !strings.Contains(l, `"name":"Round Robin"`) {
+		t.Error("no system", l)
+	}
+	same(one, 1)
 	two.ask(200, "POST", "/main/draw", `{}`)
 	if d := one.ask(200, "GET", "/main/day", ""); !strings.Contains(d, `"n":1`) {
 		t.Error("not drawn", d)

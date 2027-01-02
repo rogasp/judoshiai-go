@@ -86,6 +86,15 @@ func TestTemplateAsRecorded(t *testing.T) {
 	}
 }
 
+// Match 10 is an ippon in golden score, which is worth 1 in the table of matches. JudoShiai 4.4.2 writes 100.
+func TestPointsInGoldenScore(t *testing.T) {
+	p := copied(t, "custom/gold.shi").printer(Look{Lang: "en"})
+	k := *p.cat(10001)
+	if got := p.fill(k, "%m10p1-1 %m10p2-1 %m9p1-1 %m8p1-1"); tags.ReplaceAllString(got, "") != "100 0 100 1" {
+		t.Error(got)
+	}
+}
+
 func TestTemplateWords(t *testing.T) {
 	p, k := words(t)
 	k.written.pools[0].name = "Pool_A1"

@@ -217,7 +217,7 @@ The newest first. A number is never used again.
 
 ### 2027-01-02
 
-- D-197 to D-217 new: competition systems of one's own, with their sheets. Fifteen made-up days with the examples of JudoShiai and with
+- D-197 to D-217 new: competition systems of one's own, with their sheets. Sixteen made-up days with the examples of JudoShiai and with
   systems of our own were run in JudoShiai 4.4.2, and the draws, the matches and the places are the same here, but for these numbers.
   A sheet with every word that a template can have was filled in by both, and every line is the same.
 - D-176 to D-196 new: matches between teams. D-90 no longer holds for team events. Seven made-up competitions with teams

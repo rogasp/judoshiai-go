@@ -5,6 +5,7 @@ package shiai
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -43,6 +44,8 @@ func TestLoadSystems(t *testing.T) {
 	sheet := SystemFile{Name: "b3-1.svg", Data: []byte(`<svg width="630" height="891"><text%h-m1-1>%n1-1-first</text><image width="5"/></svg>`)}
 	bad := systemFile(t, "rr-3.txt")
 	bad.Name, bad.Data = "bad.txt", append([]byte("\n\n"), strings.Replace(string(bad.Data), ":", ";", 1)...)
+	screens := 0
+	c.changed = func() { screens++ }
 	l := load(SystemFile{Name: "shopping.txt", Data: []byte("milk and bread")}, sheet, systemFile(t, "b3.txt"), systemFile(t, "ranskalainen-8.txt"), bad,
 		SystemFile{Name: "ranskalainen-8-1.svg", Size: 9 << 20})
 	lines := strings.Split(told(l), "\n")
@@ -54,6 +57,9 @@ func TestLoadSystems(t *testing.T) {
 	}
 	if l.Said[4].Line < 3 || l.N != 2 || backups != 1 || len(l.Examples) != 0 {
 		t.Errorf("%+v %d %d", l.Said[4], l.N, backups)
+	}
+	if screens == 0 {
+		t.Error("the other screens are not told")
 	}
 	// Nothing to read changes nothing.
 	if l := load(bad); l.N != 0 || backups != 1 {
@@ -85,6 +91,25 @@ func TestLoadSystems(t *testing.T) {
 	}
 	if len(d.systems) != 3 || pages != 2 {
 		t.Errorf("%d systems with %d pages", len(d.systems), pages)
+	}
+}
+
+// Ad and BC have the same number, which is made from the letters. (deviation D-217)
+func TestTwoNamesWithOneNumber(t *testing.T) {
+	c := copied(t, "day0.shi")
+	named := func(name string) SystemFile {
+		f := systemFile(t, "rr-3.txt")
+		f.Name, f.Data = name+".txt", regexp.MustCompile(`"?rr3"?`).ReplaceAll(f.Data, []byte(name))
+		return f
+	}
+	none := func() error { return nil }
+	l, err := c.LoadSystems([]SystemFile{named("Ad"), named("BC")}, none)
+	ok(t, err)
+	if l.N != 1 || !strings.Contains(told(l), "Two systems cannot have") {
+		t.Errorf("%d %s", l.N, told(l))
+	}
+	if _, err := c.LoadSystems([]SystemFile{named("BC")}, none); err == nil {
+		t.Error("one took the place of the other")
 	}
 }
 

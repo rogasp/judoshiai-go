@@ -298,10 +298,11 @@ export function systems() {
     more(0).disabled = true;
     $("box-note").textContent = "...";
     const r = await Promise.all(files.map(async (f) => ({ name: f.name, size: f.size, data: f.size > MOST ? "" : await base64(f) }))).then((files) => send("main/import/systems", { files })).catch(() => ({ error: "No contact" }));
-    if (!r.ok && r.error) { $("box-note").textContent = main.tell(r.error); more(0).disabled = false; mine.value = ""; return; }
+    if (!r.ok) { $("box-note").textContent = main.tell(r.error ?? "The files could not be read");  more(0).disabled = false; mine.value = ""; return; }
     await main.refresh();
     const line = (kind, textContent) => make("p", { className: kind, textContent });
-    const told = (m) => { let i = 0; return `${m.line ? `${_("Line")} ${m.line}: ` : ""}${_(m.text).replace(/%/g, () => _(m.words?.[i++] ?? ""))}${m.list ? ` ${m.list.map((t) => _(t)).join(", ")}` : ""}`; };
+    const word = (m) => (t) => m.text.startsWith("Unexpected symbol") ? _(t) : t; // the others are names from the files
+    const told = (m) => { let i = 0; return `${m.line ? `${_("Line")} ${m.line}: ` : ""}${_(m.text).replace(/%/g, () => word(m)(m.words?.[i++] ?? ""))}${m.list ? ` ${m.list.map((t) => _(t)).join(", ")}` : ""}`; };
     const save = () => { for (const e of r.examples) { const href = URL.createObjectURL(new Blob([Uint8Array.from(atob(e.data), (c) => c.charCodeAt(0))], { type: "image/svg+xml" })); make("a", { href, download: e.name }).click(); setTimeout(() => URL.revokeObjectURL(href), 60000); } };
     done(_("Messages"), [make("div", { className: "said", role: "log" }, line("", from), ...r.said.map((m) => line(m.kind, told(m))), ...(r.said.length ? [] : [line("wrong", _("There is no competition system among the files."))]))],
       ...(r.examples.length ? [[_("Save the example template"), save]] : []));
