@@ -30,6 +30,7 @@ Alla ändringar som någon i hallen kan märka, den senaste först. Det finns in
 
 ### Extra
 
+- **Publikskärm** i klockan: *Inställningar*, *Öppna publikskärm* öppnar tavlan för publik och domare på skärm 2, utan meny. Den visar bara. Samma val stänger den (D-218).
 - **Enklare lag:** fönstret för nya lag töms efter varje lag, och vid ett byte visas lagets egna tävlande först (D-195).
 - **Visa före import:** en lista över vilka som är nya, vilka som redan finns och vilka som heter som någon i en annan klubb, innan något sparas (D-175).
 
